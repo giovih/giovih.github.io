@@ -38,8 +38,9 @@ export const SIMILI = {
   'Curl EZ': ['Curl manubri', 'Curl ai cavi', 'Curl alla panca Scott'],
   'Curl inclinato manubri': ['Curl manubri', 'Curl ai cavi', 'Curl a martello'],
   'Curl a martello': ['Curl manubri', 'Curl ai cavi'],
-  'French press': ['Estensione tricipiti sopra la testa', 'Panca presa stretta'],
-  'Panca presa stretta': ['French press', 'Estensione tricipiti sopra la testa'],
+  'French press': ['Estensione tricipiti sopra la testa', 'Pushdown ai cavi', 'Panca presa stretta'],
+  'Panca presa stretta': ['Pushdown ai cavi', 'Estensione tricipiti sopra la testa', 'French press'],
+  'Estensione tricipiti sopra la testa': ['Pushdown ai cavi', 'French press'],
 };
 
 /** Nomi degli esercizi simili a uno dato (nei due sensi), nell'ordine di preferenza. */

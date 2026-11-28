@@ -11,7 +11,7 @@ import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
 import { useOra } from './comuni.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes } from '../core/format.js';
-import { ATTREZZI, CATALOGO, GRUPPI, REGOLE } from '../core/scheda.js';
+import { ATTREZZI, CATALOGO, GRUPPI, REGOLE, simili } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
 import { normalizza } from '../core/foods.js';
 
@@ -52,7 +52,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
   const btnMenu = useRef(null);
 
   const menu = () => apriMenu(btnMenu.current, [
-    { label: 'Sostituisci esercizio', icona: 'swap', azione: () => apriSostituzione(s, vi) },
+    ...(v.sets.every(x => x.fatto) ? [] : [{ label: 'Sostituisci esercizio', icona: 'swap', azione: () => apriSostituzione(s, vi) }]),
     { label: v.nota ? 'Modifica nota' : 'Aggiungi nota', icona: 'pencil', azione: () => apriNota(s, vi) },
     { label: 'Aggiungi serie', icona: 'plus', azione: () => A.aggiungiSerie(s.id, vi) },
     ...(v.sets.length > 1 && !v.sets.at(-1).fatto ? [{ label: 'Togli l\'ultima serie', icona: 'minus', azione: () => A.rimuoviSerie(s.id, vi) }] : []),
@@ -81,7 +81,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
         <${Icon} name="ellipsisCircle" size=${24} />
       </button>
     </div>
-    <div class="ex-hint"><${Icon} name=${ICONA_TIPO[v.tipo] || 'sparkles'} /><span>${v.msg}</span></div>
+    ${v.msg && html`<div class="ex-hint"><${Icon} name=${ICONA_TIPO[v.tipo] || 'sparkles'} /><span>${v.msg}</span></div>`}
     ${prec?.nota && html`<div class="ex-note"><b>Nota dell'ultima volta:</b> ${prec.nota}</div>`}
     ${v.nota && html`<div class="ex-note">${v.nota}</div>`}
     <div class="sets-head" aria-hidden="true"><span>Serie</span><span>Precedente</span><span>${v.eq === 'man' ? 'kg/man.' : v.eq === 'cl' ? '+kg' : 'kg'}</span><span>Rip.</span><span></span></div>
@@ -132,7 +132,12 @@ function Sostituzione({ sessione, vi, chiudi }) {
   const tutti = [...CATALOGO, ...pers.map(e => ({ nome: e.nome, gruppo: e.gruppo, eq: e.eq }))];
   const gruppo = v.gruppo || tutti.find(e => e.nome === v.ex)?.gruppo;
   const q = normalizza(cerca);
-  const lista = tutti.filter(e => e.nome !== v.ex && (q ? normalizza(e.nome).includes(q) : e.gruppo === gruppo));
+  const consigliati = q ? [] : simili(v.ex).map(n => tutti.find(e => e.nome === n)).filter(Boolean);
+  const lista = tutti.filter(e => e.nome !== v.ex && !consigliati.includes(e) && (q ? normalizza(e.nome).includes(q) : e.gruppo === gruppo));
+  const riga = e => html`<button type="button" class="row" onClick=${() => scegli(e.nome)}>
+        <span class="row-main"><span class="row-title">${e.nome}</span><span class="row-sub">${ATTREZZI[e.eq]?.nome || ''} · ${ATTREZZI[e.eq]?.peso || ''}${q ? ' · ' + (GRUPPI[e.gruppo] || '') : ''}</span></span>
+        <${Icon} name="chevronRight" class="chev" size=${14} />
+      </button>`;
   const scegli = nome => { aptico('successo'); A.sostituisciEsercizio(sessione, vi, nome, anche); chiudi(); toast(`${nome} al posto di ${v.ex}`, 'swap'); };
 
   if (nuovo) {
@@ -158,16 +163,15 @@ function Sostituzione({ sessione, vi, chiudi }) {
       onInput=${e => setCerca(e.currentTarget.value)} aria-label="Cerca esercizio" /></div>
     <div class="list">
       <label class="row">
-        <span class="row-main"><span class="row-title">Cambia anche nella scheda</span><span class="row-sub">Altrimenti vale solo per oggi</span></span>
+        <span class="row-main"><span class="row-title">Cambia anche nella scheda</span><span class="row-sub">Di solito spento: vale solo per questo allenamento</span></span>
         <${Toggle} checked=${anche} onChange=${setAnche} label="Cambia anche nella scheda" />
       </label>
     </div>
-    <div class="section-label" style="margin-top:8px">${q ? 'Risultati' : `Stesso gruppo · ${GRUPPI[gruppo] || ''}`}</div>
+    ${consigliati.length > 0 && html`<div class="section-label" style="margin-top:8px">Simili a ${v.ex}</div>
+    <div class="list">${consigliati.map(riga)}</div>`}
+    <div class="section-label" style="margin-top:8px">${q ? 'Risultati' : consigliati.length ? `Altri · ${GRUPPI[gruppo] || ''}` : `Stesso gruppo · ${GRUPPI[gruppo] || ''}`}</div>
     <div class="list">
-      ${lista.length ? lista.map(e => html`<button type="button" class="row" onClick=${() => scegli(e.nome)}>
-        <span class="row-main"><span class="row-title">${e.nome}</span><span class="row-sub">${ATTREZZI[e.eq]?.nome || ''}${q ? ' · ' + (GRUPPI[e.gruppo] || '') : ''}</span></span>
-        <${Icon} name="chevronRight" class="chev" size=${14} />
-      </button>`) : html`<div class="row"><span class="secondary t-sub">Nessun esercizio trovato.</span></div>`}
+      ${lista.length ? lista.map(riga) : html`<div class="row"><span class="secondary t-sub">${consigliati.length ? 'Nessun altro esercizio.' : 'Nessun esercizio trovato.'}</span></div>`}
     </div>
     <${Button} kind="tinted" block icon="plus" onClick=${() => setNuovo({ nome: cerca, gruppo: gruppo || 'petto', eq: 'mac' })}>Crea un esercizio<//>
   </div>`;

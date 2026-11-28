@@ -423,3 +423,19 @@ test('obiettivo di ogni pasto: la somma è l\'obiettivo del giorno', async () =>
   assert.ok(obiettivoPasto('pranzo', ob).kcal > obiettivoPasto('notte', ob).kcal);
   assert.ok(obiettivoPasto('colazione', ob).kcal > 500 && obiettivoPasto('colazione', ob).kcal < 650);
 });
+
+test('Upper C senza dip: panca presa stretta 3 × 8-12', async () => {
+  const { SCHEDE, CATALOGO, SIMILI, simili } = await import('../core/scheda.js');
+  const c = SCHEDE.C.righe;
+  assert.ok(!c.some(r => r.ex === 'Dip alle parallele'));
+  const p = c.find(r => r.ex === 'Panca presa stretta');
+  assert.deepEqual([p.serie, p.min, p.max], [3, 8, 12]);
+  // i nomi degli esercizi simili esistono tutti nel catalogo
+  const nomi = new Set(CATALOGO.map(e => e.nome));
+  for (const [k, l] of Object.entries(SIMILI)) for (const n of [k, ...l]) assert.ok(nomi.has(n), n);
+  // simili nei due sensi: panca piana ↔ panca con manubri, trazioni ↔ lat machine
+  assert.equal(simili('Panca piana')[0], 'Panca piana manubri');
+  assert.ok(simili('Panca piana manubri').includes('Panca piana'));
+  assert.equal(simili('Trazioni')[0], 'Lat machine presa larga');
+  assert.ok(simili('Lat machine presa stretta').includes('Trazioni'));
+});

@@ -82,7 +82,9 @@ function suggerimento(riga, nome, eq, sedute, n, scarico) {
     const rampa = rampaRientro(riga, prima, eq, n);
     if (rampa) return rampa;
   }
-  return suggerisci(riga, storico(sedute, nome), eq, scarico);
+  const sug = suggerisci(riga, storico(sedute, nome), eq, scarico);
+  // dopo una pausa, nelle prime 3 settimane, per un esercizio senza storico non mostro nessuna nota
+  return n <= 3 && sug.tipo === 'primo' ? { ...sug, msg: '' } : sug;
 }
 
 function creaVoce(r, sedute, w, pers) {
@@ -188,9 +190,22 @@ export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {
   modSessione(id, s => {
     const v = s.voci[vi];
     const eq = attrezzoDi(nome, pers);
-    const sug = suggerimento({ serie: v.sets.length, min: v.min, max: v.max }, nome, eq, sedute, s.settimana || settimana().n, s.scarico);
-    Object.assign(v, { ex: nome, eq, gruppo: gruppoDi(nome, pers), sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo });
-    v.sets = v.sets.map(x => (x.fatto ? x : { kg: null, reps: null, fatto: false }));
+    const fatte = v.sets.filter(x => x.fatto).length;
+    if (fatte >= v.sets.length) return; // tutte le serie sono già fatte: niente da sostituire
+    const resto = v.sets.length - fatte;
+    const n = s.settimana || settimana().n;
+    const sug = suggerimento({ serie: resto, min: v.min, max: v.max }, nome, eq, sedute, n, s.scarico);
+    const nuova = { ...structuredClone(v), ex: nome, eq, gruppo: gruppoDi(nome, pers), serie: resto, nota: '', pulita: true,
+      sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo,
+      sets: Array.from({ length: Math.max(resto, sug.reps.length) }, () => ({ kg: null, reps: null, fatto: false })) };
+    if (fatte === 0) {
+      s.voci[vi] = nuova;
+    } else {
+      // le serie già fatte restano all'esercizio di prima (storico separato), le altre passano a quello nuovo, subito dopo
+      v.sets = v.sets.filter(x => x.fatto);
+      v.serie = fatte;
+      s.voci.splice(vi + 1, 0, nuova);
+    }
   });
   if (ancheScheda && s0.codice) {
     S.salvaImpostazioni(imp => {
@@ -446,4 +461,53 @@ export function aggiungiSolito(giornoIso, pasto) {
   const s = solito(pasto);
   for (const v of s?.voci || []) aggiungiCibo(giornoIso, pasto, v);
   return s?.voci?.length || 0;
+}
+
+/* =====================================================================
+   Modifiche alla scheda fatte una volta sola
+   ===================================================================== */
+
+/** Upper C senza dip (fastidio al petto): al loro posto la panca presa stretta, 3 × 8-12. I dip si rimettono dall'editor della scheda. */
+export function schedaCSenzaDip() {
+  if (S.impostazioni().schedaCSenzaDip) return false;
+  S.salvaImpostazioni(imp => {
+    const righe = imp.schede.C?.righe;
+    if (righe) {
+      const i = righe.findIndex(r => r.ex === 'Dip alle parallele');
+      const gia = righe.some(r => r.ex === 'Panca presa stretta');
+      if (i >= 0 && gia) righe.splice(i, 1);
+      else if (i >= 0) righe[i] = { ex: 'Panca presa stretta', serie: 3, min: 8, max: 12, recMin: 120, recMax: 120, ss: null, drop: false };
+    }
+    imp.schedaCSenzaDip = true;
+    return imp;
+  });
+  // se l'Upper C di oggi è già aperto e i dip non sono iniziati, li cambio anche lì
+  const att = sessioneAttiva();
+  const vi = att?.codice === 'C' ? att.voci.findIndex(v => v.ex === 'Dip alle parallele') : -1;
+  if (vi >= 0 && !att.voci[vi].sets.some(x => x.fatto)) sostituisciEsercizio(att.id, vi, 'Panca presa stretta');
+  return true;
+}
+
+/** Lat machine di mercoledì 25/11/2026 (35 × 10, 40 × 8, 40 × 8): è l'ultima volta, quindi la "serie precedente". Una volta sola. */
+export async function importaLatMercoledi() {
+  if (S.getMeta('latMercoledi25')) return false;
+  const pers = esercizi();
+  const imp = S.impostazioni();
+  const ex = 'Lat machine presa larga';
+  const riga = Object.values(imp.schede).flatMap(sc => sc.righe).find(r => r.ex === ex);
+  const data = '2026-11-25T23:00:00.000Z';
+  S.salva('sessione', 'riferimento-lat-25-11', {
+    data, fine: data, codice: 'B', nome: 'Lat machine del 25 novembre', tono: imp.schede.B?.tono || 'teal',
+    settimana: 1, ciclo: 1, scarico: false, riferimento: true,
+    voci: [{
+      ex, eq: attrezzoDi(ex, pers), gruppo: gruppoDi(ex, pers), serie: 3, min: riga?.min ?? 8, max: riga?.max ?? 10,
+      recMin: riga?.recMin ?? 120, recMax: riga?.recMax ?? 120, ss: null, drop: false, pulita: true, nota: '',
+      sets: [[35, 10], [40, 8], [40, 8]].map(([kg, reps]) => ({ kg, reps, fatto: true })),
+    }],
+  });
+  // quel giorno ti sei allenato: lo segno nel calendario se non c'è già una seduta vera
+  if (!S.lista('sessione').some(s => !s.riferimento && s.fine && s.data && isoDay(new Date(s.data)) === '2026-11-25')) segnaAllenamento('2026-11-25', true);
+  await S.scriviOra();
+  await S.setMeta('latMercoledi25', true);
+  return true;
 }

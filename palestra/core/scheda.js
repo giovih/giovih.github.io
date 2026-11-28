@@ -20,6 +20,35 @@ export const ATTREZZI = {
   cl: { nome: 'Corpo libero', peso: 'kg di zavorra', passo: 2.5, arrot: 1.25, consiglio: 'aggiungi 1-2,5 kg di zavorra' },
 };
 
+/**
+ * Esercizi simili, da proporre per primi quando devi sostituirne uno (attrezzo occupato).
+ * Sono gli stessi nei due sensi: se A è simile a B, anche B è simile ad A.
+ */
+export const SIMILI = {
+  'Panca piana': ['Panca piana manubri', 'Panca inclinata manubri', 'Chest press'],
+  'Panca inclinata manubri': ['Panca inclinata bilanciere', 'Panca piana manubri', 'Chest press'],
+  'Trazioni': ['Lat machine presa larga', 'Lat machine presa stretta', 'Trazioni assistite'],
+  'Lat machine presa larga': ['Lat machine presa stretta', 'Trazioni assistite', 'Pulley presa neutra'],
+  'Rematore con bilanciere': ['Rematore manubrio', 'Rematore al cavo basso', 'Rematore alla macchina'],
+  'Rematore al cavo basso': ['Rematore alla macchina', 'Rematore manubrio', 'Pulley presa neutra'],
+  'Military press bilanciere': ['Military press manubri', 'Shoulder press macchina'],
+  'Military press manubri': ['Shoulder press macchina'],
+  'Alzate laterali': ['Alzate laterali ai cavi', 'Alzate laterali macchina'],
+  'Alzate posteriori (reverse pec deck)': ['Alzate posteriori manubri', 'Alzate posteriori ai cavi', 'Face pull'],
+  'Curl EZ': ['Curl manubri', 'Curl ai cavi', 'Curl alla panca Scott'],
+  'Curl inclinato manubri': ['Curl manubri', 'Curl ai cavi', 'Curl a martello'],
+  'Curl a martello': ['Curl manubri', 'Curl ai cavi'],
+  'French press': ['Estensione tricipiti sopra la testa', 'Panca presa stretta'],
+  'Panca presa stretta': ['French press', 'Estensione tricipiti sopra la testa'],
+};
+
+/** Nomi degli esercizi simili a uno dato (nei due sensi), nell'ordine di preferenza. */
+export function simili(nome) {
+  const out = [...(SIMILI[nome] || [])];
+  for (const [k, lista] of Object.entries(SIMILI)) if (lista.includes(nome) && !out.includes(k)) out.push(k);
+  return out;
+}
+
 /** Catalogo: esercizi della scheda + alternative per quando un attrezzo è occupato. */
 export const CATALOGO = [
   ['Panca piana', 'petto', 'bil'], ['Panca inclinata manubri', 'petto', 'man'], ['Croci ai cavi', 'petto', 'cav'],
@@ -97,7 +126,7 @@ export const SCHEDE = {
       r('Military press bilanciere', 4, 6, 8, 120, 180),
       r('Alzate laterali', 4, 12, 15, 60, 60, null, true),
       r('Alzate posteriori (reverse pec deck)', 3, 15, 15, 60),
-      r('Dip alle parallele', 3, 8, 12, 120),
+      r('Panca presa stretta', 3, 8, 12, 120),
       r('Curl inclinato manubri', 3, 10, 12, 90, 90, null, true),
       r('Curl a martello', 3, 10, 12, 90, 90, 1),
       r('Estensione tricipiti sopra la testa', 3, 10, 12, 90, 90, 1),

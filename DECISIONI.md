@@ -186,3 +186,14 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   tutte con priorità alta e limite di 10 s verso Apple. Nell'app: ogni promemoria è una notifica a sé, e quando torni nell'app (o torna la rete)
   si controlla l'iscrizione e si rinnovano i promemoria (al massimo ogni 20 minuti).
 - La funzione va **aggiornata a mano su Supabase** (token revocato): Altro, Salvataggio online, Aggiorna il server, "Copia la funzione push".
+
+## 16. Upper C senza dip, Lat machine del 25/11, sostituzioni
+- **Upper C**: i dip sono stati tolti dalla scheda (fastidio al petto) e al loro posto c'è la **panca presa stretta, 3 × 8-12**. Cambio fatto una sola volta
+  (`schedaCSenzaDip` nelle impostazioni): se un giorno rimetti i dip dall'editor della scheda non vengono più tolti. Se l'Upper C di oggi era già aperto
+  e i dip non erano iniziati, sono stati cambiati anche lì. I dip restano nel catalogo degli esercizi.
+- **Lat machine del 25/11/2026** (35 × 10, 40 × 8, 40 × 8): è l'ultima volta, quindi la "serie precedente" (più recente dei 50 kg). Non cambia la rampa, che usa i carichi di prima della pausa (50 kg).
+  Il 25/11 è segnato come giorno di allenamento nel calendario se non c'era già una seduta vera.
+- **Sostituzione di un esercizio** (menu "…" dell'esercizio): vale solo per l'allenamento in corso (l'interruttore "Cambia anche nella scheda" è spento di default).
+  Prima i simili (panca piana → panca con manubri; trazioni → lat machine; ecc.), poi gli altri dello stesso gruppo. Lo storico è per nome di esercizio: se hai già fatto
+  qualche serie, restano all'esercizio di prima e le altre passano a quello nuovo (non si mescolano). Con i manubri il peso è "per manubrio".
+- **Rampa**: per gli esercizi senza storico, nelle prime 3 settimane non c'è nessun suggerimento né nota.

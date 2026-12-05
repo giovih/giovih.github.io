@@ -1,9 +1,10 @@
 import { CONFIG } from "./config.js";
 import { apriServer, provaFirebase, chiaveFamiglia } from "./store.js";
 import { REPARTI, reparto, indovinaReparto } from "./reparti.js";
+import { partiDaFile, leggiConAI, leggiTesto, ErroreImporta } from "./importa.js";
 
 // cambia a ogni pubblicazione: compare in fondo alla schermata della password
-const VERSIONE = "9";
+const VERSIONE = "10";
 
 const PERSONE = CONFIG.persone;
 const persona = id => PERSONE.find(p => p.id === id);
@@ -62,6 +63,9 @@ const ICONE = {
   condividi: '<path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M6 11.5H5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 5 20.5h14a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 19 11.5h-1"/>',
   copia: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/>',
   esci: '<path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l-4-4 4-4M6 12h9"/>',
+  fotocamera: '<path d="M4 8.5A2 2 0 0 1 6 6.5h1.8L9.3 4.5h5.4l1.5 2H18a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
+  documento: '<path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z"/><path d="M14 3.5V8h4"/>',
+  magia: '<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
   stella: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>'
 };
 function icona(nome, cls = "") {
@@ -336,7 +340,8 @@ function costruisciPersona(p) {
         numero,
         h("button", { type: "button", "aria-label": "Più", onclick: () => cambiaQta(1) }, icona("piu"))
       ),
-      chipUrgente, chipNota, chipRep
+      chipUrgente, chipNota, chipRep,
+      h("button", { type: "button", class: "chip-opz chip-importa", onclick: () => apriImporta(p) }, icona("magia"), "Importa")
     )
   );
   input.addEventListener("input", () => { aggiornaRep(); aggiornaSugg(); });
@@ -619,6 +624,140 @@ function rigaGruppo(g, comprato) {
 // ---------- foglio "modifica" ----------
 
 let inModifica = null;
+
+// ---------- importa da foto, file o lista incollata ----------
+
+function apriImporta(p) {
+  const d = $("#importa");
+  d.style.cssText = stilePersona(p);
+  const modelli = CONFIG.modelliAI || ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const testa = (sotto) => [
+    h("div", { class: "maniglia" }),
+    h("div", { class: "foglio-testa" },
+      h("div", {}, h("div", { class: "occhiello" }, `Nella lista di ${p.nome}`), h("h2", {}, "Importa")),
+      h("button", { type: "button", class: "tondo", "aria-label": "Chiudi", onclick: () => d.close() }, icona("chiudi"))
+    ),
+    sotto ? h("p", { class: "sotto-titolo" }, sotto) : null
+  ];
+
+  // 1) scelta: foto, file o testo
+  function scelta() {
+    const foto = h("input", { type: "file", accept: "image/*", capture: "environment", hidden: true });
+    const file = h("input", { type: "file", accept: "image/*,application/pdf,.pdf,text/plain,.txt,.csv,.md", hidden: true });
+    const daFile = async f => {
+      if (!f) return;
+      attesa(f.type.startsWith("image/") ? "Sto leggendo la foto…" : "Sto leggendo il file…");
+      try {
+        const { parti, testo } = await partiDaFile(f);
+        risultati(testo != null ? await daTesto(testo) : await leggiConAI(server, parti, modelli));
+      } catch (e) { errore(e); }
+    };
+    foto.onchange = () => daFile(foto.files[0]);
+    file.onchange = () => daFile(file.files[0]);
+    const opzione = (ico, titolo, testo, onclick) => h("button", { type: "button", class: "opz-importa", onclick },
+      h("span", { class: "opz-ico" }, icona(ico)), h("span", {}, h("b", {}, titolo), h("small", {}, testo)), icona("freccia"));
+    riempi(d, ...testa("Fotografa una lista scritta a mano, una ricetta o uno scontrino, scegli un file oppure incolla una lista: trovo io le cose da comprare."),
+      h("div", { class: "opz-lista" },
+        opzione("fotocamera", "Scatta una foto", "Lista, ricetta, scontrino, volantino", () => foto.click()),
+        opzione("documento", "Scegli foto o file", "Foto della galleria, PDF o file di testo", () => file.click()),
+        opzione("nota", "Incolla una lista", "Da WhatsApp, dalle note, da un messaggio", incolla)
+      ), foto, file);
+  }
+
+  // 2) testo incollato
+  function incolla() {
+    const area = h("textarea", { class: "campo", rows: "8", placeholder: "2 latte\npane\n500 g farina\nuova x6", "aria-label": "Lista da incollare" });
+    riempi(d, ...testa("Incolla o scrivi la lista, una cosa per riga (vanno bene anche le virgole)."),
+      area,
+      h("div", { class: "foglio-azioni" },
+        h("button", { type: "button", class: "btn secondario", onclick: scelta }, "Indietro"),
+        h("button", {
+          type: "button", class: "btn primario", onclick: async () => {
+            if (!area.value.trim()) { area.focus(); return; }
+            const t = area.value;
+            attesa("Sto leggendo la lista…");
+            risultati(await daTesto(t));
+          }
+        }, icona("magia"), "Leggi")));
+    setTimeout(() => area.focus(), 50);
+  }
+
+  // Il testo lo legge Gemini se è acceso (capisce meglio), altrimenti le regole semplici.
+  async function daTesto(testo) {
+    try { return await leggiConAI(server, [{ text: "Testo da leggere:\n" + testo.slice(0, 20000) }], modelli); }
+    catch (e) { console.warn("Lista letta senza Gemini", e); return leggiTesto(testo); }
+  }
+
+  function attesa(testo) {
+    riempi(d, ...testa(), h("div", { class: "attesa" }, h("span", { class: "rotella" }), h("p", {}, testo), h("small", {}, "Ci vuole qualche secondo")));
+  }
+
+  function errore(e) {
+    const spento = e instanceof ErroreImporta && e.codice === "spento";
+    riempi(d, ...testa(),
+      h("div", { class: "info-ico" }, icona(spento ? "magia" : "chiudi")),
+      h("h3", { class: "importa-titolo" }, spento ? "Va acceso una volta" : "Non sono riuscito a leggerlo"),
+      h("p", { class: "sotto-titolo" }, e.message || String(e)),
+      spento ? h("ol", { class: "passi" },
+        ...[
+          ["Apri Firebase", "Entra nel progetto spesa-famiglia."],
+          ["Servizi AI → AI Logic", "Nel menu a sinistra. Premi «Inizia» (Get started)."],
+          ["Gemini Developer API", "Scegli questa opzione (è gratis, non serve la carta) e conferma."],
+          ["Fatto", "Torna qui e riprova. Intanto «Incolla una lista» funziona già."]
+        ].map(([t, x], i) => h("li", { class: "passo" }, h("span", { class: "passo-n" }, String(i + 1)), h("div", {}, h("h4", {}, t), h("p", {}, x))))
+      ) : null,
+      spento ? h("a", { class: "btn secondario piccolo", href: `https://console.firebase.google.com/project/${encodeURIComponent(server.nome || "")}/ailogic`, target: "_blank", rel: "noopener" }, "Apri Firebase", icona("freccia")) : null,
+      h("div", { class: "foglio-azioni" }, h("button", { type: "button", class: "btn primario", onclick: scelta }, "Riprova")));
+  }
+
+  // 3) risultati da controllare
+  function risultati(cose) {
+    if (!cose.length) {
+      errore(new ErroreImporta("vuoto", "Non ho trovato cose da comprare. Prova con una foto più nitida o più vicina."));
+      return;
+    }
+    const scelte = cose.map(c => ({ ...c, si: true }));
+    const conta = h("span");
+    const btn = h("button", { type: "button", class: "btn primario" }, icona("piu"), conta);
+    const aggiorna = () => {
+      const n = scelte.filter(c => c.si && c.nome.trim()).length;
+      conta.textContent = n === 1 ? "Aggiungi 1 cosa" : `Aggiungi ${n} cose`;
+      btn.disabled = !n;
+    };
+    const righe = scelte.map(c => {
+      const sp = spunta(true, stilePersona(p), null);
+      const li = h("li", { class: "riga-importa" });
+      sp.onclick = () => { c.si = !c.si; sp.classList.toggle("si", c.si); li.classList.toggle("tolta", !c.si); aggiorna(); };
+      const nome = h("input", { class: "campo piccolo", value: c.nome, maxlength: "60", "aria-label": "Nome" });
+      nome.oninput = () => { c.nome = nome.value; c.categoria = indovinaReparto(nome.value); aggiorna(); };
+      const num = h("span", { class: "qta" }, String(c.quantita));
+      const cambia = k => { c.quantita = Math.max(1, Math.min(99, c.quantita + k)); num.textContent = c.quantita; };
+      li.append(sp, tessera(c.categoria),
+        h("div", { class: "testo" }, nome, c.nota ? h("span", { class: "nota" }, c.nota) : null),
+        h("div", { class: "stepper piccolo" },
+          h("button", { type: "button", "aria-label": "Meno", onclick: () => cambia(-1) }, icona("meno")), num,
+          h("button", { type: "button", "aria-label": "Più", onclick: () => cambia(1) }, icona("piu"))));
+      return li;
+    });
+    btn.onclick = async () => {
+      const da = scelte.filter(c => c.si && c.nome.trim());
+      btn.disabled = true;
+      for (const c of da) await aggiungi(p.id, { nome: c.nome, qta: c.quantita, nota: c.nota, urgente: false, categoria: c.categoria });
+      d.close();
+      vibra(15);
+      toast(da.length === 1 ? "Aggiunta 1 cosa" : `Aggiunte ${da.length} cose`);
+    };
+    riempi(d, ...testa(`Ho trovato ${cose.length === 1 ? "1 cosa" : cose.length + " cose"}. Togli la spunta a quelle che non servono e correggi i nomi se vuoi.`),
+      h("ul", { class: "lista-importa" }, righe),
+      h("div", { class: "foglio-azioni" },
+        h("button", { type: "button", class: "btn secondario", onclick: scelta }, "Indietro"), btn));
+    aggiorna();
+  }
+
+  scelta();
+  chiudiFuori(d);
+  d.showModal();
+}
 
 function apriModifica(id) {
   const e = elementi.find(x => x.id === id);

@@ -1,0 +1,63 @@
+# App per iPhone: la stessa app web di Palestra dentro un guscio nativo (Capacitor), con notifiche locali.
+# Si costruisce qui, su un Mac del cloud di GitHub (gratis per i repository pubblici), così non serve un Mac.
+# Il file .ipa NON è firmato: lo firma e lo installa sull'iPhone il PC Windows (Sideloadly o AltStore) con l'Apple ID di chi la usa.
+name: App per iPhone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installo Capacitor
+        working-directory: ios-app
+        run: npm ci
+
+      - name: Preparo il progetto
+        working-directory: ios-app
+        env:
+          BUILD: ${{ github.run_number }}
+        run: ./prepara.sh
+
+      - name: Compilo (senza firma)
+        working-directory: ios-app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ../../build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 80
+
+      - name: Creo il file .ipa
+        run: |
+          cd ios-app/build/Build/Products/Release-iphoneos
+          ls
+          rm -rf Payload && mkdir Payload
+          cp -R App.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/Palestra.ipa" Payload
+          ls -la "$GITHUB_WORKSPACE/Palestra.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Palestra-ipa
+          path: Palestra.ipa
+          retention-days: 30
+
+      - name: Lo pubblico tra le release (scaricabile senza account)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ios-latest >/dev/null 2>&1 || gh release create ios-latest --target "$GITHUB_SHA" \
+            --title "App per iPhone (ultima versione)" --notes "In preparazione"
+          gh release upload ios-latest Palestra.ipa --clobber
+          gh release edit ios-latest --notes "Costruita il $(date -u +'%d/%m/%Y alle %H:%M') UTC dal commit ${GITHUB_SHA::7}. File non firmato: si firma e si installa dal PC con Sideloadly o AltStore (vedi ios-app/LEGGIMI.md)."

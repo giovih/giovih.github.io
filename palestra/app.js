@@ -32,6 +32,7 @@ async function avvia() {
 
 /** Notifiche: timer di recupero sul server e promemoria aggiornati quando cambiano dati o impostazioni. */
 function avviaNotifiche(P) {
+  if (P.nativo()) return avviaNotificheNative(P);
   P.collegaRecupero();
   S.ascolta(() => P.programmaPromemoria());
   // quando colleghi l'account (o rientri) e le notifiche sono già permesse, iscrivo questo telefono
@@ -54,6 +55,16 @@ function avviaNotifiche(P) {
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) rinnova(); });
   addEventListener('online', rinnova);
+}
+
+/** App per iPhone: notifiche locali sul telefono, riprogrammate a ogni apertura e a ogni modifica. */
+function avviaNotificheNative(P) {
+  P.collegaRecupero();
+  S.ascolta(() => P.programmaPromemoria());
+  const rinnova = () => P.aggiornaPermesso().then(() => P.programmaPromemoria(true)).catch(e => console.warn('notifiche', e));
+  rinnova();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) rinnova(); });
+  import('./data/nativo.js').then(N => N.alTocco(url => { location.hash = new URL(url, location.href).hash || '#oggi'; }));
 }
 
 function registraServiceWorker() {

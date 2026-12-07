@@ -1,0 +1,14 @@
+{
+  "appId": "it.giovi.palestra",
+  "appName": "Palestra",
+  "webDir": "www",
+  "backgroundColor": "#0b0b0d",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "LocalNotifications": {}
+  }
+}

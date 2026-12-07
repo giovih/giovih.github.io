@@ -1,0 +1,12 @@
+{
+  "name": "palestra-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Palestra come app per iPhone: la stessa app web dentro un guscio nativo, con notifiche locali affidabili.",
+  "dependencies": {
+    "@capacitor/cli": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/ios": "7.6.11",
+    "@capacitor/local-notifications": "7.0.7"
+  }
+}

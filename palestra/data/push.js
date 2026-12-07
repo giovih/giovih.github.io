@@ -8,6 +8,7 @@
 import * as C from './cloud.js';
 import * as S from './store.js';
 import * as R from './rest.js';
+import * as N from './nativo.js';
 import { calcolaPromemoria, notificaRecupero } from '../core/reminders.js';
 import { isoDay, addDaysIso } from '../core/dates.js';
 
@@ -16,12 +17,19 @@ const avvisa = () => { for (const f of ascoltatori) { try { f(); } catch (e) { c
 export const ascolta = fn => { ascoltatori.add(fn); return () => ascoltatori.delete(fn); };
 
 export const iOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const installata = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-export const supportate = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-export const permesso = () => ('Notification' in window ? Notification.permission : 'non-supportate');
+export const nativo = N.eNativo;
+export const installata = () => N.eNativo() || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const supportate = () => N.eNativo() || 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const permesso = () => (N.eNativo() ? N.permessoNativo() : 'Notification' in window ? Notification.permission : 'non-supportate');
+/** Nell'app per iPhone: legge dal sistema se le notifiche sono permesse. */
+export const aggiornaPermesso = () => N.aggiornaPermesso().then(p => { avvisa(); return p; });
 
 /** Stato per la pagina delle notifiche. */
 export async function stato() {
+  if (N.eNativo()) {
+    const p = N.permessoNativo();
+    return { supportate: true, installata: true, iOS: true, nativo: true, permesso: p, iscritto: p === 'granted', collegato: true, ultimaProgrammazione: S.getMeta('pushProgrammato', null) };
+  }
   let iscritto = false;
   if (supportate() && permesso() === 'granted') {
     try { iscritto = !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch { /* niente */ }
@@ -50,6 +58,13 @@ async function chiavePubblica() {
 
 /** Chiede il permesso e iscrive il telefono alle notifiche del server. */
 export async function attiva() {
+  if (N.eNativo()) {
+    const p = await N.chiediPermesso();
+    avvisa();
+    if (p !== 'granted') throw new Error('Notifiche non permesse. Puoi attivarle in Impostazioni, Notifiche, Palestra.');
+    await programmaPromemoria(true);
+    return { soloLocali: false };
+  }
   if (!supportate()) {
     throw new Error(iOS() && !installata()
       ? 'Prima aggiungi l\'app alla schermata Home (Condividi, poi "Aggiungi alla schermata Home") e aprila da lì.'
@@ -122,9 +137,18 @@ let ultimaFirma = '';
 export async function programmaPromemoria(subito = false) {
   clearTimeout(timerProgramma);
   if (!subito) { timerProgramma = setTimeout(() => programmaPromemoria(true).catch(() => {}), 4000); return; }
-  if (!C.collegato() || permesso() !== 'granted' || !S.getMeta('pushEndpoint')) return;
   const lista = prossimiPromemoria(14);
   const firma = JSON.stringify(lista.map(x => [x.tag, x.invio, x.testo]));
+  if (N.eNativo()) {
+    // app per iPhone: i promemoria si programmano sul telefono (le prossime 56 notifiche)
+    if (permesso() !== 'granted' || firma === ultimaFirma) return;
+    await N.programma(lista);
+    ultimaFirma = firma;
+    await S.setMeta('pushProgrammato', new Date().toISOString());
+    avvisa();
+    return;
+  }
+  if (!C.collegato() || permesso() !== 'granted' || !S.getMeta('pushEndpoint')) return;
   if (firma === ultimaFirma) return;
   await C.rpc('push_programma', {
     p_lista: lista.map(({ tag, invio, scade, titolo, testo, url, categoria }) => ({ tag, invio, scade, titolo, testo, url, categoria })),
@@ -139,6 +163,7 @@ export async function programmaPromemoria(subito = false) {
 /** Notifica di prova: dal server se possibile (prova vera), altrimenti direttamente dal telefono. */
 export async function prova() {
   if (permesso() !== 'granted') throw new Error('Prima attiva le notifiche.');
+  if (N.eNativo()) { await N.prova(); return 'locale'; }
   if (C.collegato() && S.getMeta('pushEndpoint')) {
     await C.rpc('push_prova', {});
     return 'server';
@@ -151,6 +176,12 @@ export async function prova() {
 /** Collega il timer di recupero: quando parte programma la notifica sul server, quando lo salti la annulla. */
 export function collegaRecupero() {
   R.collega(st => {
+    if (N.eNativo()) {
+      if (permesso() !== 'granted' || !S.impostazioni().notifiche.recupero) return;
+      const n = notificaRecupero(st.fine, st.prossimo);
+      (st.fine && st.fine > Date.now() + 3000 ? N.recupero(st.fine, n.titolo, n.testo) : N.annullaRecupero()).catch(() => {});
+      return;
+    }
     if (!C.collegato() || permesso() !== 'granted' || !S.impostazioni().notifiche.recupero || !S.getMeta('pushEndpoint')) return;
     const p = st.fine && st.fine > Date.now() + 3000
       ? C.rpc('push_recupero', { p_notifica: notificaRecupero(st.fine, st.prossimo) })

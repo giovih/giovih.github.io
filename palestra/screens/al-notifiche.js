@@ -158,7 +158,8 @@ function Stato({ st, lavoro, onAttiva, onProva, vai }) {
   } else {
     icona = 'checkCircle';
     titolo = 'Notifiche attive';
-    testo = st.ultimaProgrammazione ? 'I promemoria dei prossimi 14 giorni sono pronti sul server.' : 'Arrivano anche con l\'app chiusa.';
+    testo = st.nativo ? 'I promemoria sono programmati su questo iPhone: arrivano anche senza internet e con l\'app chiusa.'
+      : st.ultimaProgrammazione ? 'I promemoria dei prossimi 14 giorni sono pronti sul server.' : 'Arrivano anche con l\'app chiusa.';
     azione = html`<${Button} kind="secondary" block onClick=${onProva}>Manda una notifica di prova<//>`;
   }
   return html`<div class="card stato-notifiche">

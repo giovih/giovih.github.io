@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Finto GPS</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+  :root { --blu:#2563eb; --rosso:#dc2626; --verde:#16a34a; --testo:#111827; --grigio:#6b7280; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font-family:system-ui, -apple-system, Roboto, sans-serif; color:var(--testo); }
+  #map { position:absolute; inset:0; }
+  .barra { position:absolute; top:12px; left:12px; right:64px; z-index:1000; display:flex; gap:8px; max-width:640px; margin:0 auto; }
+  .barra input { flex:1; font-size:17px; padding:12px 14px; border:none; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.2); outline:none; }
+  .barra button, .tasto { font-size:16px; border:none; border-radius:12px; padding:12px 16px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.2); cursor:pointer; }
+  #risultati { position:absolute; top:64px; left:12px; right:12px; max-width:640px; margin:0 auto; z-index:1000; background:#fff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,.2); max-height:45vh; overflow:auto; display:none; }
+  #risultati div { padding:12px 14px; border-bottom:1px solid #eee; font-size:15px; }
+  #risultati div:last-child { border-bottom:none; }
+  .pannello { position:absolute; bottom:16px; left:12px; right:12px; max-width:640px; margin:0 auto; z-index:1000; background:#fff; border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,.25); padding:14px 16px; }
+  .stato { display:flex; align-items:center; gap:8px; font-weight:600; font-size:16px; }
+  .pallino { width:12px; height:12px; border-radius:50%; background:#9ca3af; flex:none; }
+  .attivo .pallino { background:var(--verde); box-shadow:0 0 0 4px rgba(22,163,74,.2); }
+  .coord { color:var(--grigio); font-size:14px; margin:6px 0 12px; font-variant-numeric:tabular-nums; }
+  .tasti { display:flex; gap:8px; flex-wrap:wrap; }
+  .tasti button { flex:1; min-width:120px; font-size:17px; font-weight:600; border:none; border-radius:12px; padding:14px; color:#fff; background:var(--blu); }
+  .tasti button.ferma { background:var(--rosso); }
+  .tasti button.sec { background:#eef2ff; color:var(--blu); flex:0 0 auto; min-width:0; }
+  button:disabled { opacity:.45; }
+  #preferiti { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  #preferiti span { background:#f3f4f6; border-radius:999px; padding:7px 12px; font-size:14px; }
+  #preferiti span b { margin-left:8px; color:var(--grigio); font-weight:400; }
+  .velo { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:2000; display:none; align-items:center; justify-content:center; padding:16px; }
+  .dialogo { background:#fff; border-radius:16px; padding:20px; max-width:520px; max-height:90vh; overflow:auto; font-size:16px; line-height:1.45; }
+  .dialogo h2 { margin:0 0 10px; font-size:20px; }
+  .dialogo ol { padding-left:20px; }
+  .dialogo li { margin-bottom:8px; }
+  .dialogo .tasti { margin-top:14px; }
+  .mirino { width:22px; height:22px; border-radius:50%; background:var(--blu); border:4px solid #fff; box-shadow:0 0 0 2px var(--blu), 0 2px 8px rgba(0,0,0,.4); }
+  .attivo-mappa .mirino { background:var(--verde); box-shadow:0 0 0 2px var(--verde), 0 2px 8px rgba(0,0,0,.4); }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<form class="barra" id="cerca">
+  <input id="q" type="search" placeholder="Cerca un luogo o incolla coordinate (45.46, 9.19)" autocomplete="off">
+  <button type="submit">🔍</button>
+</form>
+<div id="risultati"></div>
+
+<div class="pannello" id="pannello">
+  <div class="stato"><span class="pallino"></span><span id="testoStato">Tocca la mappa dove vuoi essere</span></div>
+  <div class="coord" id="coord">Nessun punto scelto</div>
+  <div class="tasti">
+    <button id="avvia" disabled>📍 Usa questa posizione</button>
+    <button id="ferma" class="ferma" style="display:none">⏹ Ferma</button>
+    <button id="salva" class="sec" disabled title="Salva nei preferiti">⭐</button>
+    <button id="aiuto" class="sec" title="Istruzioni">?</button>
+  </div>
+  <div id="preferiti"></div>
+</div>
+
+<div class="velo" id="velo">
+  <div class="dialogo">
+    <h2>Serve un'impostazione (una volta sola)</h2>
+    <p>Android permette di cambiare la posizione solo all'app scelta come <b>"app di posizione fittizia"</b>.</p>
+    <ol>
+      <li>Apri <b>Impostazioni → Info tablet</b> (a volte in <i>Informazioni software</i>) e tocca <b>7 volte "Numero build"</b>: si attivano le <b>Opzioni sviluppatore</b>.</li>
+      <li>Apri <b>Impostazioni → Opzioni sviluppatore</b>.</li>
+      <li>Tocca <b>"Seleziona app di posizione fittizia"</b> e scegli <b>Finto GPS</b>.</li>
+      <li>Torna qui e premi di nuovo <b>📍 Usa questa posizione</b>.</li>
+    </ol>
+    <p style="color:#6b7280;font-size:14px">Consiglio: in <b>Impostazioni → Posizione</b> tieni la posizione attiva, e chiudi e riapri Bump dopo aver avviato la posizione finta.</p>
+    <div class="tasti">
+      <button id="vaiInfo" class="sec">Info tablet</button>
+      <button id="vaiSvil">Opzioni sviluppatore</button>
+      <button id="chiudi" class="sec">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<script src="leaflet.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var bridge = window.Android || null;
+
+  var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([41.9, 12.49], 6);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '© OpenStreetMap'
+  }).addTo(map);
+  L.control.zoom({ position: 'topright' }).addTo(map);
+
+  var icona = L.divIcon({ className: '', html: '<div class="mirino"></div>', iconSize: [30, 30], iconAnchor: [15, 15] });
+  var marker = null;
+  var scelto = null;     // {lat, lon} punto sulla mappa
+  var attivo = false;
+
+  function fmt(n) { return n.toFixed(6); }
+
+  function mettiPunto(lat, lon, centra) {
+    scelto = { lat: lat, lon: lon };
+    if (!marker) {
+      marker = L.marker([lat, lon], { icon: icona, draggable: true }).addTo(map);
+      marker.on('dragend', function () {
+        var p = marker.getLatLng();
+        mettiPunto(p.lat, p.lng, false);
+      });
+    } else {
+      marker.setLatLng([lat, lon]);
+    }
+    if (centra) map.setView([lat, lon], Math.max(map.getZoom(), 15));
+    $('coord').textContent = fmt(lat) + ', ' + fmt(lon);
+    $('avvia').disabled = false;
+    $('salva').disabled = false;
+    // se è già attiva, la posizione si sposta subito
+    if (attivo) avvia();
+    else $('testoStato').textContent = 'Punto scelto: premi "Usa questa posizione"';
+  }
+
+  map.on('click', function (e) { mettiPunto(e.latlng.lat, e.latlng.lng, false); });
+
+  function avvia() {
+    if (!scelto) return;
+    if (!bridge) { alert('Funziona solo dentro l\'app Android'); return; }
+    var r = bridge.avvia(scelto.lat, scelto.lon);
+    if (r === 'permesso') { $('velo').style.display = 'flex'; return; }
+    if (r !== 'ok') { alert('Errore: ' + r); return; }
+    localStorage.setItem('ultimo', JSON.stringify(scelto));
+    setTimeout(aggiornaStato, 600);
+  }
+
+  function ferma() {
+    if (bridge) bridge.ferma();
+    setTimeout(aggiornaStato, 600);
+  }
+
+  window.aggiornaStato = function () {
+    if (!bridge) return;
+    var s;
+    try { s = JSON.parse(bridge.stato()); } catch (e) { return; }
+    attivo = s.attivo;
+    $('pannello').classList.toggle('attivo', attivo);
+    document.body.classList.toggle('attivo-mappa', attivo);
+    $('avvia').style.display = attivo ? 'none' : '';
+    $('ferma').style.display = attivo ? '' : 'none';
+    if (attivo) {
+      $('testoStato').textContent = 'Posizione finta ATTIVA';
+      if (!scelto || Math.abs(scelto.lat - s.lat) > 1e-9 || Math.abs(scelto.lon - s.lon) > 1e-9) {
+        scelto = null; mettiPuntoSilenzioso(s.lat, s.lon);
+      }
+    } else if (s.errore === 'permesso') {
+      $('testoStato').textContent = 'Manca l\'autorizzazione';
+      $('velo').style.display = 'flex';
+    } else if (s.errore) {
+      $('testoStato').textContent = 'Errore: ' + s.errore;
+    } else if (scelto) {
+      $('testoStato').textContent = 'Posizione finta spenta';
+    }
+  };
+
+  function mettiPuntoSilenzioso(lat, lon) {
+    var era = attivo; attivo = false;
+    mettiPunto(lat, lon, true);
+    attivo = era;
+  }
+
+  // --- ricerca luoghi (OpenStreetMap Nominatim) o coordinate incollate ---
+  $('cerca').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = $('q').value.trim();
+    if (!q) return;
+    var m = q.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)\s*$/);
+    if (m) {
+      var lat = parseFloat(m[1].replace(',', '.')), lon = parseFloat(m[2].replace(',', '.'));
+      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) { nascondiRisultati(); mettiPunto(lat, lon, true); $('q').blur(); return; }
+    }
+    var box = $('risultati');
+    box.innerHTML = '<div>Cerco…</div>'; box.style.display = 'block';
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&accept-language=it&q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (lista) {
+        box.innerHTML = '';
+        if (!lista.length) { box.innerHTML = '<div>Nessun risultato</div>'; return; }
+        lista.forEach(function (x) {
+          var d = document.createElement('div');
+          d.textContent = x.display_name;
+          d.onclick = function () {
+            nascondiRisultati(); $('q').blur();
+            mettiPunto(parseFloat(x.lat), parseFloat(x.lon), true);
+          };
+          box.appendChild(d);
+        });
+      })
+      .catch(function () { box.innerHTML = '<div>Ricerca non riuscita: controlla la connessione</div>'; });
+  });
+  function nascondiRisultati() { $('risultati').style.display = 'none'; }
+  map.on('movestart', nascondiRisultati);
+
+  // --- preferiti ---
+  function leggiPref() { try { return JSON.parse(localStorage.getItem('preferiti') || '[]'); } catch (e) { return []; } }
+  function disegnaPref() {
+    var box = $('preferiti'); box.innerHTML = '';
+    leggiPref().forEach(function (p, i) {
+      var s = document.createElement('span');
+      s.textContent = '⭐ ' + p.nome;
+      s.onclick = function () { mettiPunto(p.lat, p.lon, true); };
+      var x = document.createElement('b'); x.textContent = '✕';
+      x.onclick = function (ev) {
+        ev.stopPropagation();
+        if (!confirm('Togliere "' + p.nome + '" dai preferiti?')) return;
+        var l = leggiPref(); l.splice(i, 1); localStorage.setItem('preferiti', JSON.stringify(l)); disegnaPref();
+      };
+      s.appendChild(x); box.appendChild(s);
+    });
+  }
+  $('salva').onclick = function () {
+    if (!scelto) return;
+    var nome = prompt('Nome per questo posto (es. Casa, Scuola):');
+    if (!nome) return;
+    var l = leggiPref(); l.push({ nome: nome.trim(), lat: scelto.lat, lon: scelto.lon });
+    localStorage.setItem('preferiti', JSON.stringify(l)); disegnaPref();
+  };
+
+  $('avvia').onclick = avvia;
+  $('ferma').onclick = ferma;
+  $('aiuto').onclick = function () { $('velo').style.display = 'flex'; };
+  $('chiudi').onclick = function () { $('velo').style.display = 'none'; };
+  $('vaiSvil').onclick = function () { if (bridge) bridge.apriOpzioniSviluppatore(); };
+  $('vaiInfo').onclick = function () { if (bridge) bridge.apriInfoDispositivo(); };
+
+  disegnaPref();
+  var ultimo = null;
+  try { ultimo = JSON.parse(localStorage.getItem('ultimo')); } catch (e) {}
+  if (ultimo) mettiPuntoSilenzioso(ultimo.lat, ultimo.lon);
+  aggiornaStato();
+  setInterval(aggiornaStato, 3000);
+})();
+</script>
+</body>
+</html>

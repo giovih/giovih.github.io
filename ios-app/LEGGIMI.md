@@ -15,7 +15,8 @@ sull'iPhone dal PC Windows con il tuo Apple ID gratuito.
    (si crea su appleid.apple.com, "Password specifiche per app").
 
 ## Installare l'app
-1. Scarica `Palestra.ipa` da: https://github.com/giovih/giovih.github.io/releases/tag/ios-latest
+1. Costruisci il file: su GitHub, scheda **Actions**, "App per iPhone", **Run workflow** (aspetta circa 5 minuti). Aprendo l'esecuzione finita, in fondo, scarica l'artefatto
+   **Palestra-ipa** (zip con dentro `Palestra.ipa`; serve il tuo account GitHub). Dopo 1 giorno si cancella da solo.
 2. Collega l'iPhone al PC con il cavo, sbloccalo e tocca **Autorizza** quando lo chiede.
 3. Apri Sideloadly, trascina dentro `Palestra.ipa`, scrivi il tuo Apple ID e premi **Start**.
 4. Sull'iPhone: Impostazioni, Generali, **VPN e gestione dispositivo**, tocca il tuo Apple ID e **Autorizza** l'app.

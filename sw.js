@@ -1,10 +1,10 @@
 // Fa aprire l'app anche senza internet (le pagine vengono tenute in memoria).
-const CACHE = "spesa-v9";
+const CACHE = "spesa-v10";
 const FILE = [
-  "./", "index.html", "style.css", "app.js", "store.js", "reparti.js", "config.js",
+  "./", "index.html", "style.css", "app.js", "store.js", "reparti.js", "importa.js", "config.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "icons/apple-touch-icon.png", "icons/icona.svg", "lib/qrcode.js",
-  "lib/firebase/firebase-app.js", "lib/firebase/firebase-firestore.js"
+  "lib/firebase/firebase-app.js", "lib/firebase/firebase-firestore.js", "lib/firebase/firebase-ai.js"
 ];
 
 self.addEventListener("install", e => {

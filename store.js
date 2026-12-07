@@ -9,10 +9,10 @@
 // Ogni famiglia vive in famiglie/<id>/..., dove <id> si ricava dalla password
 // (vedi chiaveFamiglia): senza la password non si sa dove sono i dati.
 
-// Il "motore" di Firebase sta dentro l'app (lib/firebase/, versione 10.12.2), così
+// Il "motore" di Firebase sta dentro l'app (lib/firebase/, versione 12.19.0), così
 // non dipende dal sito di Google (che su alcuni telefoni viene bloccato).
 // Se per qualche motivo non si carica, si prova anche da Google.
-const FONTI = ["./lib/firebase/", "https://www.gstatic.com/firebasejs/10.12.2/"];
+const FONTI = ["./lib/firebase/", "https://www.gstatic.com/firebasejs/12.19.0/"];
 
 async function caricaFirebase() {
   let errore;
@@ -20,7 +20,7 @@ async function caricaFirebase() {
     try {
       const app = await import(base + "firebase-app.js");
       const fs = await import(base + "firebase-firestore.js");
-      return { app, fs };
+      return { app, fs, base };
     } catch (e) {
       console.error("Firebase non caricato da " + base, e);
       errore = e;
@@ -74,7 +74,7 @@ export async function provaFirebase(firebase) {
 }
 
 async function serverFirebase(firebase) {
-  const { app: { initializeApp }, fs } = await caricaFirebase();
+  const { app: { initializeApp }, fs, base } = await caricaFirebase();
   const app = initializeApp(firebase);
   let db;
   try {
@@ -92,6 +92,13 @@ async function serverFirebase(firebase) {
   return {
     condiviso: true,
     nome: firebase.projectId,
+    // Gemini tramite Firebase AI Logic (va acceso una volta nella console di Firebase).
+    // Si carica dalla stessa fonte del resto, così usa la stessa app Firebase.
+    async modelloAI(nomeModello, generationConfig) {
+      const ai = await import(base + "firebase-ai.js");
+      const istanza = ai.getAI(app, { backend: new ai.GoogleAIBackend() });
+      return ai.getGenerativeModel(istanza, { model: nomeModello, generationConfig });
+    },
     async esiste(id) {
       try {
         const doc = await Promise.race([

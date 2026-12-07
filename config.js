@@ -24,6 +24,9 @@ export const CONFIG = {
     appId: "1:409742204392:web:c541c6c39edda380d0185d"
   },
 
+  // Modelli di Gemini per leggere foto e file (si prova il primo, poi gli altri).
+  modelliAI: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+
   // false = la famiglia esiste già: nella schermata della password non compare
   // "Crea la famiglia" (serve solo se si perde la password e si ricomincia da capo).
   creaFamiglia: false,

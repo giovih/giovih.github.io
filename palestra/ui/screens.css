@@ -459,3 +459,45 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .pasto-testa { gap: 10px; }
 .pasto-sotto { display: flex; flex-wrap: wrap; gap: 0 8px; }
 .pasto-sotto > span { white-space: nowrap; }
+
+/* ---------- Cosa mangio? ---------- */
+.card.cm-apri { display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; color: var(--label); }
+.cm-apri:active { transform: scale(0.99); background: var(--card-2); }
+.cm-apri-icona { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--accent-softer); color: var(--accent); }
+.cm-apri .row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cm-apri .row-title { font-weight: 600; }
+.cm-apri .row-sub { font-size: 0.824rem; color: var(--label-2); }
+.cm-apri .chev { color: var(--label-3); flex: none; }
+.cosa-mangio { display: flex; flex-direction: column; min-height: 100%; }
+.cm-pasti { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin: 0 calc(-1 * var(--gutter)); padding-inline: var(--gutter); scrollbar-width: none; flex: none; }
+.cm-pasti::-webkit-scrollbar { display: none; }
+.cm-pasto { flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--fill-2); color: var(--label); font-size: 0.912rem; font-weight: 500; }
+.cm-pasto.on { background: var(--accent-fill); color: var(--on-accent); }
+.cm-chat { flex: 1; padding-bottom: 8px; }
+.cm-risposta { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.cm-risposta .bolla.coach { max-width: 94%; }
+.cm-idea { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.cm-idea-testa { display: flex; align-items: baseline; gap: 10px; }
+.cm-idea-testa .t-headline { min-width: 0; overflow-wrap: anywhere; }
+.cm-kcal { flex: none; font-size: 0.882rem; color: var(--label-2); }
+.cm-kcal b { font-size: 1.059rem; color: var(--label); font-weight: 700; }
+.cm-macro { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.824rem; color: var(--label-2); }
+.cm-macro span { display: inline-flex; align-items: center; gap: 5px; }
+.cm-macro i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.cm-macro b { color: var(--label); font-weight: 600; }
+.cm-voci { list-style: none; margin: 0; padding: 0; font-size: 0.912rem; }
+.cm-voci li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.cm-voci li + li { border-top: 0.5px solid var(--separator); }
+.cm-voci li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.cm-voci li > span:last-child { flex: none; }
+.cm-idea .btn { align-self: flex-start; min-height: 40px; height: auto; }
+.cm-scorciatoie { display: flex; gap: 8px; overflow-x: auto; margin: 4px calc(-1 * var(--gutter)) 0; padding: 4px var(--gutter); scrollbar-width: none; flex: none; }
+.cm-scorciatoie::-webkit-scrollbar { display: none; }
+.cm-scorciatoie .domanda { flex: none; white-space: nowrap; }
+.cm-scrivi { position: sticky; bottom: calc(-1 * (var(--safe-bottom) + 20px)); z-index: 2; display: flex; align-items: center; gap: 8px;
+  margin: 0 calc(-1 * var(--gutter)) calc(-1 * (var(--safe-bottom) + 20px)); padding: 8px var(--gutter) calc(var(--safe-bottom) + 12px);
+  background: var(--sheet); border-top: 0.5px solid var(--separator); flex: none; }
+.cm-scrivi input { flex: 1; min-width: 0; height: 38px; padding: 0 14px; border-radius: 19px; border: 0.5px solid var(--separator); background: var(--card); font-size: 1rem; color: var(--label); }
+.cm-scrivi input:focus { outline: none; border-color: var(--accent); }
+.cm-scrivi .invia { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-fill); color: var(--on-accent); }
+.cm-scrivi .invia:disabled { background: var(--fill); color: var(--label-3); }

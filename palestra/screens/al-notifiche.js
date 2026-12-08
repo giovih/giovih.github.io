@@ -9,7 +9,7 @@ import { toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { GIORNI, cap, formatRelativeDay, isoDay } from '../core/dates.js';
 
-const TIPI = ['allenamento', 'pesata', 'colazione', 'spuntino', 'pranzo', 'merenda', 'cena', 'notte', 'creatina', 'acqua'];
+const TIPI = ['allenamento', 'pesata', 'colazione', 'ideaColazione', 'spuntino', 'pranzo', 'merenda', 'cena', 'notte', 'creatina', 'acqua'];
 
 /** Testo breve per la riga in Altro. */
 export function riassuntoNotifiche(imp) {
@@ -75,6 +75,8 @@ export function PaginaNotifiche({ vai }) {
     <${List}>
       <${RigaPromemoria} title="Colazione" on=${n.colazione.on} ora=${n.colazione.ora}
         onOn=${v => set(x => { x.colazione.on = v; })} onOra=${v => set(x => { x.colazione.ora = v; })} />
+      <${RigaInterruttore} title="Idea per la colazione" sub="Ogni mattina una colazione diversa, con kcal e proteine"
+        checked=${n.ideaColazione.on} onChange=${v => set(x => { x.ideaColazione.on = v; })} />
       <${RigaPromemoria} title="Spuntino a scuola" on=${n.spuntino.on} ora=${n.spuntino.ora}
         onOn=${v => set(x => { x.spuntino.on = v; })} onOra=${v => set(x => { x.spuntino.ora = v; })} />
       <${RigaPromemoria} title="Pranzo" sub=${n.pranzo.auto ? 'Nei giorni di riposo' : null}

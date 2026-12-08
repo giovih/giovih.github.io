@@ -9,6 +9,7 @@ import { aptico } from '../ui/haptics.js';
 import { useOggi } from './comuni.js';
 import { AcquaCreatina } from './oggi.js';
 import { apriAggiungi, apriModificaCibo } from './aggiungi-cibo.js';
+import { apriCosaMangio } from './cosa-mangio.js';
 import { PASTI, nomePasto, obiettivoPasto } from '../core/foods.js';
 import { quota, totali } from '../core/nutrition.js';
 import { fmtInt, fmtNum } from '../core/format.js';
@@ -134,6 +135,11 @@ export function Cibo({ hidden, vai }) {
 
   return html`<${Page} id="cibo" hidden=${hidden} title="Cibo" caption=${titoloGiorno(giorno, oggi)} actions=${azioni}>
     <${Riepilogo} giorno=${giorno} />
+    <button type="button" class="card cm-apri mt-12" onClick=${() => { aptico(); apriCosaMangio(giorno); }}>
+      <span class="cm-apri-icona"><${Icon} name="sparkles" size=${20} /></span>
+      <span class="row-main"><span class="row-title">Cosa mangio?</span><span class="row-sub">Idee per il pasto con kcal e macro, da aggiungere con un tocco</span></span>
+      <${Icon} name="chevronRight" class="chev" size=${14} />
+    </button>
     <div class="mt-12"><${AcquaCreatina} giorno=${giorno} /></div>
     <div class="pasti mt-24">
       ${PASTI.map(p => html`<${Pasto} key=${p.key} p=${p} giorno=${giorno} vai=${vai} allenamento=${allenamento} />`)}

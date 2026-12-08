@@ -25,6 +25,7 @@ export function impostazioniIniziali() {
       allenamento: { on: true, anticipo: 60 },
       pesata: { on: true, giorno: 1, ora: '07:00' },
       colazione: { on: true, ora: '07:00' },
+      ideaColazione: { on: true }, // ogni mattina un'idea di colazione diversa
       spuntino: { on: true, ora: '10:00' },
       pranzo: { on: true, auto: true, ora: '13:30', anticipo: 90 },
       merenda: { on: true, auto: true, ora: '17:00', dopo: 105 },

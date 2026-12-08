@@ -17,7 +17,7 @@ function tra(min) {
 /**
  * Calcola i promemoria dei prossimi giorni.
  * @param {object} imp impostazioni normalizzate
- * @param {{ora?: Date, giorni?: number, fatti?: {creatina?: Record<string,boolean>, acquaMl?: Record<string,number>, allenamento?: Record<string,boolean>}}} opz
+ * @param {{ora?: Date, giorni?: number, fatti?: {creatina?: Record<string,boolean>, acquaMl?: Record<string,number>, allenamento?: Record<string,boolean>, colazione?: Record<string,boolean>}, ideaColazione?: (giorno:string) => string|null}} opz
  * @returns {{tag:string, tipo:'promemoria', categoria:string, invio:string, scade:string, titolo:string, testo:string, url:string}[]}
  */
 export function calcolaPromemoria(imp, opz = {}) {
@@ -63,6 +63,13 @@ export function calcolaPromemoria(imp, opz = {}) {
       ['cena', 'Cena', 'È ora di cena.'],
       ['notte', 'Prima di dormire', 'Uno spuntino prima di andare a letto.'],
     ];
+    // Idea per la colazione: ogni mattina una diversa, dentro il promemoria della colazione (o da sola alla stessa ora).
+    const idea = n.ideaColazione?.on && opz.ideaColazione && !fatti.colazione?.[giorno] ? opz.ideaColazione(giorno) : null;
+    if (idea && !n.colazione?.on) {
+      add('pasti', `idea-colazione:${giorno}`, atTime(giorno, n.colazione?.ora || '07:00'), 'Idea per la colazione', idea, './#cibo');
+    }
+    if (idea) pasti[0] = ['colazione', 'Colazione: un\'idea per oggi', idea];
+
     for (const [k, titolo, testo] of pasti) {
       const cfg = n[k];
       if (!cfg?.on) continue;

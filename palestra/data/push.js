@@ -10,6 +10,7 @@ import * as S from './store.js';
 import * as R from './rest.js';
 import * as N from './nativo.js';
 import { calcolaPromemoria, notificaRecupero } from '../core/reminders.js';
+import { testoIdeaColazione, mangiatiDiRecente } from '../core/suggerimenti.js';
 import { isoDay, addDaysIso } from '../core/dates.js';
 
 const ascoltatori = new Set();
@@ -113,7 +114,8 @@ export async function disattiva() {
 /** Cose già fatte (per non ricordarle): creatina presa, acqua bevuta, allenamento fatto. */
 function fatti() {
   const oggi = isoDay();
-  const out = { creatina: {}, acquaMl: {}, allenamento: {} };
+  const out = { creatina: {}, acquaMl: {}, allenamento: {}, colazione: {} };
+  for (const c of S.lista('cibo')) if (c.pasto === 'colazione' && c.giorno >= oggi) out.colazione[c.giorno] = true;
   for (const g of S.lista('giorno')) {
     if (g.id < oggi) continue;
     if (g.creatina) out.creatina[g.id] = true;
@@ -126,7 +128,13 @@ function fatti() {
 }
 
 /** I prossimi promemoria (anche per mostrarli nelle impostazioni). */
-export const prossimiPromemoria = (giorni = 14) => calcolaPromemoria(S.impostazioni(), { ora: new Date(), giorni, fatti: fatti() });
+export function prossimiPromemoria(giorni = 14) {
+  const imp = S.impostazioni();
+  const oggi = isoDay();
+  const recenti = mangiatiDiRecente(S.lista('cibo'), oggi, 3);
+  const ideaColazione = g => testoIdeaColazione(g, imp.obiettivi, recenti, oggi).testo;
+  return calcolaPromemoria(imp, { ora: new Date(), giorni, fatti: fatti(), ideaColazione });
+}
 
 let timerProgramma = 0;
 let ultimaFirma = '';

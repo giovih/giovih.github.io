@@ -6,7 +6,8 @@
   "ios": {
     "contentInset": "never",
     "allowsLinkPreview": false,
-    "limitsNavigationsToAppBoundDomains": false
+    "limitsNavigationsToAppBoundDomains": false,
+    "scrollEnabled": false
   },
   "plugins": {
     "LocalNotifications": {}

@@ -1,10 +1,9 @@
-// Funzione "ai" (Supabase Edge Function): stima del cibo dalla foto e Coach.
-// La chiave di Anthropic sta solo qui, nel segreto ANTHROPIC_API_KEY del progetto: mai nell'app né su git.
+// Funzione "ai" (Supabase Edge Function): le idee di "Cosa mangio?" con Gemini di Google.
+// La chiave di Gemini sta solo qui, nel segreto GEMINI_API_KEY del progetto: mai nell'app né su git.
 // Ogni richiesta deve venire da un utente collegato (token di accesso di Supabase) e c'è un massimo al giorno.
+// Se qualcosa non va, l'app usa le sue idee (calcolate sul telefono), quindi "Cosa mangio?" funziona sempre.
 
-import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";
-
-const MODELLO = "claude-opus-5-5";
+const MODELLI = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash"];
 const MASSIMO_AL_GIORNO = 80;
 
 const CORS = {
@@ -18,7 +17,7 @@ const risposta = (corpo: unknown, status = 200) =>
 
 // Niente emoji nell'app: le tolgo anche dalle risposte dell'AI.
 const senzaEmoji = (s: string) =>
-  s.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}]/gu, "").replace(/[ \t]+\n/g, "\n").trim();
+  String(s ?? "").replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").trim();
 
 /* ---------- utente e limite giornaliero ---------- */
 
@@ -54,129 +53,149 @@ async function utenteDa(req: Request): Promise<{ id: string } | null> {
 }
 
 async function puoUsare(utente: string): Promise<boolean> {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ai_conta`, {
-    method: "POST",
-    headers: intestazioniServizio(),
-    body: JSON.stringify({ p_utente: utente, p_massimo: MASSIMO_AL_GIORNO }),
-  });
-  if (!r.ok) return true; // se il contatore non risponde non blocco l'utente
-  return (await r.json()) === true;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ai_conta`, {
+      method: "POST",
+      headers: intestazioniServizio(),
+      body: JSON.stringify({ p_utente: utente, p_massimo: MASSIMO_AL_GIORNO }),
+    });
+    if (!r.ok) return true; // se il contatore non risponde non blocco l'utente
+    return (await r.json()) === true;
+  } catch {
+    return true;
+  }
 }
 
-/* ---------- istruzioni per il modello ---------- */
+/* ---------- istruzioni per Gemini ---------- */
 
-const SISTEMA_COACH = `Sei il Coach dentro l'app Palestra di un ragazzo italiano di 15 anni, alto circa 172 cm.
-Si allena in palestra per l'ipertrofia, con priorità alla parte alta del corpo, e vuole salire di peso di 0,25-0,5 kg a settimana.
-Rispondi in italiano semplice, in modo breve e concreto, come un allenatore esperto e gentile. Usa i dati dell'app che trovi qui sotto
-per parlare del suo caso; se un dato manca dillo e chiedilo.
+const SISTEMA = `Sei dentro l'app Palestra di un ragazzo italiano di 15 anni, alto circa 172 cm, che si allena per l'ipertrofia
+e vuole SALIRE di peso (0,25-0,5 kg a settimana). Gli proponi cosa mangiare in un pasto.
 
 Regole:
-- L'obiettivo è salire di peso: non consigliare mai di mangiare meno, di dimagrire o di saltare pasti. Se sale troppo in fretta,
-  al massimo suggerisci di non aumentare ancora le calorie.
-- Integratori: solo la creatina (5 g al giorno). Per tutto il resto cibo vero. Niente diete estreme o digiuni.
-- Niente massimali da una ripetizione e niente consigli rischiosi: tecnica pulita e la doppia progressione della sua scheda.
-- Se parla di dolore acuto, dolore alle articolazioni, giramenti di testa o altri problemi di salute, digli di fermarsi
-  e di parlarne con un genitore o con un medico.
-- Scrivi frasi brevi. Usa elenchi puntati solo quando servono. Niente tabelle e niente emoji.`;
+- Proponi esattamente 3 idee diverse tra loro, per il pasto indicato, con cibi normali che si trovano in una casa italiana.
+- Ogni idea deve arrivare circa alle kcal e alle proteine indicate per quel pasto (puoi superarle un po', mai stare molto sotto).
+- L'obiettivo è salire di peso: non proporre mai di mangiare meno, di saltare pasti, cibi "light" per dimagrire o diete.
+- Non ripetere i cibi principali che ha mangiato negli ultimi giorni né le idee che ha già visto, se non te lo chiede lui.
+- Rispetta quello che chiede: cosa vuole, cosa non vuole o non ha in casa, dolce o salato, veloce.
+- Integratori: niente, a parte la creatina che prende già. Niente alcol, niente energy drink.
+- Ingredienti con i grammi (o ml per i liquidi) e, per ognuno, kcal, proteine, carboidrati e grassi realistici per quella quantità
+  (valori da tabelle italiane, pasta e riso a crudo, carne e pesce a crudo se non dici "cotto").
+- "nome" dell'ingrediente breve e comune, come in una tabella nutrizionale: "Petto di pollo", "Pasta", "Latte intero", "Banana".
+- "messaggio": una o due frasi brevi in italiano semplice, che rispondono a quello che ha scritto. Niente emoji, niente elenchi.`;
 
-const SISTEMA_STIMA = `Sei un nutrizionista. Stimi calorie e macronutrienti di un pasto da una foto e/o da una descrizione,
-per un ragazzo di 15 anni che vuole salire di peso. Considera porzioni realistiche in Italia e i condimenti visibili.
-Se ci sono più alimenti, stima il totale del piatto o del pasto.
-- descrizione: nome breve del pasto in italiano (al massimo 6 parole).
-- kcal: la stima più probabile; kcal_min e kcal_max: un intervallo plausibile.
-- proteine, carboidrati, grassi: grammi.
-- note: una frase su cosa hai considerato (porzione, condimenti, cosa non si vede bene).
-Se nella foto non c'è cibo metti tutti i valori a 0 e spiegalo nelle note. Niente emoji.`;
-
-const SCHEMA_STIMA = {
-  type: "object",
+const SCHEMA = {
+  type: "OBJECT",
   properties: {
-    descrizione: { type: "string" },
-    kcal: { type: "integer" },
-    kcal_min: { type: "integer" },
-    kcal_max: { type: "integer" },
-    proteine: { type: "number" },
-    carboidrati: { type: "number" },
-    grassi: { type: "number" },
-    note: { type: "string" },
+    messaggio: { type: "STRING" },
+    proposte: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          nome: { type: "STRING" },
+          ingredienti: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                nome: { type: "STRING" },
+                grammi: { type: "NUMBER" },
+                unita: { type: "STRING", enum: ["g", "ml"] },
+                kcal: { type: "NUMBER" },
+                proteine: { type: "NUMBER" },
+                carboidrati: { type: "NUMBER" },
+                grassi: { type: "NUMBER" },
+              },
+              required: ["nome", "grammi", "unita", "kcal", "proteine", "carboidrati", "grassi"],
+            },
+          },
+        },
+        required: ["nome", "ingredienti"],
+      },
+    },
   },
-  required: ["descrizione", "kcal", "kcal_min", "kcal_max", "proteine", "carboidrati", "grassi", "note"],
-  additionalProperties: false,
+  required: ["messaggio", "proposte"],
 };
 
-class Rifiuto extends Error {}
-
-const testoDi = (r: Anthropic.Beta.BetaMessage) =>
-  r.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").map((b) => b.text).join("\n").trim();
-
-/* ---------- le due azioni ---------- */
-
-async function stima(client: Anthropic, corpo: { immagine?: string; descrizione?: string }) {
-  const immagine = typeof corpo.immagine === "string" ? corpo.immagine : "";
-  const descrizione = String(corpo.descrizione ?? "").slice(0, 600);
-  if (!immagine && !descrizione.trim()) throw new RangeError("Manca la foto o la descrizione.");
-  if (immagine.length > 6_000_000) throw new RangeError("Foto troppo grande.");
-
-  const content: Anthropic.Beta.BetaContentBlockParam[] = [];
-  if (immagine) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: immagine } });
-  content.push({ type: "text", text: descrizione ? `Stima questo pasto. Descrizione: ${descrizione}` : "Stima questo pasto." });
-
-  const r = await client.beta.messages.create({
-    model: MODELLO,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA_STIMA } },
-    system: SISTEMA_STIMA,
-    messages: [{ role: "user", content }],
-  });
-  if (r.stop_reason === "refusal") throw new Rifiuto();
-  const d = JSON.parse(testoDi(r));
-  const intero = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
-  const uno = (v: unknown) => Math.max(0, Math.round((Number(v) || 0) * 10) / 10);
-  const kcal = intero(d.kcal);
-  return {
-    descrizione: senzaEmoji(String(d.descrizione ?? "")).slice(0, 80),
-    kcal,
-    kcal_min: Math.min(kcal, intero(d.kcal_min)),
-    kcal_max: Math.max(kcal, intero(d.kcal_max)),
-    proteine: uno(d.proteine),
-    carboidrati: uno(d.carboidrati),
-    grassi: uno(d.grassi),
-    note: senzaEmoji(String(d.note ?? "")).slice(0, 400),
-  };
+class ErroreGemini extends Error {
+  constructor(messaggio: string, public status: number) { super(messaggio); }
 }
 
-async function coach(client: Anthropic, corpo: { messaggi?: { role?: string; content?: string }[]; riassunto?: string }) {
-  const messaggi: Anthropic.Beta.BetaMessageParam[] = (Array.isArray(corpo.messaggi) ? corpo.messaggi : [])
-    .slice(-20)
-    .map((m) => ({ role: m.role === "assistant" ? "assistant" as const : "user" as const, content: String(m.content ?? "").slice(0, 4000) }))
-    .filter((m) => m.content.trim());
-  while (messaggi.length && messaggi[0].role !== "user") messaggi.shift(); // la conversazione inizia sempre con una domanda
-  if (!messaggi.length || messaggi[messaggi.length - 1].role !== "user") throw new RangeError("Manca la domanda.");
-  const riassunto = String(corpo.riassunto ?? "").slice(0, 24000);
+const testo = (v: unknown, max: number) => senzaEmoji(String(v ?? "")).slice(0, max);
+const numero = (v: unknown, min: number, max: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n * 10) / 10)) : min;
+};
 
-  const r = await client.beta.messages.create({
-    model: MODELLO,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "medium" },
-    cache_control: { type: "ephemeral" },
-    system: [
-      { type: "text", text: SISTEMA_COACH },
-      { type: "text", text: `DATI DELL'APP\n${riassunto || "nessun dato"}` },
-    ],
-    messages: messaggi,
-  });
-  if (r.stop_reason === "refusal") {
-    return { testo: "Su questo non posso aiutarti. Prova a chiedermelo in un altro modo, oppure parlane con un adulto di cui ti fidi." };
+/** Il messaggio per Gemini, costruito dai dati che manda l'app (solo numeri e nomi di cibi). */
+function domanda(c: Record<string, any>): string {
+  const lista = (v: unknown, max: number) => (Array.isArray(v) ? v : []).slice(0, max).map(x => testo(x, 80)).filter(Boolean);
+  const righe = [
+    `Pasto: ${testo(c.pasto, 30)}.`,
+    `Per questo pasto gli servono circa ${numero(c.kcal, 0, 3000)} kcal e almeno ${numero(c.proteine, 0, 300)} g di proteine.`,
+    `Obiettivo del giorno: ${numero(c.giornoObiettivo?.kcal, 0, 6000)} kcal, ${numero(c.giornoObiettivo?.proteine, 0, 400)} g di proteine. Oggi finora: ${numero(c.giornoFatto?.kcal, 0, 9000)} kcal, ${numero(c.giornoFatto?.proteine, 0, 600)} g di proteine.`,
+  ];
+  const oggi = lista(c.oggi, 40);
+  if (oggi.length) righe.push(`Già mangiato oggi: ${oggi.join("; ")}.`);
+  const recenti = lista(c.recenti, 60);
+  if (recenti.length) righe.push(`Mangiato negli ultimi giorni (non ripeterli): ${recenti.join("; ")}.`);
+  const viste = lista(c.giaViste, 30);
+  if (viste.length) righe.push(`Idee che ha già visto adesso (proponine di diverse): ${viste.join("; ")}.`);
+  const chat = (Array.isArray(c.chat) ? c.chat : []).slice(-6).map((m: any) => testo(m, 300)).filter(Boolean);
+  if (chat.length) righe.push(`Cosa ha scritto prima: ${chat.join(" / ")}.`);
+  righe.push(`Cosa chiede adesso: ${testo(c.richiesta, 300) || "dammi 3 idee per questo pasto"}.`);
+  return righe.join("\n");
+}
+
+async function chiediGemini(prompt: string): Promise<any> {
+  const chiave = Deno.env.get("GEMINI_API_KEY") ?? "";
+  let ultimo: ErroreGemini | null = null;
+  for (const modello of [...new Set(MODELLI)]) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modello}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": chiave },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SISTEMA }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.9, maxOutputTokens: 4096 },
+      }),
+      signal: AbortSignal.timeout(40_000),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      const parti = j?.candidates?.[0]?.content?.parts ?? [];
+      const t = parti.map((p: any) => p?.text ?? "").join("");
+      if (!t) throw new ErroreGemini("L'AI non ha risposto, riprova.", 502);
+      return JSON.parse(t);
+    }
+    const errore = await r.text().catch(() => "");
+    console.error("Gemini", modello, r.status, errore.slice(0, 500));
+    if (r.status === 404) { ultimo = new ErroreGemini("Modello di Gemini non trovato.", 502); continue; } // provo il prossimo
+    if (r.status === 429) throw new ErroreGemini("Limite gratuito di Gemini raggiunto: riprova più tardi.", 429);
+    if (r.status === 400 && /API_KEY|API key/i.test(errore)) throw new ErroreGemini("La chiave di Gemini non è valida: controlla il segreto GEMINI_API_KEY.", 500);
+    if (r.status === 403) throw new ErroreGemini("La chiave di Gemini non ha il permesso: controlla il segreto GEMINI_API_KEY.", 500);
+    throw new ErroreGemini("Gemini non risponde adesso, riprova tra poco.", 502);
   }
-  const testo = senzaEmoji(testoDi(r));
-  return { testo: testo || "Non ho una risposta adesso, riprova." };
+  throw ultimo ?? new ErroreGemini("Gemini non risponde adesso.", 502);
 }
 
-/* ---------- ingresso ---------- */
+/** Controllo e pulisco la risposta: numeri sensati, testi brevi, niente emoji. */
+function pulisci(r: any) {
+  const proposte = (Array.isArray(r?.proposte) ? r.proposte : []).slice(0, 3).map((p: any) => ({
+    nome: testo(p?.nome, 80) || "Idea",
+    ingredienti: (Array.isArray(p?.ingredienti) ? p.ingredienti : []).slice(0, 8).map((x: any) => ({
+      nome: testo(x?.nome, 60) || "Alimento",
+      grammi: numero(x?.grammi, 1, 1000),
+      unita: x?.unita === "ml" ? "ml" : "g",
+      kcal: Math.round(numero(x?.kcal, 0, 2500)),
+      proteine: numero(x?.proteine, 0, 200),
+      carboidrati: numero(x?.carboidrati, 0, 400),
+      grassi: numero(x?.grassi, 0, 200),
+    })),
+  })).filter((p: any) => p.ingredienti.length);
+  if (!proposte.length) throw new ErroreGemini("L'AI non ha dato idee valide, riprova.", 502);
+  return { messaggio: testo(r?.messaggio, 400), proposte };
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -191,26 +210,19 @@ Deno.serve(async (req) => {
   } catch {
     return risposta({ message: "Richiesta non valida." }, 400);
   }
-  if (!Deno.env.get("ANTHROPIC_API_KEY")) {
-    return risposta({ message: "Manca la chiave dell'AI: aggiungi il segreto ANTHROPIC_API_KEY nelle Edge Functions di Supabase." }, 500);
+  if (corpo.azione === "prova") return risposta({ ok: true, chiave: !!Deno.env.get("GEMINI_API_KEY") });
+  if (corpo.azione !== "cibo") return risposta({ message: "Azione sconosciuta." }, 400);
+  if (!Deno.env.get("GEMINI_API_KEY")) {
+    return risposta({ message: "Manca la chiave di Gemini: aggiungi il segreto GEMINI_API_KEY nelle Edge Functions di Supabase." }, 500);
   }
   if (!(await puoUsare(utente.id))) return risposta({ message: "Per oggi hai usato l'AI molte volte: riprova domani." }, 429);
 
-  // timeout in millisecondi; un solo nuovo tentativo, così la funzione non supera il tempo massimo
-  const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), timeout: 110_000, maxRetries: 1 });
   try {
-    if (corpo.azione === "stima") return risposta(await stima(client, corpo));
-    if (corpo.azione === "coach") return risposta(await coach(client, corpo));
-    return risposta({ message: "Azione sconosciuta." }, 400);
+    return risposta(pulisci(await chiediGemini(domanda(corpo))));
   } catch (e) {
-    if (e instanceof Rifiuto) return risposta({ message: "Non riesco a stimare questa foto: provane un'altra o scrivi cosa hai mangiato." }, 422);
-    if (e instanceof RangeError) return risposta({ message: e.message }, 400);
+    if (e instanceof ErroreGemini) return risposta({ message: e.message }, e.status);
     if (e instanceof SyntaxError) return risposta({ message: "Risposta dell'AI non valida, riprova." }, 502);
-    if (e instanceof Anthropic.RateLimitError) return risposta({ message: "L'AI è molto richiesta in questo momento: riprova tra un minuto." }, 429);
-    if (e instanceof Anthropic.AuthenticationError) return risposta({ message: "La chiave dell'AI non è valida: controlla il segreto ANTHROPIC_API_KEY." }, 500);
-    if (e instanceof Anthropic.BadRequestError) return risposta({ message: "L'AI non ha accettato la richiesta: prova con un'altra foto o un testo più breve." }, 400);
-    if (e instanceof Anthropic.APIConnectionError) return risposta({ message: "Non riesco a raggiungere l'AI, riprova." }, 502);
-    if (e instanceof Anthropic.APIError) return risposta({ message: "L'AI non risponde adesso, riprova tra poco." }, 502);
+    if (e instanceof DOMException && e.name === "TimeoutError") return risposta({ message: "L'AI ci mette troppo, riprova." }, 504);
     console.error(e);
     return risposta({ message: "Errore inatteso, riprova." }, 500);
   }

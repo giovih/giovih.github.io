@@ -3,7 +3,7 @@
 // Tiene conto di cosa hai già mangiato oggi e negli ultimi giorni, per non ripeterti.
 // L'obiettivo è salire di peso: le porzioni non scendono mai sotto quello che ti serve.
 
-import { ALIMENTI, PASTI, obiettivoPasto, normalizza } from './foods.js';
+import { ALIMENTI, PASTI, obiettivoPasto, normalizza, cercaLocale } from './foods.js';
 import { perQuantita, totali } from './nutrition.js';
 import { daysBetween } from './dates.js';
 
@@ -261,4 +261,34 @@ export function quantitaTesto(x) {
   const al = alimento(x.rif);
   const p = al?.porzioni?.find(p => p.g === x.quantita && /^\d/.test(p.nome));
   return p ? p.nome : `${x.quantita} ${x.unita || 'g'} di ${nomeCorto(x.nome)}`;
+}
+
+/* ---------- idee arrivate dall'AI (Gemini) ---------- */
+
+/**
+ * Trasforma le proposte dell'AI in idee come quelle dell'app. Ogni ingrediente, se lo trovo nel database
+ * e i valori dell'AI sono simili, prende i valori del database (più affidabili); se no tengo quelli dell'AI.
+ */
+export function daRispostaAI(risposta) {
+  return (risposta?.proposte || []).map((p, n) => {
+    const voci = (p.ingredienti || []).map(x => {
+      const g = Math.max(1, Math.round(+x.grammi || 0));
+      const ai = { kcal: Math.round(+x.kcal || 0), prot: +x.proteine || 0, carb: +x.carboidrati || 0, grassi: +x.grassi || 0 };
+      // tra i primi risultati della ricerca, il primo con valori simili a quelli dell'AI
+      const q = normalizza(x.nome).split(' ').filter(w => !/^(di|del|della|dello|dei|con|al|alla|allo|e|in|d)$/.test(w)).join(' ');
+      for (const al of cercaLocale(q || x.nome, ALIMENTI, 5)) {
+        const db = perQuantita(al, g);
+        const simili = (db.kcal < 40 && ai.kcal < 40) || (ai.kcal >= db.kcal * 0.6 && ai.kcal <= db.kcal * 1.6);
+        if (simili) {
+          return { rif: al.id, nome: al.nome, quantita: g, unita: al.unita || 'g', fonte: 'db',
+            per100: { kcal: al.kcal, prot: al.prot, carb: al.carb, grassi: al.grassi }, ...db };
+        }
+      }
+      const f = 100 / g, r = v => Math.round(v * f * 10) / 10;
+      return { rif: null, nome: x.nome, quantita: g, unita: x.unita === 'ml' ? 'ml' : 'g', fonte: 'ai',
+        per100: { kcal: Math.round(ai.kcal * f), prot: r(ai.prot), carb: r(ai.carb), grassi: r(ai.grassi) },
+        kcal: ai.kcal, prot: Math.round(ai.prot * 10) / 10, carb: Math.round(ai.carb * 10) / 10, grassi: Math.round(ai.grassi * 10) / 10 };
+    });
+    return { id: 'ai-' + n + '-' + normalizza(p.nome).replace(/ /g, '-'), nome: p.nome, voci, tot: totali(voci), ai: true };
+  }).filter(i => i.voci.length);
 }

@@ -501,3 +501,4 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .cm-scrivi input:focus { outline: none; border-color: var(--accent); }
 .cm-scrivi .invia { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-fill); color: var(--on-accent); }
 .cm-scrivi .invia:disabled { background: var(--fill); color: var(--label-3); }
+.cm-fonte { display: block; margin-top: 6px; font-size: 0.765rem; color: var(--label-3); }

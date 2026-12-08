@@ -1,7 +1,7 @@
 // Test di "Cosa mangio?" e dell'idea di colazione nelle notifiche.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IDEE, scala, proponi, capisci, obiettivoIdea, mangiatiDiRecente, ideaColazioneId, testoIdeaColazione } from '../core/suggerimenti.js';
+import { daRispostaAI, IDEE, scala, proponi, capisci, obiettivoIdea, mangiatiDiRecente, ideaColazioneId, testoIdeaColazione } from '../core/suggerimenti.js';
 import { ALIMENTI, obiettivoPasto } from '../core/foods.js';
 import { calcolaPromemoria } from '../core/reminders.js';
 import { impostazioniIniziali } from '../core/settings.js';
@@ -112,4 +112,20 @@ test('la notifica della colazione porta l\'idea del giorno', () => {
   imp.notifiche.colazione.on = false;
   const sola = calcolaPromemoria(imp, { ora, giorni: 1, ideaColazione: g => `Idea ${g}` });
   assert.ok(sola.some(p => p.tag === 'idea-colazione:2026-12-08'));
+});
+
+test('idee dall\'AI: valori del database quando sono simili, se no quelli dell\'AI', () => {
+  const [i] = daRispostaAI({ proposte: [{ nome: 'Pasta e pollo', ingredienti: [
+    { nome: 'Pasta', grammi: 110, unita: 'g', kcal: 395, proteine: 14, carboidrati: 78, grassi: 2 },
+    { nome: 'Olio extravergine di oliva', grammi: 10, unita: 'ml', kcal: 88, proteine: 0, carboidrati: 0, grassi: 10 },
+    { nome: 'Salsa misteriosa', grammi: 30, unita: 'g', kcal: 60, proteine: 1, carboidrati: 5, grassi: 4 },
+    { nome: 'Petto di pollo', grammi: 150, unita: 'g', kcal: 900, proteine: 35, carboidrati: 0, grassi: 2 },
+  ] }] });
+  assert.equal(i.voci[0].rif, 'db-pasta');
+  assert.equal(i.voci[1].rif, 'db-olio');
+  assert.equal(i.voci[2].fonte, 'ai');
+  assert.equal(i.voci[2].per100.kcal, 200);
+  assert.equal(i.voci[3].fonte, 'ai'); // valori troppo diversi dal pollo del database: tengo quelli dell'AI
+  assert.equal(i.tot.kcal, i.voci.reduce((s, v) => s + v.kcal, 0));
+  assert.deepEqual(daRispostaAI({ proposte: [{ nome: 'Vuota', ingredienti: [] }] }), []);
 });

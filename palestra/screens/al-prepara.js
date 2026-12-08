@@ -11,6 +11,7 @@ const GITHUB = 'https://github.com/giovih/giovih.github.io/blob/main/';
 const FILE = {
   sql: 'supabase/setup.sql',
   push: 'supabase/functions/push/index.ts',
+  ai: 'supabase/functions/ai/index.ts',
 };
 
 /** Scarica i file dal sito appena si apre la pagina: su iPhone la copia deve partire subito dal tocco. */
@@ -54,6 +55,7 @@ const Passi = ({ passi }) => html`<ol class="passi">${passi.map(p => html`<li>${
 export function PaginaPrepara() {
   const sql = useFile(FILE.sql);
   const push = useFile(FILE.push);
+  const ai = useFile(FILE.ai);
   const sito = new URL('./', location.href).href;
 
   return html`
@@ -104,5 +106,17 @@ export function PaginaPrepara() {
       'Alla fine, su Supabase: Authentication, Sign In / Providers, spegni Allow new users to sign up. Così nessun altro può creare account.',
     ]} /><//>
     <${SectionFoot}>Il piano gratuito mette in pausa il progetto dopo circa una settimana senza uso: entra su supabase.com e premi Restore project.
-      Nel frattempo l'app funziona lo stesso e sincronizza dopo.<//>`;
+      Nel frattempo l'app funziona lo stesso e sincronizza dopo.<//>
+
+    <${SectionLabel}>6. AI per "Cosa mangio?" (facoltativo)<//>
+    <div class="card"><${Passi} passi=${[
+      'Un genitore va su aistudio.google.com, accede con il suo account Google e preme Get API key, poi Create API key. Copia la chiave: non incollarla in chat né nell\'app.',
+      'Su Supabase apri Edge Functions, poi Secrets: Add new secret, nome GEMINI_API_KEY, valore la chiave. Premi Save.',
+      'Copia la funzione ai qui sotto. Edge Functions, Deploy a new function, Via Editor: nome ai, cancella il codice di esempio, incolla e premi Deploy function.',
+      'Apri la funzione, Details, spegni Enforce JWT verification e salva. La funzione controlla già da sola chi la chiama.',
+      'Nell\'app apri Cibo, Cosa mangio?: sotto la risposta compare "Idee di Gemini".',
+    ]} /><//>
+    <${List}><${RigaCopia} titolo="Copia la funzione ai" testo=${ai} file=${FILE.ai} cosa="Funzione ai" /><//>
+    <${SectionFoot}>La chiave resta sul server, mai sul telefono. Con il piano gratuito Google può usare le richieste per migliorare i suoi prodotti:
+      arrivano solo i nomi dei cibi e i numeri di calorie e proteine. Se l'AI non risponde, l'app usa le sue idee.<//>`;
 }

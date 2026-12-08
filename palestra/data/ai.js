@@ -37,3 +37,16 @@ export async function chiediCoach(messaggi, riassunto) {
   if (!r?.testo) throw new C.ErroreCloud('Risposta vuota, riprova.', 'risposta', 0);
   return r.testo;
 }
+
+/**
+ * Idee per un pasto da Gemini (funzione "ai" su Supabase). contesto: pasto, kcal, proteine, obiettivi del giorno,
+ * cosa hai mangiato oggi e negli ultimi giorni, la richiesta. Solo nomi di cibi e numeri: niente dati personali.
+ * @returns {Promise<{messaggio:string, proposte:{nome:string, ingredienti:object[]}[]}>}
+ */
+export async function ideeCibo(contesto, attesaMs = 35000) {
+  serveAccount();
+  const timer = new Promise((_, no) => setTimeout(() => no(new C.ErroreCloud('L\'AI ci mette troppo.', 'timeout', 0)), attesaMs));
+  const r = await Promise.race([C.funzione('ai', { azione: 'cibo', ...contesto }), timer]);
+  if (!Array.isArray(r?.proposte) || !r.proposte.length) throw new C.ErroreCloud('Risposta non valida.', 'risposta', 0);
+  return r;
+}

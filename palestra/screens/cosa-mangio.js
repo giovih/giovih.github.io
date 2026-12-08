@@ -1,16 +1,19 @@
 // "Cosa mangio?": una chat che propone 2-3 idee per un pasto, con kcal e macro, e le aggiunge al diario con un tocco.
-// Le idee sono calcolate sul telefono (core/suggerimenti.js): gratis, senza internet, senza chiavi.
+// Se l'account è collegato e la funzione "ai" è pronta, le idee arrivano da Gemini (la chiave sta sul server);
+// altrimenti sono calcolate sul telefono (core/suggerimenti.js): gratis e senza internet.
 
 import { html, useState, useRef, useEffect } from '../lib/preact.js';
 import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
+import * as C from '../data/cloud.js';
+import { ideeCibo } from '../data/ai.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { PASTI, nomePasto, pastoPerOra } from '../core/foods.js';
-import { proponi, capisci, obiettivoIdea, mangiatiDiRecente, ideaColazioneId, quantitaTesto } from '../core/suggerimenti.js';
+import { proponi, capisci, obiettivoIdea, mangiatiDiRecente, ideaColazioneId, quantitaTesto, daRispostaAI } from '../core/suggerimenti.js';
 import { fmtInt } from '../core/format.js';
-import { isoDay } from '../core/dates.js';
+import { isoDay, addDaysIso } from '../core/dates.js';
 
 const SCORCIATOIE = ['Altre idee', 'Qualcosa di dolce', 'Qualcosa di salato', 'Veloce, senza cucinare', 'Più proteine'];
 
@@ -30,6 +33,20 @@ function calcola(giorno, pasto, testo, escludi, giro) {
   const p = capisci(testo).pasto || pasto; // "a cena qualcosa con…" cambia il pasto
   const r = proponi({ ...base, pasto: p, obiettivo: obiettivoIdea(p, ob, vociGiorno, adesso) });
   return { ...r, giorno: A.totaliGiorno(giorno), ob };
+}
+
+/** Quello che l'AI deve sapere: solo numeri e nomi di cibi. */
+function contestoAI(giorno, r, richiesta, chat, giaViste) {
+  const nomi = lista => [...new Set(lista.map(c => (c.nome || '').replace(/\s*\(.*\)\s*$/, '')).filter(Boolean))];
+  const oggi = A.cibiDelGiorno(giorno).map(c => `${nomePasto(c.pasto)}: ${c.nome} (${fmtInt(c.kcal)} kcal)`);
+  const prima = [1, 2, 3].flatMap(n => A.cibiDelGiorno(addDaysIso(giorno, -n)));
+  return {
+    pasto: nomePasto(r.pasto), kcal: r.obiettivo.kcal, proteine: r.obiettivo.prot,
+    giornoObiettivo: { kcal: r.ob.kcalMin, proteine: r.ob.proteine },
+    giornoFatto: { kcal: r.giorno.kcal, proteine: r.giorno.prot },
+    oggi: oggi.slice(0, 40), recenti: nomi(prima).slice(0, 50), giaViste: giaViste.slice(-20),
+    chat: chat.slice(-6), richiesta,
+  };
 }
 
 /** Frase di apertura della risposta. */
@@ -54,25 +71,51 @@ function CosaMangio({ giorno, pastoIniziale }) {
   const [aggiunte, setAggiunte] = useState({});
   const mostrate = useRef(new Set());
   const giro = useRef(0);
+  const [attesa, setAttesa] = useState(false);
+  const aiSpenta = useRef(false);
+  const chat = useRef([]);   // le frasi che hai scritto, per l'AI
+  const viste = useRef([]);  // i nomi delle idee già mostrate, per l'AI
   const ultimaRichiesta = useRef('');
   const fine = useRef(null);
   // mostro l'inizio della nuova risposta (la frase e la prima idea), non la fine
-  const inFondo = () => requestAnimationFrame(() => {
+  const inFondo = cosa => requestAnimationFrame(() => {
+    if (cosa === 'attesa') { fine.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); return; }
     const r = [...(fine.current?.parentElement?.querySelectorAll('.cm-risposta') || [])].at(-1);
     const prima = r?.previousElementSibling?.classList.contains('io') ? r.previousElementSibling : r;
     prima?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
 
-  const rispondi = (p, richiesta, domanda = null) => {
+  const rispondi = async (p, richiesta, domanda = null) => {
     let r = calcola(giorno, p, richiesta, mostrate.current, giro.current);
     if (!r.idee.length) { // finite: ricomincio da capo
       mostrate.current = new Set();
       r = calcola(giorno, p, richiesta, mostrate.current, ++giro.current);
     }
     giro.current++;
-    for (const i of r.idee) mostrate.current.add(i.id);
     if (r.pasto !== p) setPasto(r.pasto);
-    setMessaggi(m => [...m, ...(domanda ? [{ ruolo: 'io', testo: domanda }] : []), { ruolo: 'idee', testo: intro(r), r }].slice(-30));
+    if (domanda) { chat.current.push(domanda); setMessaggi(m => [...m, { ruolo: 'io', testo: domanda }].slice(-30)); }
+
+    // prima provo con l'AI (Gemini); se non risponde uso le idee dell'app
+    let risposta = null, nota = null;
+    if (C.collegato() && !aiSpenta.current) {
+      setAttesa(true);
+      inFondo('attesa');
+      try {
+        const ai = await ideeCibo(contestoAI(giorno, r, richiesta, chat.current, viste.current));
+        const idee = daRispostaAI(ai);
+        if (idee.length) {
+          const obiettivo = `Per ${nomePasto(r.pasto).toLowerCase()}: circa ${fmtInt(r.obiettivo.kcal)} kcal e ${r.obiettivo.prot} g di proteine.`;
+          risposta = { ruolo: 'idee', testo: [ai.messaggio, obiettivo].filter(Boolean).join(' '), r: { ...r, idee }, ai: true };
+        }
+      } catch (e) {
+        // funzione non creata o chiave mancante: non riprovo a ogni messaggio
+        if ([401, 404, 500].includes(e?.status) || e?.codice === 'non_collegato') aiSpenta.current = true;
+        nota = e?.message ? `AI non disponibile (${e.message[0].toLowerCase() + e.message.slice(1).replace(/\.$/, '')}): ecco le idee dell'app.` : 'AI non disponibile: ecco le idee dell\'app.';
+      } finally { setAttesa(false); }
+    }
+    if (!risposta) risposta = { ruolo: 'idee', testo: [nota, intro(r)].filter(Boolean).join(' '), r };
+    for (const i of risposta.r.idee) { mostrate.current.add(i.id); viste.current.push(i.nome); }
+    setMessaggi(m => [...m, risposta].slice(-30));
     inFondo();
   };
 
@@ -80,7 +123,7 @@ function CosaMangio({ giorno, pastoIniziale }) {
   useEffect(() => { rispondi(pasto, ''); }, []);
 
   const cambiaPasto = p => {
-    if (p === pasto) return;
+    if (p === pasto || attesa) return;
     aptico();
     setPasto(p);
     mostrate.current = new Set();
@@ -90,7 +133,7 @@ function CosaMangio({ giorno, pastoIniziale }) {
 
   const invia = t => {
     const q = (t ?? testo).trim();
-    if (!q) return;
+    if (!q || attesa) return;
     aptico();
     setTesto('');
     // "altre idee" ripete l'ultima richiesta escludendo quelle già viste
@@ -105,7 +148,7 @@ function CosaMangio({ giorno, pastoIniziale }) {
     for (const x of idea.voci) {
       A.aggiungiCibo(giorno, p, {
         nome: x.nome, kcal: x.kcal, prot: x.prot, carb: x.carb, grassi: x.grassi,
-        quantita: x.quantita, unita: x.unita, per100: x.per100, fonte: 'db', rif: x.rif,
+        quantita: x.quantita, unita: x.unita, per100: x.per100, fonte: x.fonte || 'db', rif: x.rif,
         descrizione: `Idea: ${idea.nome}`,
       });
     }
@@ -123,21 +166,22 @@ function CosaMangio({ giorno, pastoIniziale }) {
       ${messaggi.map((m, i) => m.ruolo === 'io'
         ? html`<div class="bolla io" key=${i}>${m.testo}</div>`
         : html`<div key=${i} class="cm-risposta">
-            <div class="bolla coach">${m.testo}</div>
+            <div class="bolla coach">${m.testo}${m.ai && html`<span class="cm-fonte">Idee di Gemini · valori controllati con le tabelle dell'app dove possibile</span>`}</div>
             ${m.r.idee.map((idea, j) => html`<${Idea} key=${j} idea=${idea} pasto=${m.r.pasto}
               fatta=${aggiunte[`${i}-${j}`]} onAggiungi=${() => aggiungi(idea, m.r.pasto, `${i}-${j}`)} />`)}
           </div>`)}
+      ${attesa && html`<div class="bolla coach scrive" aria-label="Sto pensando"><i></i><i></i><i></i></div>`}
       <div ref=${fine} class="chat-fine"></div>
     </div>
 
     <div class="cm-scorciatoie">
-      ${SCORCIATOIE.map(s => html`<button type="button" class="domanda" key=${s} onClick=${() => invia(s)}>${s}</button>`)}
+      ${SCORCIATOIE.map(s => html`<button type="button" class="domanda" key=${s} disabled=${attesa} onClick=${() => invia(s)}>${s}</button>`)}
     </div>
     <div class="cm-scrivi">
       <input type="text" maxlength="200" enterkeyhint="send" placeholder="Es. cena con pollo, senza latte" value=${testo}
         aria-label="Cosa ti va di mangiare" onInput=${e => setTesto(e.currentTarget.value)}
         onKeyDown=${e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); invia(); } }} />
-      <button type="button" class="invia" disabled=${!testo.trim()} onClick=${() => invia()} aria-label="Invia">
+      <button type="button" class="invia" disabled=${!testo.trim() || attesa} onClick=${() => invia()} aria-label="Invia">
         <${Icon} name="arrowUp" size=${18} strokeWidth=${2.6} />
       </button>
     </div>

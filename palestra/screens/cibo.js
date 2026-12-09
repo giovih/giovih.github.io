@@ -10,6 +10,7 @@ import { useOggi } from './comuni.js';
 import { AcquaCreatina } from './oggi.js';
 import { apriAggiungi, apriModificaCibo } from './aggiungi-cibo.js';
 import { apriCosaMangio } from './cosa-mangio.js';
+import { RiquadroPiano } from './cibo-piano.js';
 import { PASTI, nomePasto, obiettivoPasto } from '../core/foods.js';
 import { quota, totali } from '../core/nutrition.js';
 import { fmtInt, fmtNum } from '../core/format.js';
@@ -21,6 +22,7 @@ function titoloGiorno(g, oggi) {
   const diff = daysBetween(oggi, g);
   if (diff === 0) return 'Oggi';
   if (diff === -1) return 'Ieri';
+  if (diff === 1) return 'Domani';
   const d = parseDay(g);
   return `${cap(GIORNI[weekdayIt(d)])} ${d.getDate()} ${MESI[d.getMonth()]}`;
 }
@@ -78,12 +80,14 @@ function Pasto({ p, giorno, vai, allenamento }) {
       <${IconButton} icon="plus" label=${'Aggiungi a ' + p.nome} onClick=${() => apriAggiungi(giorno, p.key, vai)} />
     </div>
     ${voci.map(c => html`<button type="button" class="row voce-cibo" onClick=${() => { aptico(); apriModificaCibo(c); }}>
-      ${c.foto ? html`<img class="cr-img" src=${c.foto} alt="" />` : html`<span class="cr-img vuota"><${Icon} name=${c.fonte === 'preset' ? 'list' : c.fonte === 'off' ? 'barcode' : 'forkKnife'} size=${16} /></span>`}
+      ${c.foto ? html`<img class="cr-img" src=${c.foto} alt="" />` : html`<span class="cr-img vuota"><${Icon} name=${c.fonte === 'preset' ? 'list' : c.fonte === 'ricetta' ? 'book' : c.fonte === 'off' ? 'barcode' : c.fonte === 'ai' ? 'camera' : 'forkKnife'} size=${16} /></span>`}
       <span class="row-main">
         <span class="row-title ellipsis">${c.nome}</span>
-        <span class="row-sub ellipsis">${[c.quantita ? `${fmtNum(c.quantita)} ${c.unita || 'g'}` : c.porzioni && c.porzioni !== 1 ? `${fmtNum(c.porzioni)} porzioni` : null, `${fmtNum(c.prot)} g proteine`].filter(Boolean).join(' · ')}</span>
+        <span class="row-sub ellipsis">${c.pianificato && html`<span class="tag-piano">Pianificato</span> `}${[c.quantita ? `${fmtNum(c.quantita)} ${c.unita || 'g'}` : c.porzioni && c.porzioni !== 1 ? `${fmtNum(c.porzioni)} porzioni` : null, `${fmtNum(c.prot)} g proteine`].filter(Boolean).join(' · ')}</span>
       </span>
       <span class="cr-kcal num">${fmtInt(c.kcal)}</span>
+      ${c.pianificato && giorno <= isoDay() && html`<span role="button" tabindex="0" class="conferma-piano" aria-label=${'Ho mangiato ' + c.nome}
+        onClick=${e => { e.stopPropagation(); aptico('successo'); A.confermaCibo(c.id); toast('Segnato come mangiato'); }}><${Icon} name="check" size=${16} /></span>`}
     </button>`)}
     ${!voci.length && solito && html`<button type="button" class="row copia solito" onClick=${() => {
       aptico('successo');
@@ -127,11 +131,12 @@ export function Cibo({ hidden, vai }) {
     return () => removeEventListener('vai-sotto', f);
   }, []);
   const allenamento = !!sedutaDelGiorno(S.impostazioni(), weekdayIt(parseDay(giorno)));
-  const cambia = n => { aptico(); setGiorno(g => (n > 0 && g >= oggi ? g : addDaysIso(g, n))); };
+  const ultimo = addDaysIso(oggi, 7); // si pianifica fino a una settimana avanti
+  const cambia = n => { aptico(); setGiorno(g => (n > 0 && g >= ultimo ? g : addDaysIso(g, n))); };
 
   const azioni = html`
     <${IconButton} icon="chevronLeft" label="Giorno precedente" onClick=${() => cambia(-1)} />
-    <${IconButton} icon="chevronRight" label="Giorno successivo" onClick=${() => cambia(1)} style=${giorno >= oggi ? 'opacity:.3;pointer-events:none' : null} />`;
+    <${IconButton} icon="chevronRight" label="Giorno successivo" onClick=${() => cambia(1)} style=${giorno >= ultimo ? 'opacity:.3;pointer-events:none' : null} />`;
 
   return html`<${Page} id="cibo" hidden=${hidden} title="Cibo" caption=${titoloGiorno(giorno, oggi)} actions=${azioni}>
     <${Riepilogo} giorno=${giorno} />
@@ -140,7 +145,8 @@ export function Cibo({ hidden, vai }) {
       <span class="row-main"><span class="row-title">Cosa mangio?</span><span class="row-sub">Idee per il pasto con kcal e macro, da aggiungere con un tocco</span></span>
       <${Icon} name="chevronRight" class="chev" size=${14} />
     </button>
-    <div class="mt-12"><${AcquaCreatina} giorno=${giorno} /></div>
+    <${RiquadroPiano} giorno=${giorno} oggi=${oggi} onGiorno=${setGiorno} />
+    ${giorno <= oggi && html`<div class="mt-12"><${AcquaCreatina} giorno=${giorno} /></div>`}
     <div class="pasti mt-24">
       ${PASTI.map(p => html`<${Pasto} key=${p.key} p=${p} giorno=${giorno} vai=${vai} allenamento=${allenamento} />`)}
     </div>

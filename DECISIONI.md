@@ -232,3 +232,11 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Tocchi un muscolo: foglio con gli esercizi della settimana (giorno, kg x ripetizioni) e quelli della scheda per quel muscolo.
 - "Indietro" (bordo ambra tratteggiato + riquadro "Da recuperare"): muscolo con almeno 3 serie previste dalla scheda nei giorni gia passati (oggi escluso) e meno della meta fatte. Si confronta con la scheda, non con una regola fissa, perche la scheda ha volutamente meno serie per le gambe.
 - Nessun dato nuovo: tutto calcolato dalle sedute.
+
+## 21. Cibo: ricette, pianificazione, lista della spesa, foto del piatto (2.19.0)
+
+- Ricette mie: nuovo tipo di dato `ricetta` {nome, porzioni, ingredienti[{nome, quantita, unita, per100 | kcal/prot/carb/grassi}]}. I calcoli sono in core/ricette.js (testati). Una ricetta si aggiunge come un pasto con le porzioni (fonte 'ricetta', rif = id ricetta). Si trova in Aggiungi cibo > Pasti e nella ricerca.
+- Pianificare: nel diario del cibo la freccia a destra va fino a 7 giorni avanti ("Pianifica domani" porta a domani). Quello che aggiungi per un giorno futuro è un normale cibo con `pianificato: true`: quel giorno lo trovi gia nel diario, con l'etichetta "Pianificato" e un tasto per confermare che l'hai mangiato. Conta nelle calorie del giorno come gli altri cibi (scelta semplice: e quello che hai deciso di mangiare).
+- Lista della spesa: si calcola dai cibi pianificati da oggi in poi (le ricette si aprono negli ingredienti in proporzione alle porzioni, le voci uguali si sommano). Le spunte sono record `spesa` (uno per voce), quindi si sincronizzano.
+- Foto del piatto: la funzione "ai" ha l'azione `stima` (Gemini con l'immagine). Risponde con gli ingredienti e i grammi: prima di salvare puoi cambiare i grammi di ogni ingrediente (i valori si ricalcolano), toglierne uno, o scrivere tutto a mano. Serve aggiornare la funzione "ai" su Supabase (Altro > Salvataggio online > Prepara il server, punto 6).
+- Tutto funziona offline tranne la foto (serve internet) e la ricerca in Open Food Facts.

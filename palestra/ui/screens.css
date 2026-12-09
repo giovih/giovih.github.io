@@ -543,3 +543,21 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
   background: color-mix(in srgb, var(--tono-ambra) 14%, transparent); color: var(--label); }
 .corpo-dett-testa { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
 .corpo-dett .list { margin-top: 4px; }
+
+/* stima del piatto: grammi di ogni ingrediente */
+.stima-ing { gap: 8px; }
+.stima-ing .stima-g { width: 72px; flex: none; text-align: right; padding: 8px 10px; }
+.stima-ing small { flex: none; width: 20px; }
+
+/* ---------- pianificazione, ricette e spesa ---------- */
+.piano-card .row-icon { flex: none; }
+.piano-avviso .icon { flex: none; }
+.tag-piano { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 1px 7px; border-radius: 8px; background: color-mix(in srgb, var(--tono-teal) 18%, transparent); color: var(--tono-teal); vertical-align: 1px; }
+.conferma-piano { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--tono-teal); color: var(--tono-teal); margin-left: 8px; }
+.conferma-piano:active { background: color-mix(in srgb, var(--tono-teal) 20%, transparent); }
+.ric-porz { width: 64px; flex: none; }
+.ric-tot { padding: 14px 16px; }
+.spesa-riga { gap: 12px; text-align: left; }
+.spesa-check { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--label-3); color: #fff; transition: background .2s, border-color .2s; }
+.spesa-riga.fatto .spesa-check { background: var(--accent-fill); border-color: var(--accent-fill); }
+.spesa-riga.fatto .row-title { color: var(--label-3); text-decoration: line-through; }

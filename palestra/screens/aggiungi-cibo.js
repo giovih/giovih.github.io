@@ -14,6 +14,8 @@ import { perQuantita, kcalDaMacro } from '../core/nutrition.js';
 import { fmtNum, fmtInt, parseNum } from '../core/format.js';
 import { addDaysIso } from '../core/dates.js';
 import { scegliFile } from './comuni.js';
+import { ciboDaRicetta, valoriRicetta } from '../core/ricette.js';
+import { apriEditorRicetta } from './cibo-piano.js';
 
 /* ---------- utilità ---------- */
 
@@ -256,18 +258,8 @@ function FotoAI({ pasto, giorno, onFatto, vai }) {
   }
 
   if (stato === 'risultato' && ris) {
-    return html`<div class="col gap-12">
-      <div class="card stima">
-        ${anteprima && html`<img class="stima-img" src=${anteprima} alt="" />`}
-        <div class="t-title3">${ris.descrizione}</div>
-        <div class="t-sub secondary">Circa <b class="num" style="color:var(--label)">${fmtInt(ris.kcal)} kcal</b>, tra ${fmtInt(ris.kcal_min)} e ${fmtInt(ris.kcal_max)}</div>
-        ${ris.note && html`<p class="t-foot secondary mt-8">${ris.note}</p>`}
-      </div>
-      <div class="section-label" style="margin:8px 4px 0">Controlla e correggi i numeri</div>
-      <${AMano} pasto=${pasto} giorno=${giorno} onFatto=${onFatto}
-        iniziale=${{ nome: ris.descrizione, kcal: ris.kcal, prot: ris.proteine, carb: ris.carboidrati, grassi: ris.grassi, foto: miniatura, descrizione: testo }} />
-      <${Button} kind="plain" onClick=${() => { setStato('pronto'); setRis(null); }}>Rifai la stima<//>
-    </div>`;
+    return html`<${CorreggiStima} ris=${ris} anteprima=${anteprima} miniatura=${miniatura} testo=${testo}
+      pasto=${pasto} giorno=${giorno} onFatto=${onFatto} onRifai=${() => { setStato('pronto'); setRis(null); }} />`;
   }
 
   return html`<div class="col gap-12">
@@ -286,6 +278,58 @@ function FotoAI({ pasto, giorno, onFatto, vai }) {
       ${stato === 'stima' ? 'Analizzo il piatto…' : 'Stima con AI'}
     <//>
     <p class="t-foot secondary center">La stima ha un margine di errore: se conosci i grammi scrivili nella descrizione.</p>
+  </div>`;
+}
+
+/** Stima dell'AI da controllare: per ogni ingrediente cambi i grammi (i valori si ricalcolano) o lo togli. */
+function CorreggiStima({ ris, anteprima, miniatura, testo, pasto, giorno, onFatto, onRifai }) {
+  const [nome, setNome] = useState(ris.descrizione || 'Piatto');
+  const [righe, setRighe] = useState(() => (ris.ingredienti || []).map((x, i) => ({ ...x, k: i, g: fmtNum(x.grammi) })));
+  const [aMano, setAMano] = useState(!(ris.ingredienti || []).length);
+  const fattore = r => { const g = parseNum(r.g) ?? 0; return r.grammi > 0 ? g / r.grammi : 0; };
+  const tot = righe.reduce((t, r) => {
+    const f = fattore(r);
+    return { kcal: t.kcal + r.kcal * f, prot: t.prot + r.proteine * f, carb: t.carb + r.carboidrati * f, grassi: t.grassi + r.grassi * f };
+  }, { kcal: 0, prot: 0, carb: 0, grassi: 0 });
+  const v = { kcal: Math.round(tot.kcal), prot: Math.round(tot.prot * 10) / 10, carb: Math.round(tot.carb * 10) / 10, grassi: Math.round(tot.grassi * 10) / 10 };
+  const salva = () => {
+    aptico('successo');
+    const descr = righe.filter(r => fattore(r) > 0).map(r => `${r.g} ${r.unita} ${r.nome.toLowerCase()}`).join(', ');
+    A.aggiungiCibo(giorno, pasto, { nome: nome.trim() || 'Piatto', ...v, fonte: 'ai', foto: miniatura, descrizione: descr || testo });
+    toast(`Aggiunto a ${nomePasto(pasto)}`);
+    onFatto();
+  };
+  if (aMano) {
+    return html`<div class="col gap-12">
+      ${ris.note && html`<${Callout} icon="info" title="Stima dell'AI" text=${ris.note} />`}
+      <${AMano} pasto=${pasto} giorno=${giorno} onFatto=${onFatto}
+        iniziale=${{ nome, kcal: v.kcal || ris.kcal, prot: v.prot || ris.proteine, carb: v.carb || ris.carboidrati, grassi: v.grassi || ris.grassi, foto: miniatura, descrizione: testo }} />
+      <${Button} kind="plain" onClick=${onRifai}>Rifai la stima<//>
+    </div>`;
+  }
+  return html`<div class="col gap-12">
+    <div class="card stima">
+      ${anteprima && html`<img class="stima-img" src=${anteprima} alt="" />`}
+      <label class="field-label" for="stima-nome">Nome del piatto</label>
+      <input id="stima-nome" class="field" value=${nome} onInput=${e => setNome(e.currentTarget.value)} />
+      <div class="t-sub secondary mt-8">L'AI stimava tra ${fmtInt(ris.kcal_min)} e ${fmtInt(ris.kcal_max)} kcal</div>
+      ${ris.note && html`<p class="t-foot secondary mt-8">${ris.note}</p>`}
+    </div>
+    <div class="section-label" style="margin:8px 4px 0">Controlla i grammi di ogni ingrediente</div>
+    <div class="list">${righe.map(r => html`<div key=${r.k} class="row stima-ing">
+      <span class="row-main"><span class="row-title ellipsis">${r.nome}</span>
+        <span class="row-sub num">${fmtInt(r.kcal * fattore(r))} kcal · ${fmtNum(Math.round(r.proteine * fattore(r) * 10) / 10)} g proteine</span></span>
+      <input class="field num stima-g" inputmode="decimal" value=${r.g} aria-label=${'Quantità di ' + r.nome}
+        onFocus=${e => e.currentTarget.select()} onInput=${e => { const g = e.currentTarget.value; setRighe(l => l.map(x => (x.k === r.k ? { ...x, g } : x))); }} />
+      <small class="secondary">${r.unita}</small>
+      <${IconButton} icon="xmark" size=${16} label=${'Togli ' + r.nome} onClick=${() => setRighe(l => l.filter(x => x.k !== r.k))} />
+    </div>`)}</div>
+    <${Valori} v=${v} />
+    <${Button} block icon="plus" disabled=${v.kcal <= 0} onClick=${salva}>Aggiungi a ${nomePasto(pasto)}<//>
+    <div class="row-flex gap-6" style="justify-content:center">
+      <${Button} kind="plain" onClick=${() => setAMano(true)}>Scrivi i valori a mano<//>
+      <${Button} kind="plain" onClick=${onRifai}>Rifai la stima<//>
+    </div>
   </div>`;
 }
 
@@ -375,7 +419,9 @@ function Aggiungi({ giorno, pasto: pastoIniziale, chiudi, vai }) {
     const miei = [...preferiti, ...recenti].filter((x, i, arr) => normalizza(x.nome).includes(qn) && arr.findIndex(y => y.nome === x.nome) === i).slice(0, 6);
     const base = cercaLocale(q, ALIMENTI, 15);
     const preset = PRESET.filter(p => normalizza(p.nome + ' ' + p.descrizione).includes(qn)).slice(0, 4);
+    const ric = A.ricette().filter(r => normalizza(r.nome).includes(qn)).slice(0, 5);
     return html`
+      ${ric.length > 0 && html`<div class="section-label">Le tue ricette</div><div class="list">${ric.map(rigaRicetta)}</div>`}
       ${miei.length > 0 && html`<div class="section-label">I tuoi alimenti</div><div class="list">${miei.map(c => html`<${RigaAlimento}
         titolo=${c.nome} sotto=${[etichettaQuantita(c), c.prot ? `${fmtNum(c.prot)} g proteine` : null].filter(Boolean).join(' · ')} kcal=${c.kcal}
         immagine=${c.foto} onApri=${() => aggiungiDiretto(c)} onAggiungi=${() => aggiungiDiretto(c)} />`)}</div>`}
@@ -397,11 +443,23 @@ function Aggiungi({ giorno, pasto: pastoIniziale, chiudi, vai }) {
       <p class="t-cap tertiary center mt-12">Dati dei prodotti: Open Food Facts (ODbL)</p>`;
   };
 
+  const rigaRicetta = r => { const v = valoriRicetta(r).porzione; return html`<${RigaAlimento} key=${r.id} titolo=${r.nome}
+    sotto=${`Ricetta · ${fmtNum(v.prot)} g proteine a porzione`} kcal=${v.kcal} icona="book"
+    onApri=${() => aggiungiDiretto(ciboDaRicetta(r))} onAggiungi=${() => aggiungiDiretto(ciboDaRicetta(r))} />`; };
+
   const schede = {
     pasti: () => {
       const miei = PRESET.filter(p => p.pasto === pasto);
       const altri = PRESET.filter(p => p.pasto !== pasto);
+      const ric = A.ricette();
       return html`
+        <div class="section-label">Le tue ricette</div>
+        <div class="list">${ric.map(rigaRicetta)}
+          <button type="button" class="row" onClick=${() => { aptico(); apriEditorRicetta(null); }}>
+            <span class="cr-img vuota"><${Icon} name="plus" size=${18} /></span>
+            <span class="row-main"><span class="row-title accent">Nuova ricetta</span><span class="row-sub">Un piatto con più ingredienti, calcolato a porzione</span></span>
+          </button></div>
+        <div class="section-label mt-16">Pasti della scheda</div>
         <div class="list">${miei.map(p => html`<${RigaAlimento} titolo=${p.nome} sotto=${`${p.descrizione} · ${p.prot} g proteine`} kcal=${p.kcal}
           icona=${PASTI.find(x => x.key === p.pasto)?.icona} onApri=${() => aggiungiDiretto(p)} onAggiungi=${() => aggiungiDiretto(p)} />`)}</div>
         <p class="section-foot">Tocca un pasto, scegli quante porzioni e aggiungilo. Puoi sempre correggerlo dopo.</p>
@@ -441,7 +499,7 @@ function Aggiungi({ giorno, pasto: pastoIniziale, chiudi, vai }) {
     ${q
       ? html`<div class="mt-8">${ricerca()}</div>`
       : html`<div class="mt-16"><${Segmented} value=${tab} onChange=${setTab} label="Tipo di aggiunta" options=${[
-          { value: 'pasti', label: 'Pasti' }, { value: 'recenti', label: 'Recenti' }, { value: 'preferiti', label: 'Preferiti' }]} /></div>
+          { value: 'pasti', label: 'Pasti' }, { value: 'recenti', label: 'Recenti' }, { value: 'preferiti', label: 'Preferiti' }, { value: 'foto', label: 'Foto' }]} /></div>
         <div class="mt-16">${schede[tab]()}</div>`}
   </div>`;
 }

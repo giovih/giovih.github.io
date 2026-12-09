@@ -1,5 +1,5 @@
-// Intelligenza artificiale (stima del cibo dalla foto, Coach).
-// Le richieste passano dalla funzione "ai" su Supabase: la chiave di Anthropic resta sul server, mai sul telefono.
+// Intelligenza artificiale (stima del piatto dalla foto, idee di "Cosa mangio?") con Gemini.
+// Le richieste passano dalla funzione "ai" su Supabase: la chiave di Gemini resta sul server, mai sul telefono.
 
 import * as C from './cloud.js';
 import { ridimensiona, blobInDataUrl } from './actions.js';

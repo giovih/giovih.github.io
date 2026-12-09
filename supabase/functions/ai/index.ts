@@ -1,4 +1,4 @@
-// Funzione "ai" (Supabase Edge Function): le idee di "Cosa mangio?" con Gemini di Google.
+// Funzione "ai" (Supabase Edge Function): le idee di "Cosa mangio?" e la stima del piatto dalla foto, con Gemini di Google.
 // La chiave di Gemini sta solo qui, nel segreto GEMINI_API_KEY del progetto: mai nell'app né su git.
 // Ogni richiesta deve venire da un utente collegato (token di accesso di Supabase) e c'è un massimo al giorno.
 // Se qualcosa non va, l'app usa le sue idee (calcolate sul telefono), quindi "Cosa mangio?" funziona sempre.
@@ -147,7 +147,9 @@ function domanda(c: Record<string, any>): string {
   return righe.join("\n");
 }
 
-async function chiediGemini(prompt: string): Promise<any> {
+type Richiesta = { sistema: string; parti: unknown[]; schema: unknown; temperatura: number };
+
+async function chiediGemini({ sistema, parti: contenuto, schema, temperatura }: Richiesta): Promise<any> {
   const chiave = Deno.env.get("GEMINI_API_KEY") ?? "";
   let ultimo: ErroreGemini | null = null;
   for (const modello of [...new Set(MODELLI)]) {
@@ -155,9 +157,9 @@ async function chiediGemini(prompt: string): Promise<any> {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": chiave },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SISTEMA }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.9, maxOutputTokens: 4096 },
+        systemInstruction: { parts: [{ text: sistema }] },
+        contents: [{ role: "user", parts: contenuto }],
+        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: temperatura, maxOutputTokens: 4096 },
       }),
       signal: AbortSignal.timeout(40_000),
     });
@@ -197,6 +199,70 @@ function pulisci(r: any) {
   return { messaggio: testo(r?.messaggio, 400), proposte };
 }
 
+/* ---------- stima del piatto dalla foto ---------- */
+
+const SISTEMA_STIMA = `Sei dentro l'app Palestra di un ragazzo italiano di 15 anni che vuole salire di peso.
+Ti manda la foto di un piatto (e a volte una descrizione). Riconosci cosa c'è e stima le quantità.
+
+Regole:
+- Elenca gli ingredienti visibili (massimo 8) con i grammi (o ml per i liquidi) che vedi nella foto, e per ognuno kcal,
+  proteine, carboidrati e grassi realistici per quella quantità (valori da tabelle italiane; per cibi cotti usa valori da cotto).
+- Conta anche olio e condimenti probabili (es. 1 cucchiaio d'olio = 10 g).
+- Se la descrizione dice i grammi o cosa c'è, segui la descrizione: vale più della foto.
+- "nome" dell'ingrediente breve e comune: "Pasta al pomodoro", "Petto di pollo", "Olio d'oliva".
+- "descrizione": nome breve del piatto in italiano, es. "Pasta al pomodoro con pollo".
+- "kcal_min" e "kcal_max": l'intervallo realistico del totale, perché dalla foto non si vedono bene le quantità.
+- "note": una frase breve in italiano semplice su cosa è più incerto (es. "Non si vede quanto olio c'è"). Niente emoji.
+- Non dare consigli per mangiare meno o dimagrire.
+- Se nella foto non c'è cibo, restituisci ingredienti vuoti e scrivilo in "note".`;
+
+const SCHEMA_STIMA = {
+  type: "OBJECT",
+  properties: {
+    descrizione: { type: "STRING" },
+    ingredienti: (SCHEMA.properties.proposte.items as any).properties.ingredienti,
+    kcal_min: { type: "NUMBER" },
+    kcal_max: { type: "NUMBER" },
+    note: { type: "STRING" },
+  },
+  required: ["descrizione", "ingredienti", "kcal_min", "kcal_max", "note"],
+};
+
+function richiestaStima(c: Record<string, any>): Richiesta {
+  const parti: unknown[] = [];
+  const img = typeof c.immagine === "string" ? c.immagine.replace(/^data:[^,]*,/, "") : "";
+  if (img) {
+    if (img.length > 4_000_000) throw new ErroreGemini("La foto è troppo grande.", 400);
+    parti.push({ inline_data: { mime_type: "image/jpeg", data: img } });
+  }
+  const descr = testo(c.descrizione, 600);
+  if (!img && descr.length < 3) throw new ErroreGemini("Manca la foto del piatto.", 400);
+  parti.push({ text: descr ? `Descrizione: ${descr}` : "Stima il piatto nella foto." });
+  return { sistema: SISTEMA_STIMA, parti, schema: SCHEMA_STIMA, temperatura: 0.2 };
+}
+
+function pulisciStima(r: any) {
+  const ingredienti = (Array.isArray(r?.ingredienti) ? r.ingredienti : []).slice(0, 8).map((x: any) => ({
+    nome: testo(x?.nome, 60) || "Alimento",
+    grammi: numero(x?.grammi, 1, 1500),
+    unita: x?.unita === "ml" ? "ml" : "g",
+    kcal: Math.round(numero(x?.kcal, 0, 3000)),
+    proteine: numero(x?.proteine, 0, 200),
+    carboidrati: numero(x?.carboidrati, 0, 400),
+    grassi: numero(x?.grassi, 0, 200),
+  }));
+  const somma = (k: string) => Math.round(ingredienti.reduce((t: number, x: any) => t + x[k], 0) * 10) / 10;
+  const kcal = Math.round(somma("kcal"));
+  const min = Math.round(numero(r?.kcal_min, 0, 6000)), max = Math.round(numero(r?.kcal_max, 0, 6000));
+  return {
+    descrizione: testo(r?.descrizione, 80) || "Piatto",
+    ingredienti,
+    kcal, proteine: somma("proteine"), carboidrati: somma("carboidrati"), grassi: somma("grassi"),
+    kcal_min: Math.min(min || kcal, kcal), kcal_max: Math.max(max || kcal, kcal),
+    note: testo(r?.note, 200),
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return risposta({ message: "Metodo non permesso." }, 405);
@@ -211,14 +277,16 @@ Deno.serve(async (req) => {
     return risposta({ message: "Richiesta non valida." }, 400);
   }
   if (corpo.azione === "prova") return risposta({ ok: true, chiave: !!Deno.env.get("GEMINI_API_KEY") });
-  if (corpo.azione !== "cibo") return risposta({ message: "Azione sconosciuta." }, 400);
+  if (corpo.azione !== "cibo" && corpo.azione !== "stima") return risposta({ message: "Azione sconosciuta." }, 400);
   if (!Deno.env.get("GEMINI_API_KEY")) {
     return risposta({ message: "Manca la chiave di Gemini: aggiungi il segreto GEMINI_API_KEY nelle Edge Functions di Supabase." }, 500);
   }
   if (!(await puoUsare(utente.id))) return risposta({ message: "Per oggi hai usato l'AI molte volte: riprova domani." }, 429);
 
   try {
-    return risposta(pulisci(await chiediGemini(domanda(corpo))));
+    if (corpo.azione === "stima") return risposta(pulisciStima(await chiediGemini(richiestaStima(corpo))));
+    const idee = { sistema: SISTEMA, parti: [{ text: domanda(corpo) }], schema: SCHEMA, temperatura: 0.9 };
+    return risposta(pulisci(await chiediGemini(idee)));
   } catch (e) {
     if (e instanceof ErroreGemini) return risposta({ message: e.message }, e.status);
     if (e instanceof SyntaxError) return risposta({ message: "Risposta dell'AI non valida, riprova." }, 502);

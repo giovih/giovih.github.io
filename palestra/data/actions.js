@@ -10,6 +10,7 @@ import { attrezzoDi, gruppoDi, trovaEsercizio } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { totali } from '../core/nutrition.js';
 import { slug } from '../core/migrate.js';
+import { listaSpesa } from '../core/ricette.js';
 
 /* =====================================================================
    Letture
@@ -294,9 +295,32 @@ export function aggiungiCibo(giornoIso, pasto, item) {
     per100: item.per100 || null, porzioni: +item.porzioni > 0 ? +item.porzioni : null, base: item.base || null,
     fonte: item.fonte || 'manuale', rif: item.rif || null, barcode: item.barcode || null,
     foto: item.foto || null, ora: new Date().toISOString(),
+    // aggiunto per un giorno che deve ancora arrivare: è un pasto pianificato (finisce nella lista della spesa)
+    pianificato: giornoIso > isoDay(),
   });
   return id;
 }
+/** Un pasto pianificato è stato mangiato davvero. */
+export function confermaCibo(id) { S.modifica('cibo', id, c => ({ ...c, pianificato: false })); }
+
+/* ---------- ricette mie ---------- */
+export const ricette = () => [...S.lista('ricetta')].sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'it'));
+export function salvaRicetta(id, dati) {
+  const rid = id || uuid();
+  S.salva('ricetta', rid, { ...dati, nome: (dati.nome || '').trim() || 'Ricetta', porzioni: +dati.porzioni > 0 ? +dati.porzioni : 1 });
+  return rid;
+}
+export function eliminaRicetta(id) { S.elimina('ricetta', id); }
+
+/* ---------- lista della spesa ---------- */
+export function spesa(oggi = isoDay()) {
+  return listaSpesa(S.lista('cibo'), S.lista('ricetta'), oggi).map(v => ({ ...v, fatto: !!S.leggi('spesa', v.chiave)?.fatto }));
+}
+export function spuntaSpesa(chiave, si) {
+  if (si) S.salva('spesa', chiave, { fatto: true });
+  else S.elimina('spesa', chiave);
+}
+export function azzeraSpesa() { for (const x of S.lista('spesa')) S.elimina('spesa', x.id); }
 const r1 = v => Math.round((+v || 0) * 10) / 10;
 
 export function modificaCibo(id, patch) { S.modifica('cibo', id, c => ({ ...c, ...patch })); }

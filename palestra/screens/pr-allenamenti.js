@@ -17,6 +17,7 @@ import { fmtNum, fmtInt, fmtDelta, fmtMinutes, plural } from '../core/format.js'
 import { isoDay, parseDay, addDaysIso, mondayOf, formatDayShort, formatDayLong, cap, MESI, MESI_BREVI, GIORNI_BREVI, weekdayIt } from '../core/dates.js';
 import { normalizza } from '../core/foods.js';
 import { RigaRecord } from './pr-record.js';
+import { FiguraCorpo, datiCorpo } from './pr-figura.js';
 
 const ora = iso => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 const giornoBreve = g => formatDayShort(parseDay(g));
@@ -152,7 +153,7 @@ function Muscoli({ sedute, oggi }) {
   const primo = sedute.at(-1) ? giornoSeduta(sedute.at(-1)) : oggi;
   const titoloSett = sett === 0 ? 'Questa settimana' : sett === -1 ? 'Settimana scorsa' : `${-sett} settimane fa`;
   return html`
-    <div class="section-title"><h2>Serie per muscolo</h2></div>
+    <div class="section-title"><h2>Muscoli allenati</h2></div>
     <${Card}>
       <div class="naviga-sett">
         <${IconButton} icon="chevronLeft" label="Settimana prima" size=${16}
@@ -165,6 +166,7 @@ function Muscoli({ sedute, oggi }) {
         <${IconButton} icon="chevronRight" label="Settimana dopo" size=${16}
           style=${sett >= 0 ? 'opacity:.3;pointer-events:none' : null} onClick=${() => setSett(s => Math.min(0, s + 1))} />
       </div>
+      <${FiguraCorpo} dati=${datiCorpo(sedute, da, a, oggi, imp, pers)} titoloSett=${titoloSett} />
       ${righe.length ? html`<${BarreOrizzontali} righe=${righe} fascia=${{ min: 10, max: 20 }} max=${22}
           etichetta=${`Serie per muscolo, ${titoloSett.toLowerCase()}: ${righe.map(r => `${r.etichetta} ${r.valore}`).join(', ')}`} />
         <div class="ch-legenda">

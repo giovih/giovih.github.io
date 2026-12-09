@@ -224,3 +224,11 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Durante l'allenamento, appena spunti una serie che batte un record, compare un avviso (`A.recordSerie`). Il riepilogo finale elenca i record con il tipo (peso, forza, ripetizioni).
 - Pagina in Progressi > Allenamenti > "Record personali", con ricerca, raggruppata per muscolo.
 - Nessun dato nuovo da salvare: i record si ricalcolano dalle sedute, quindi funzionano offline e sono gia online con le sedute.
+
+## 20. Figura del corpo (2.18.0)
+
+- In Progressi > Allenamenti, sezione "Muscoli allenati": figura davanti e dietro (SVG disegnato a mano, screens/pr-figura.js) sopra le barre delle serie.
+- Colore: 5 livelli dello stesso blu (nessuna, 1-4, 5-9, 10-14, 15+ serie). Si usa la stessa navigazione per settimana delle barre.
+- Tocchi un muscolo: foglio con gli esercizi della settimana (giorno, kg x ripetizioni) e quelli della scheda per quel muscolo.
+- "Indietro" (bordo ambra tratteggiato + riquadro "Da recuperare"): muscolo con almeno 3 serie previste dalla scheda nei giorni gia passati (oggi escluso) e meno della meta fatte. Si confronta con la scheda, non con una regola fissa, perche la scheda ha volutamente meno serie per le gambe.
+- Nessun dato nuovo: tutto calcolato dalle sedute.

@@ -515,3 +515,31 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .record-1rm { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
 .record-1rm b { font-size: 1.118rem; font-weight: 700; }
 .record-1rm small { font-size: 0.706rem; color: var(--label-2); }
+
+/* ---------- figura del corpo (Progressi > Allenamenti) ---------- */
+.corpo { margin: 4px 0 16px; }
+.corpo-figure { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.corpo-figure figure { margin: 0; text-align: center; }
+.corpo-figure svg { width: 100%; max-width: 150px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+.corpo-figure figcaption { font-size: 0.8rem; color: var(--label-2); margin-top: 4px; }
+.corpo-n { fill: var(--fill); }
+.corpo-m { fill: var(--fill); stroke: transparent; stroke-width: 1.2; cursor: pointer; transition: fill .25s, stroke .25s; -webkit-tap-highlight-color: transparent; outline: none; }
+.corpo-m.l1 { fill: color-mix(in srgb, var(--accent) 32%, var(--fill)); }
+.corpo-m.l2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
+.corpo-m.l3 { fill: color-mix(in srgb, var(--accent) 80%, transparent); }
+.corpo-m.l4 { fill: var(--accent); }
+.corpo-m.indietro { stroke: var(--tono-ambra); stroke-dasharray: 2.2 1.6; }
+.corpo-m:focus-visible { stroke: var(--label); stroke-dasharray: none; }
+.corpo-m:active { opacity: .7; }
+.corpo-legenda { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin-top: 12px; font-size: 0.78rem; color: var(--label-2); }
+.corpo-chiave { display: inline-flex; align-items: center; gap: 5px; }
+.corpo-chiave i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--fill); }
+.corpo-chiave i.l1 { background: color-mix(in srgb, var(--accent) 32%, var(--fill)); }
+.corpo-chiave i.l2 { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.corpo-chiave i.l3 { background: color-mix(in srgb, var(--accent) 80%, transparent); }
+.corpo-chiave i.l4 { background: var(--accent); }
+.corpo-chiave i.indietro { background: transparent; border: 1.5px dashed var(--tono-ambra); }
+.corpo-indietro { margin-top: 12px; padding: 10px 12px; border-radius: 14px; font-size: 0.86rem; line-height: 1.4;
+  background: color-mix(in srgb, var(--tono-ambra) 14%, transparent); color: var(--label); }
+.corpo-dett-testa { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+.corpo-dett .list { margin-top: 4px; }

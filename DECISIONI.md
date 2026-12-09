@@ -216,3 +216,11 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - **Modello:** `gemini-flash-latest` (si può cambiare con il segreto `GEMINI_MODEL`). Se non esiste prova `gemini-2.5-flash`.
 - **Se l'AI non va** (account non collegato, funzione non creata, chiave mancante, limite raggiunto, internet lento) la chat lo dice in una riga e mostra le idee dell'app, quindi "Cosa mangio?" funziona sempre. Se manca la funzione o la chiave, nella stessa chat non riprova a ogni messaggio.
 - La notifica della colazione resta calcolata sul telefono, così arriva anche senza AI.
+
+## 19. Record personali (2.17.0)
+
+- `recordPersonali(sessioni)` in core/progression.js calcola per ogni esercizio: serie col peso piu alto, 1RM stimato migliore (Epley) e, per gli esercizi a corpo libero, il massimo di ripetizioni. Usa tutte le sedute finite, compreso lo storico Hevy (`riferimento-hevy`).
+- Un record conta solo se l'esercizio era gia stato fatto prima: la prima volta non e un record.
+- Durante l'allenamento, appena spunti una serie che batte un record, compare un avviso (`A.recordSerie`). Il riepilogo finale elenca i record con il tipo (peso, forza, ripetizioni).
+- Pagina in Progressi > Allenamenti > "Record personali", con ricerca, raggruppata per muscolo.
+- Nessun dato nuovo da salvare: i record si ricalcolano dalle sedute, quindi funzionano offline e sono gia online con le sedute.

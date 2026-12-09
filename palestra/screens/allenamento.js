@@ -252,6 +252,15 @@ function BarraRecupero({ sessioneId }) {
    Riepilogo
    ===================================================================== */
 
+/** "Nuovo record: Panca piana 50 kg × 8" (o il massimale stimato, o le ripetizioni a corpo libero). */
+export function testoRecord(r) {
+  if (r.tipo === 'reps') return `Nuovo record: ${r.ex}, ${r.reps} ripetizioni`;
+  if (r.tipo === 'forza') return `Nuovo record: ${r.ex}, 1RM stimato ${fmtNum(r.e1rm)} kg`;
+  return `Nuovo record: ${r.ex}, ${fmtNum(r.kg)} kg × ${r.reps}`;
+}
+const dettaglioRecord = x => x.tipo === 'reps' ? `${x.reps} ripetizioni`
+  : x.tipo === 'forza' ? `${fmtNum(x.kg)} kg × ${x.reps} · 1RM ${fmtNum(x.e1rm)}` : `${fmtNum(x.kg)} kg × ${x.reps}`;
+
 /** Apre il riepilogo di un allenamento già finito (dalla scheda Oggi). */
 export function apriRiepilogo(sessione) {
   const r = A.riepilogo(sessione);
@@ -275,8 +284,8 @@ function Riepilogo({ r, onFatto, conIntestazione }) {
     ${r.record.length > 0 && html`<div class="section-label">Nuovi record</div>
       <div class="list">${r.record.map(x => html`<div class="row has-icon">
         <span class="row-icon" style="--tile:var(--tono-ambra)"><${Icon} name="trophy" /></span>
-        <span class="row-main"><span class="row-title">${x.ex}</span></span>
-        <span class="row-detail num">${fmtNum(x.kg)} kg × ${x.reps}</span>
+        <span class="row-main"><span class="row-title">${x.ex}</span><span class="row-sub">${x.tipo === 'peso' ? 'Record di peso' : x.tipo === 'forza' ? 'Record di forza (1RM stimato)' : 'Record di ripetizioni'}</span></span>
+        <span class="row-detail num">${dettaglioRecord(x)}</span>
       </div>`)}</div>`}
     <div class="section-label">Rispetto alla volta prima e prossima volta</div>
     <div class="list">${r.prossima.map(p => html`<div class="row rp-esercizio">
@@ -327,6 +336,8 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
       if (r.serveKg) { aptico(); toast('Scrivi prima i kg della serie', 'info'); vaiAlCampo(vi, si, 'kg'); return; }
       if (r.fatto) {
         aptico('successo');
+        const rec = A.recordSerie(s.id, vi, si);
+        if (rec) setTimeout(() => toast(testoRecord(rec), 'trophy'), 350);
         if (r.recupero) R.avvia(r.recupero, r.prossimo, s.id);
         else if (r.prossimo) { R.salta(); toast(`Subito: ${r.prossimo}`, 'link'); }
       } else aptico();

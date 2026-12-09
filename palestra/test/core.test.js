@@ -171,7 +171,7 @@ test('statistiche e record', () => {
   assert.equal(st.totali, 2);
   assert.equal(st.volume, 255);
   assert.equal(st.durata, 3900);
-  assert.deepEqual(recordBattuti([a, b], b), [{ ex: 'Panca piana', kg: 42.5, reps: 6 }]);
+  assert.deepEqual(recordBattuti([a, b], b), [{ ex: 'Panca piana', kg: 42.5, reps: 6, tipo: 'peso', e1rm: 51 }]);
   assert.deepEqual(recordBattuti([a], a), []); // prima volta: nessun record
 });
 

@@ -190,18 +190,64 @@ export function serieMigliore(sets) {
   return top;
 }
 
-/** Record battuti in una seduta rispetto a tutte quelle precedenti. */
+/**
+ * Record personali di ogni esercizio, da tutte le sedute finite (anche i carichi di Hevy):
+ * - peso: la serie migliore (più kg, a parità di kg più ripetizioni);
+ * - forza: il massimale stimato (1RM, formula di Epley) e la serie da cui viene;
+ * - reps: il massimo di ripetizioni in una serie (utile per trazioni, dip, addome).
+ * @returns {Map<string, {ex:string, peso:{kg:number,reps:number,data:string}, forza:{e1rm:number,kg:number,reps:number,data:string}, reps:{kg:number,reps:number,data:string}, sedute:number, ultima:string}>}
+ */
+export function recordPersonali(sessioni) {
+  const out = new Map();
+  for (const s of sedutePassate(sessioni).reverse()) { // dalla più vecchia: a parità vince la prima volta
+    for (const v of s.voci) {
+      const sets = serieFatte(v);
+      if (!sets.length) continue;
+      let r = out.get(v.ex);
+      if (!r) { r = { ex: v.ex, peso: null, forza: null, reps: null, sedute: 0, ultima: s.data }; out.set(v.ex, r); }
+      r.sedute++; r.ultima = s.data;
+      for (const x of sets) {
+        if (!r.peso || x.kg > r.peso.kg || (x.kg === r.peso.kg && x.reps > r.peso.reps)) r.peso = { kg: x.kg, reps: x.reps, data: s.data };
+        const e = Math.round(forzaStimata(x.kg, x.reps) * 10) / 10;
+        if (e > 0 && (!r.forza || e > r.forza.e1rm)) r.forza = { e1rm: e, kg: x.kg, reps: x.reps, data: s.data };
+        if (!r.reps || x.reps > r.reps.reps || (x.reps === r.reps.reps && x.kg > r.reps.kg)) r.reps = { kg: x.kg, reps: x.reps, data: s.data };
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Una serie batte il record? Confronta con il record di prima (null = prima volta: non conta come record).
+ * Con i kg: record di peso o di massimale stimato. A corpo libero (0 kg): record di ripetizioni.
+ * @returns {'peso'|'forza'|'reps'|null}
+ */
+export function tipoRecord(rec, x) {
+  if (!rec || !x || !(x.reps > 0)) return null;
+  if (x.kg > 0) {
+    if (x.kg > rec.peso.kg || (x.kg === rec.peso.kg && x.reps > rec.peso.reps)) return 'peso';
+    if (rec.forza && forzaStimata(x.kg, x.reps) > rec.forza.e1rm + 0.05) return 'forza';
+    return null;
+  }
+  return rec.peso.kg === 0 && x.reps > rec.reps.reps ? 'reps' : null;
+}
+
+/** Record battuti in una seduta rispetto a tutte quelle precedenti (una riga per esercizio, la serie migliore). */
 export function recordBattuti(sessioni, s) {
-  const prima = sedutePassate(sessioni).filter(x => x.id !== s.id && (x.data || '') < (s.data || ''));
+  const prima = recordPersonali(sedutePassate(sessioni).filter(x => x.id !== s.id && (x.data || '') < (s.data || '')));
   const out = [];
   for (const v of s.voci || []) {
-    const mie = serieFatte(v);
-    if (!mie.length) continue;
-    const top = serieMigliore(mie);
-    const precedenti = prima.flatMap(x => serieFatte(x.voci.find(y => y.ex === v.ex)));
-    if (!precedenti.length || top.kg <= 0) continue;
-    const best = serieMigliore(precedenti);
-    if (top.kg > best.kg || (top.kg === best.kg && top.reps > best.reps)) out.push({ ex: v.ex, kg: top.kg, reps: top.reps });
+    const sets = serieFatte(v);
+    const rec = prima.get(v.ex);
+    if (!sets.length || !rec) continue;
+    let migliore = null;
+    for (const x of sets) {
+      const tipo = tipoRecord(rec, x);
+      if (!tipo) continue;
+      const e = forzaStimata(x.kg, x.reps);
+      if (!migliore || (x.kg > 0 ? e > migliore.e1rm : x.reps > migliore.reps)) migliore = { ex: v.ex, kg: x.kg, reps: x.reps, tipo, e1rm: Math.round(e * 10) / 10 };
+    }
+    if (migliore) out.push(migliore);
   }
   return out;
 }

@@ -502,3 +502,16 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .cm-scrivi .invia { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-fill); color: var(--on-accent); }
 .cm-scrivi .invia:disabled { background: var(--fill); color: var(--label-3); }
 .cm-fonte { display: block; margin-top: 6px; font-size: 0.765rem; color: var(--label-3); }
+
+/* ---------- Record personali ---------- */
+.card.riga-record { display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; margin-top: 12px; text-align: left; color: var(--label); }
+.card.riga-record:active { transform: scale(0.99); }
+.rr-icona { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--tono-ambra) 18%, transparent); color: var(--tono-ambra); }
+.riga-record .row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.riga-record .row-title { font-weight: 600; }
+.riga-record .row-sub { font-size: 0.824rem; color: var(--label-2); }
+.riga-record .chev { color: var(--label-3); flex: none; }
+.record-riga .row-main { min-width: 0; }
+.record-1rm { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.record-1rm b { font-size: 1.118rem; font-weight: 700; }
+.record-1rm small { font-size: 0.706rem; color: var(--label-2); }

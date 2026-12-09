@@ -5,7 +5,7 @@ import * as S from './store.js';
 import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
-import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro } from '../core/progression.js';
+import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
 import { attrezzoDi, gruppoDi, trovaEsercizio } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { totali } from '../core/nutrition.js';
@@ -166,6 +166,24 @@ export function spuntaSerie(id, vi, si) {
   else if (restanti) prossimo = v.ex;
   else prossimo = s.voci.slice(vi + 1).find(w => w.sets.some(y => !y.fatto))?.ex || null;
   return { fatto: true, recupero: recuperoSecondi(v), prossimo, serveKg: false };
+}
+
+/**
+ * La serie appena spuntata è un nuovo record? Confronta con tutte le sedute di prima (anche Hevy)
+ * e con le serie già fatte oggi nello stesso esercizio. La prima volta che fai un esercizio non conta.
+ * @returns {{ex:string, kg:number, reps:number, tipo:'peso'|'forza'|'reps', e1rm:number}|null}
+ */
+export function recordSerie(id, vi, si) {
+  const s = S.leggi('sessione', id);
+  const v = s?.voci[vi];
+  const x = v?.sets[si];
+  if (!x?.fatto || !(x.reps > 0)) return null;
+  const prima = sessioni().filter(y => y.fine && y.id !== id);
+  if (!recordPersonali(prima).has(v.ex)) return null;
+  const oggi = { ...s, fine: s.data, voci: [{ ...v, sets: v.sets.filter((_, j) => j !== si) }] };
+  const rec = recordPersonali([...prima, oggi]).get(v.ex);
+  const tipo = tipoRecord(rec, { kg: +x.kg || 0, reps: +x.reps });
+  return tipo ? { ex: v.ex, kg: +x.kg || 0, reps: +x.reps, tipo, e1rm: Math.round(forzaStimata(+x.kg || 0, +x.reps) * 10) / 10 } : null;
 }
 
 export function aggiungiSerie(id, vi) {

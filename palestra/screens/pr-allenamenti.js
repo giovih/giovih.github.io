@@ -16,6 +16,7 @@ import { seriePerGruppo, giornoSeduta } from '../core/stats.js';
 import { fmtNum, fmtInt, fmtDelta, fmtMinutes, plural } from '../core/format.js';
 import { isoDay, parseDay, addDaysIso, mondayOf, formatDayShort, formatDayLong, cap, MESI, MESI_BREVI, GIORNI_BREVI, weekdayIt } from '../core/dates.js';
 import { normalizza } from '../core/foods.js';
+import { RigaRecord } from './pr-record.js';
 
 const ora = iso => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 const giornoBreve = g => formatDayShort(parseDay(g));
@@ -31,6 +32,7 @@ export function Allenamenti({ vai }) {
   }
   return html`
     <${Numeri} sedute=${sedute} oggi=${oggi} />
+    <${RigaRecord} />
     <${Anno} sedute=${sedute} oggi=${oggi} />
     <${Muscoli} sedute=${sedute} oggi=${oggi} />
     <${Esercizio} sedute=${sedute} oggi=${oggi} />

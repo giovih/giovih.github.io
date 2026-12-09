@@ -252,3 +252,10 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Ore dormite: campo `sonnoOre` nel record `giorno` (la mattina dopo la notte). Si segnano a mano: in Oggi compare "Quanto hai dormito stanotte?" la mattina finche non lo segni; in Progressi > Corpo c'e il grafico degli ultimi 7 giorni con la media e la linea dell'obiettivo.
 - Promemoria "A letto tra 30 minuti": impostazioni `notifiche.sonno` {sveglia 06:20, letto 21:30, anticipo 30, soloScuola}. Con "solo scuola" arriva da domenica a giovedi sera.
 - Le sere con il promemoria, lo spuntino "Prima di dormire" non puo arrivare dopo l'ora di letto: viene anticipato a 45 minuti prima (scritto sotto la sezione Sonno nelle notifiche).
+
+## 24. Widget nell'app per iPhone (2.21.0) - tentativo
+
+- Target WidgetKit "PalestraWidget" (iOS 17+, piccolo, medio e blocco schermo) aggiunto al progetto Xcode in CI da ios-app/widget/aggiungi-widget.rb (gemma xcodeproj), sorgente in ios-app/widget/PalestraWidget.swift.
+- Niente App Group (non c'e con l'account gratuito): l'app manda un riassunto a Supabase (`widget_salva`, tabella `widget`, sezione 5 di setup.sql) e il widget lo legge con `widget_leggi(codice)` usando la chiave pubblica. Il codice da incollare in "Modifica widget" e "P1" + base64url di "url\nchiave\ncodice" (Altro > Widget).
+- Il riassunto contiene anche gli allenamenti della settimana: se l'app non si apre per un giorno, il widget mostra comunque l'allenamento giusto e il cibo da zero.
+- Non verificato su un iPhone: se Sideloadly toglie l'estensione, il widget non compare ma l'app funziona lo stesso.

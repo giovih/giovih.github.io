@@ -12,6 +12,7 @@ import { aptico } from '../ui/haptics.js';
 import { scegliFile, salvaFile } from './comuni.js';
 import { PaginaSchede, PaginaScheda, PaginaOrari } from './al-programma.js';
 import { PaginaNotifiche, riassuntoNotifiche } from './al-notifiche.js';
+import { PaginaWidget, riassuntoWidget } from './al-widget.js';
 import { PaginaAccount, statoSync } from './al-account.js';
 import { PaginaPrepara } from './al-prepara.js';
 import { PaginaObiettivi, PaginaBlocco, PaginaPrivacy, PaginaCrediti } from './al-varie.js';
@@ -19,7 +20,7 @@ import { fmtInt } from '../core/format.js';
 import { PALETTE, STILI } from '../core/settings.js';
 import { parseDay, formatDayShort, isoDay, mondayOf } from '../core/dates.js';
 
-export const VERSIONE_APP = '2.20.0';
+export const VERSIONE_APP = '2.21.0';
 
 /** Le sotto-pagine: titolo e componente. */
 const PAGINE = {
@@ -30,6 +31,7 @@ const PAGINE = {
   orari: { titolo: 'Orari della palestra', C: PaginaOrari },
   obiettivi: { titolo: 'Obiettivi del cibo', C: PaginaObiettivi },
   notifiche: { titolo: 'Notifiche', C: PaginaNotifiche },
+  widget: { titolo: 'Widget', C: PaginaWidget },
   blocco: { titolo: 'Blocca le distrazioni', C: PaginaBlocco },
   privacy: { titolo: 'Privacy e dati', C: PaginaPrivacy },
   crediti: { titolo: 'Crediti', C: PaginaCrediti },
@@ -150,6 +152,7 @@ function Radice({ apri, vai }) {
     <${List}>
       <${ListRow} icon="target" tile="#34c759" title="Obiettivi" detail=${`${fmtInt(imp.obiettivi.kcalMin)} kcal`} chevron onClick=${() => apri('obiettivi')} />
       <${ListRow} icon="bell" tile="#ff3b30" title="Notifiche" detail=${riassuntoNotifiche(imp)} chevron onClick=${() => apri('notifiche')} />
+      <${ListRow} icon="photoStack" tile="#5856d6" title="Widget" detail=${riassuntoWidget()} chevron onClick=${() => apri('widget')} />
     <//>
 
     <${SectionLabel}>Design<//>

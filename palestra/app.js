@@ -28,6 +28,7 @@ async function avvia() {
   }
   import('./data/sync.js').then(m => m.avviaSync()).catch(e => console.error(e));
   import('./data/push.js').then(P => avviaNotifiche(P)).catch(e => console.error(e));
+  import('./data/widget.js').then(W => W.avviaWidget()).catch(e => console.error(e));
 }
 
 /** Notifiche: timer di recupero sul server e promemoria aggiornati quando cambiano dati o impostazioni. */

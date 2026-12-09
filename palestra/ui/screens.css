@@ -573,3 +573,6 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .sonno-vuota { width: 70%; max-width: 30px; height: 4px; border-radius: 2px; background: var(--fill); }
 .sonno-ob { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--label-3); pointer-events: none; }
 .sonno-chiave { width: 14px; height: 0 !important; border-top: 1.5px dashed var(--label-3); background: none !important; }
+
+/* codice del widget */
+.codice-widget code { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; line-height: 1.4; word-break: break-all; color: var(--label-2); user-select: all; -webkit-user-select: all; }

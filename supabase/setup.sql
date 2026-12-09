@@ -381,4 +381,54 @@ end $$;
 revoke all on function public.ai_conta(uuid, int) from public, anon, authenticated;
 grant execute on function public.ai_conta(uuid, int) to service_role;
 
+-- =====================================================================
+-- 5. Widget dell'iPhone: un piccolo riassunto (allenamento di oggi, calorie e proteine) che il widget legge
+--    con un codice segreto. Il widget non può leggere i dati dell'app (con l'account Apple gratuito non ci sono
+--    gli App Group), quindi passa da qui. Nessuno può leggere la tabella direttamente: solo con il codice giusto.
+-- =====================================================================
+create table if not exists public.widget (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  codice text not null unique,
+  dati jsonb not null default '{}'::jsonb,
+  aggiornato timestamptz not null default now()
+);
+alter table public.widget enable row level security; -- nessuna regola: si passa solo dalle funzioni qui sotto
+
+-- Salva il riassunto dell'utente collegato e restituisce il suo codice (lo crea la prima volta).
+create or replace function public.widget_salva(p_dati jsonb) returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); c text;
+begin
+  if uid is null then raise exception 'non collegato'; end if;
+  if pg_column_size(p_dati) > 8000 then raise exception 'troppo grande'; end if;
+  insert into public.widget (user_id, codice, dati) values (uid, replace(gen_random_uuid()::text, '-', ''), coalesce(p_dati, '{}'::jsonb))
+  on conflict (user_id) do update set dati = excluded.dati, aggiornato = now()
+  returning codice into c;
+  return c;
+end $$;
+
+-- Un codice nuovo (quello vecchio smette di funzionare).
+create or replace function public.widget_nuovo_codice() returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); c text;
+begin
+  if uid is null then raise exception 'non collegato'; end if;
+  update public.widget set codice = replace(gen_random_uuid()::text, '-', '') where user_id = uid returning codice into c;
+  return c;
+end $$;
+
+-- Lettura per il widget: solo con il codice giusto (niente account).
+create or replace function public.widget_leggi(p_codice text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select w.dati || jsonb_build_object('aggiornato', w.aggiornato)
+  from public.widget w where length(coalesce(p_codice, '')) = 32 and w.codice = p_codice
+$$;
+
+revoke all on function public.widget_salva(jsonb) from public, anon;
+revoke all on function public.widget_nuovo_codice() from public, anon;
+revoke all on function public.widget_leggi(text) from public;
+grant execute on function public.widget_salva(jsonb) to authenticated;
+grant execute on function public.widget_nuovo_codice() to authenticated;
+grant execute on function public.widget_leggi(text) to anon, authenticated;
+
 -- Fatto. Ora: Edge Functions "ai" e "push" (vedi PROGRESS.md).

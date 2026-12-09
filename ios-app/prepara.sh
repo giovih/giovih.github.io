@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepara il progetto iPhone (Capacitor): copia l'app web, crea il progetto Xcode, mette icona, schermata di avvio e permessi.
+# Prepara il progetto iPhone (Capacitor): copia l'app web, crea il progetto Xcode, mette icona, schermata di avvio, permessi e widget.
 # Si lancia da ios-app/ dopo "npm ci". Funziona anche su Linux per controllare i passaggi (la compilazione serve un Mac).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -44,4 +44,8 @@ plistlib.dump(d, open(p, 'wb'))
 PY
 sed -i.bak "s/CURRENT_PROJECT_VERSION = 1;/CURRENT_PROJECT_VERSION = $BUILD;/; s/MARKETING_VERSION = 1.0;/MARKETING_VERSION = $VERSIONE;/" ios/App/App.xcodeproj/project.pbxproj
 rm -f ios/App/App.xcodeproj/project.pbxproj.bak
+
+# 5. il widget per la schermata Home (target in più nel progetto Xcode, serve la gemma xcodeproj di CocoaPods)
+if ! ruby -e "require 'xcodeproj'" 2>/dev/null; then gem install --no-document --user-install xcodeproj >/dev/null; fi
+GEM_PATH="$(ruby -e 'print Gem.user_dir'):${GEM_PATH:-$(ruby -e 'print Gem.path.join(":")')}" ruby widget/aggiungi-widget.rb "$VERSIONE" "$BUILD"
 echo "Progetto pronto in ios-app/ios"

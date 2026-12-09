@@ -10,6 +10,7 @@ import { GraficoTempo } from '../ui/charts.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio, apriMenu, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
+import { SezioneSonno } from './sonno.js';
 import { useOggi, useBlob, pref, setPref, scegliFile } from './comuni.js';
 import { consiglioPeso, applicaConsiglio, lineaObiettivo, ritmoPeso, RITMO } from '../core/nutrition.js';
 import { fmtKg1, fmtNum, fmtDelta, fmtInt, parseNum, plural } from '../core/format.js';
@@ -36,6 +37,7 @@ export function Corpo() {
     ${pesi.length > 0 && html`<${Andamento} pesi=${pesi} oggi=${oggi} imp=${imp} periodo=${periodo} onPeriodo=${cambia} />`}
     <${Consiglio} pesi=${pesi} imp=${imp} oggi=${oggi} />
     ${pesi.length > 0 && html`<${Pesate} pesi=${pesi} oggi=${oggi} />`}
+    <${SezioneSonno} oggi=${oggi} />
     <${Foto} oggi=${oggi} />`;
 }
 

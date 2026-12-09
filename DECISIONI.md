@@ -240,3 +240,15 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Lista della spesa: si calcola dai cibi pianificati da oggi in poi (le ricette si aprono negli ingredienti in proporzione alle porzioni, le voci uguali si sommano). Le spunte sono record `spesa` (uno per voce), quindi si sincronizzano.
 - Foto del piatto: la funzione "ai" ha l'azione `stima` (Gemini con l'immagine). Risponde con gli ingredienti e i grammi: prima di salvare puoi cambiare i grammi di ogni ingrediente (i valori si ricalcolano), toglierne uno, o scrivere tutto a mano. Serve aggiornare la funzione "ai" su Supabase (Altro > Salvataggio online > Prepara il server, punto 6).
 - Tutto funziona offline tranne la foto (serve internet) e la ricerca in Open Food Facts.
+
+## 22. Widget, Live Activity, Apple Salute: non fattibili con firma gratuita + Sideloadly
+
+- Apple Salute (HealthKit): l'entitlement HealthKit non viene dato ai "personal team" (account Apple gratuito): i profili generati non lo contengono e le chiamate falliscono con "Missing com.apple.developer.healthkit entitlement". Non costruito.
+- Widget e Live Activity: servono estensioni dell'app (WidgetKit/ActivityKit) con App ID in piu e un App Group per leggere i dati dell'app; con l'account gratuito gli App Group non sono disponibili, ogni estensione consuma App ID (massimo 10 a settimana) e Sideloadly spesso le toglie o le firma male. Non verificabile senza un iPhone: non costruito.
+- Alternative proposte (non ancora costruite): Comandi rapidi di iOS che leggono passi/peso/sonno da Salute e li passano all'app con un link; widget tramite l'app gratuita Scriptable; per il recupero resta la notifica a fine recupero (arriva anche a schermo bloccato).
+
+## 23. Sonno (2.20.0)
+
+- Ore dormite: campo `sonnoOre` nel record `giorno` (la mattina dopo la notte). Si segnano a mano: in Oggi compare "Quanto hai dormito stanotte?" la mattina finche non lo segni; in Progressi > Corpo c'e il grafico degli ultimi 7 giorni con la media e la linea dell'obiettivo.
+- Promemoria "A letto tra 30 minuti": impostazioni `notifiche.sonno` {sveglia 06:20, letto 21:30, anticipo 30, soloScuola}. Con "solo scuola" arriva da domenica a giovedi sera.
+- Le sere con il promemoria, lo spuntino "Prima di dormire" non puo arrivare dopo l'ora di letto: viene anticipato a 45 minuti prima (scritto sotto la sezione Sonno nelle notifiche).

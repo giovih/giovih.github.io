@@ -439,3 +439,27 @@ test('Upper C senza dip: panca presa stretta 3 × 8-12', async () => {
   assert.equal(simili('Trazioni')[0], 'Lat machine presa larga');
   assert.ok(simili('Lat machine presa stretta').includes('Trazioni'));
 });
+
+import { calcolaPromemoria as cp2, oreDiSonno, orarioSpuntinoNotte, serataSonno } from '../core/reminders.js';
+import { normalizzaImpostazioni as ni2 } from '../core/settings.js';
+test('promemoria per andare a letto la sera prima della scuola', () => {
+  const imp = ni2({});
+  assert.equal(oreDiSonno('21:30', '06:20'), 8.8);
+  assert.equal(oreDiSonno('23:50', '06:20'), 6.5);
+  assert.equal(orarioSpuntinoNotte('22:30', '21:30'), '20:45');
+  assert.equal(orarioSpuntinoNotte('20:00', '21:30'), '20:00');
+  assert.equal(serataSonno(imp, 5), false); // venerdì sera: domani niente scuola
+  assert.equal(serataSonno(imp, 7), true); // domenica sera
+  const lista = cp2(imp, { ora: new Date(2026, 11, 11, 12, 0), giorni: 3 }); // venerdì, sabato, domenica
+  const sonno = lista.filter(x => x.categoria === 'sonno');
+  assert.equal(sonno.length, 1);
+  assert.equal(new Date(sonno[0].invio).getHours(), 21);
+  assert.equal(new Date(sonno[0].invio).getMinutes(), 0);
+  assert.match(sonno[0].titolo, /A letto tra 30 minuti/);
+  assert.ok(!/\p{Extended_Pictographic}/u.test(sonno[0].testo));
+  const notte = lista.filter(x => x.tag.startsWith('pasto-notte:'));
+  const domenica = notte.find(x => x.tag.endsWith('2026-12-13'));
+  assert.equal(new Date(domenica.invio).getHours() * 60 + new Date(domenica.invio).getMinutes(), 20 * 60 + 45);
+  const venerdi = notte.find(x => x.tag.endsWith('2026-12-11'));
+  assert.equal(new Date(venerdi.invio).getHours(), 22);
+});

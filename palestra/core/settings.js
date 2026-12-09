@@ -33,6 +33,8 @@ export function impostazioniIniziali() {
       notte: { on: true, ora: '22:30' },
       creatina: { on: true, ora: '07:30' },
       acqua: { on: true, ore: ['10:30', '13:00', '16:30', '19:00'] },
+      // a letto in orario: promemoria la sera prima dei giorni di scuola (sveglia alle 6:20)
+      sonno: { on: true, sveglia: '06:20', letto: '21:30', anticipo: 30, soloScuola: true },
     },
     tema: 'auto', // auto | scuro | chiaro
     palette: 'classico', // classico | energia | oceano | viola | lime

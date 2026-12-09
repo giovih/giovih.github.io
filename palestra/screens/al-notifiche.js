@@ -8,8 +8,10 @@ import { Icon } from '../ui/icons.js';
 import { toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { GIORNI, cap, formatRelativeDay, isoDay } from '../core/dates.js';
+import { oreDiSonno, orarioSpuntinoNotte } from '../core/reminders.js';
+import { fmtSonno } from './sonno.js';
 
-const TIPI = ['allenamento', 'pesata', 'colazione', 'ideaColazione', 'spuntino', 'pranzo', 'merenda', 'cena', 'notte', 'creatina', 'acqua'];
+const TIPI = ['allenamento', 'pesata', 'colazione', 'ideaColazione', 'spuntino', 'pranzo', 'merenda', 'cena', 'notte', 'creatina', 'acqua', 'sonno'];
 
 /** Testo breve per la riga in Altro. */
 export function riassuntoNotifiche(imp) {
@@ -99,6 +101,19 @@ export function PaginaNotifiche({ vai }) {
         onOn=${v => set(x => { x.notte.on = v; })} onOra=${v => set(x => { x.notte.ora = v; })} />
     <//>
     <${SectionFoot}>Il pranzo arriva prima della palestra e la merenda quando torni, in base all'orario dell'allenamento.<//>
+
+    <${SectionLabel}>Sonno<//>
+    <${List}>
+      <${RigaInterruttore} title="Ora di andare a letto" sub="Un promemoria la sera" checked=${n.sonno.on} onChange=${v => set(x => { x.sonno.on = v; })} />
+      ${n.sonno.on && html`
+        <${RigaOra} title="Sveglia" value=${n.sonno.sveglia} onChange=${v => set(x => { x.sonno.sveglia = v; })} />
+        <${RigaOra} title="A letto alle" sub=${`Dormi ${fmtSonno(oreDiSonno(n.sonno.letto, n.sonno.sveglia))}`} value=${n.sonno.letto} onChange=${v => set(x => { x.sonno.letto = v; })} />
+        <${RigaScelta} title="Avviso" value=${+n.sonno.anticipo} onChange=${v => set(x => { x.sonno.anticipo = v; })}
+          options=${[{ value: 0, label: 'All\'ora di letto' }, { value: 15, label: '15 min prima' }, { value: 30, label: '30 min prima' }, { value: 45, label: '45 min prima' }, { value: 60, label: '1 ora prima' }]} />
+        <${RigaInterruttore} title="Solo prima dei giorni di scuola" sub="Da domenica a giovedì sera" checked=${n.sonno.soloScuola} onChange=${v => set(x => { x.sonno.soloScuola = v; })} />`}
+    <//>
+    <${SectionFoot}>A 15 anni servono 8-10 ore di sonno: è mentre dormi che i muscoli crescono.${n.sonno.on && n.notte.on && orarioSpuntinoNotte(n.notte.ora, n.sonno.letto) !== n.notte.ora
+      ? ` Quelle sere lo spuntino prima di dormire arriva alle ${orarioSpuntinoNotte(n.notte.ora, n.sonno.letto)}, prima dell'ora di letto.` : ''}<//>
 
     <${SectionLabel}>Creatina e acqua<//>
     <${List}>

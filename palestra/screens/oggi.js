@@ -15,6 +15,7 @@ import { sedutaDelGiorno } from '../core/settings.js';
 import { statistiche } from '../core/progression.js';
 import { consiglioPeso, quota } from '../core/nutrition.js';
 import { apriRiepilogo } from './allenamento.js';
+import { SonnoOggi } from './sonno.js';
 
 /* ---------- settimana ---------- */
 
@@ -309,6 +310,7 @@ export function Oggi({ hidden, vai }) {
         ? html`<${SedutaCard} cod=${att ? att.codice : cod} imp=${imp} w=${w} vai=${vai} oggi=${oggi} />`
         : html`<${Riposo} imp=${imp} oggi=${oggi} vai=${vai} />`}
     </div>
+    <${SonnoOggi} oggi=${oggi} />
     <div class="mt-12"><${Alimentazione} oggi=${oggi} imp=${imp} vai=${vai} /></div>
     <div class="mt-12"><${AcquaCreatina} giorno=${oggi} /></div>
     <${Consigli} oggi=${oggi} imp=${imp} w=${w} vai=${vai} />

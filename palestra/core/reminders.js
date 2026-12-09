@@ -1,4 +1,4 @@
-// Promemoria programmati: allenamento, pasti, pesata, creatina, acqua.
+// Promemoria programmati: allenamento, pasti, pesata, creatina, acqua, ora di andare a letto.
 // Il telefono calcola gli orari dei prossimi giorni; il server (Supabase) li invia come notifiche push.
 // Testi brevi e senza emoji.
 
@@ -70,10 +70,24 @@ export function calcolaPromemoria(imp, opz = {}) {
     }
     if (idea) pasti[0] = ['colazione', 'Colazione: un\'idea per oggi', idea];
 
+    // Ora di andare a letto (la sera prima di un giorno di scuola, se scelto).
+    const letto = serataSonno(imp, gs) ? n.sonno.letto : null;
+    if (letto) {
+      const anticipo = Math.max(0, +n.sonno.anticipo || 0);
+      const ore = oreDiSonno(letto, n.sonno.sveglia);
+      const quando = timeToMinutes(letto) - anticipo;
+      const sera = quando < 720 && quando >= 0 ? isoDay(addDays(d, 1)) : giorno; // a letto dopo mezzanotte
+      add('sonno', `sonno:${giorno}`, atTime(sera, minutesToTime(quando)),
+        anticipo ? `A letto ${tra(anticipo)}` : 'Ora di andare a letto',
+        `Alle ${letto} a letto, sveglia alle ${n.sonno.sveglia}: ${fmtOre(ore)} di sonno. Dormire bene fa crescere i muscoli.`, './#oggi');
+    }
+
     for (const [k, titolo, testo] of pasti) {
       const cfg = n[k];
       if (!cfg?.on) continue;
       let orario = cfg.ora;
+      // lo spuntino prima di dormire non può arrivare dopo l'ora di andare a letto
+      if (k === 'notte' && letto) orario = orarioSpuntinoNotte(cfg.ora, letto);
       if (k === 'pranzo' && cfg.auto && scheda) orario = minutesToTime(timeToMinutes(palestra) - (+cfg.anticipo || 90));
       if (k === 'merenda' && cfg.auto && scheda) orario = minutesToTime(timeToMinutes(palestra) + (+cfg.dopo || 105));
       add('pasti', `pasto-${k}:${giorno}`, atTime(giorno, orario), titolo, testo, './#cibo');
@@ -99,6 +113,30 @@ export function calcolaPromemoria(imp, opz = {}) {
   }
   return out.sort((a, b) => a.invio.localeCompare(b.invio));
 }
+
+/** Sera con il promemoria del sonno: se "solo scuola", da domenica a giovedì (il giorno dopo c'è scuola). */
+export function serataSonno(imp, giornoSett) {
+  const z = imp?.notifiche?.sonno;
+  if (!z?.on || !z.letto) return false;
+  return !z.soloScuola || [7, 1, 2, 3, 4].includes(giornoSett);
+}
+
+/** Ore tra l'ora di letto e la sveglia (anche a cavallo della mezzanotte). */
+export function oreDiSonno(letto, sveglia) {
+  const m = (timeToMinutes(sveglia) - timeToMinutes(letto) + 1440) % 1440;
+  return Math.round(m / 6) / 10;
+}
+
+/** Spuntino della notte: al suo orario, ma almeno 45 minuti prima dell'ora di letto. */
+export function orarioSpuntinoNotte(ora, letto) {
+  const limite = timeToMinutes(letto) - 45;
+  const t = timeToMinutes(ora);
+  // orari dopo mezzanotte (es. 00:30) contano come "dopo"
+  const dopo = t > limite || (t < 240 && limite > 720);
+  return dopo ? minutesToTime(limite) : ora;
+}
+
+const fmtOre = h => { const ore = Math.floor(h); const min = Math.round((h - ore) * 60); return min ? `${ore} ore e ${min} minuti` : `${ore} ore`; };
 
 /** Notifica di fine recupero. */
 export function notificaRecupero(fine, prossimo) {

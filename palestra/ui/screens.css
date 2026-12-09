@@ -561,3 +561,15 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .spesa-check { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--label-3); color: #fff; transition: background .2s, border-color .2s; }
 .spesa-riga.fatto .spesa-check { background: var(--accent-fill); border-color: var(--accent-fill); }
 .spesa-riga.fatto .row-title { color: var(--label-3); text-decoration: line-through; }
+
+/* ---------- sonno ---------- */
+.riga-sonno { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.sonno-big { font-size: 2.1rem; font-weight: 700; }
+.sonno-grafico { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 150px; margin-top: 4px; }
+.sonno-col { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: inherit; }
+.sonno-barra-box { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.sonno-barra { width: 70%; max-width: 30px; border-radius: 4px 4px 2px 2px; background: var(--tono-lavanda); }
+.sonno-barra.poco { background: color-mix(in srgb, var(--tono-lavanda) 50%, transparent); }
+.sonno-vuota { width: 70%; max-width: 30px; height: 4px; border-radius: 2px; background: var(--fill); }
+.sonno-ob { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--label-3); pointer-events: none; }
+.sonno-chiave { width: 14px; height: 0 !important; border-top: 1.5px dashed var(--label-3); background: none !important; }

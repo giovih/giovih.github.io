@@ -375,6 +375,11 @@ export async function importaStoricoAllenamenti() {
   await S.setMeta('storicoAllenamenti2', true);
 }
 
+/** Ore dormite la notte prima del giorno g (null per toglierle). */
+export function impostaSonno(g, ore) {
+  const v = ore == null ? null : Math.max(0, Math.min(16, Math.round(+ore * 4) / 4));
+  S.modifica('giorno', g, d => ({ ...d, sonnoOre: v }), giorno(g));
+}
 export function impostaCreatina(g, si) { S.modifica('giorno', g, d => ({ ...d, creatina: !!si }), giorno(g)); }
 export function impostaNotaGiorno(g, nota) { S.modifica('giorno', g, d => ({ ...d, nota }), giorno(g)); }
 

@@ -183,8 +183,15 @@ export async function prova() {
 
 /** Collega il timer di recupero: quando parte programma la notifica sul server, quando lo salti la annulla. */
 export function collegaRecupero() {
+  if (N.eNativo()) {
+    // timer finito ad app chiusa: quando torni nell'app tolgo la Live Activity rimasta
+    const pulisci = () => { if (!R.inCorso()) N.attivitaRecupero(null); };
+    pulisci();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pulisci(); });
+  }
   R.collega(st => {
     if (N.eNativo()) {
+      N.attivitaRecupero(st);
       if (permesso() !== 'granted' || !S.impostazioni().notifiche.recupero) return;
       const n = notificaRecupero(st.fine, st.prossimo);
       (st.fine && st.fine > Date.now() + 3000 ? N.recupero(st.fine, n.titolo, n.testo) : N.annullaRecupero()).catch(() => {});

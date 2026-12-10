@@ -259,3 +259,10 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Niente App Group (non c'e con l'account gratuito): l'app manda un riassunto a Supabase (`widget_salva`, tabella `widget`, sezione 5 di setup.sql) e il widget lo legge con `widget_leggi(codice)` usando la chiave pubblica. Il codice da incollare in "Modifica widget" e "P1" + base64url di "url\nchiave\ncodice" (Altro > Widget).
 - Il riassunto contiene anche gli allenamenti della settimana: se l'app non si apre per un giorno, il widget mostra comunque l'allenamento giusto e il cibo da zero.
 - Non verificato su un iPhone: se Sideloadly toglie l'estensione, il widget non compare ma l'app funziona lo stesso.
+
+## 25. Live Activity del recupero (2.22.0)
+
+- Il widget e arrivato sul telefono con Sideloadly e l'account gratuito, quindi le estensioni funzionano. Le Live Activity non chiedono permessi speciali (solo `NSSupportsLiveActivities` nell'Info.plist dell'app) e senza push Apple si avviano e si fermano dall'app aperta: e proprio il caso del recupero.
+- `RecuperoAttivita.swift` (dati in comune, compilato in app e widget), `RecuperoVista.swift` (schermata di blocco e Dynamic Island, nel widget), `RecuperoPlugin.swift` (plugin Capacitor locale "Recupero" con avvia/ferma, registrato da `PalestraViewController`, che prepara.sh mette nello storyboard al posto di CAPBridgeViewController). Il target App passa a iOS 16.2.
+- Il conto alla rovescia lo fa iOS (`Text(timerInterval:)`), senza aggiornamenti dall'app. `staleDate` = fine: se il tempo finisce ad app chiusa la vista mostra "Tocca a te"; al ritorno nell'app la Live Activity viene tolta.
+- Lato web: `N.attivitaRecupero(st)` in data/nativo.js, chiamato da `collegaRecupero` (data/push.js) a ogni avvio, +15/-15, salta e fine.

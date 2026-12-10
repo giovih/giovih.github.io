@@ -55,6 +55,20 @@ export const recupero = (fineMs, titolo, testo) => inCoda(async () => {
 });
 export const annullaRecupero = () => inCoda(() => LN().cancel({ notifications: [{ id: ID_RECUPERO }] }));
 
+/**
+ * Live Activity del recupero: il conto alla rovescia sulla schermata di blocco e nella Dynamic Island.
+ * La disegna il widget dell'app (ios-app/widget/RecuperoVista.swift); se iOS non la permette non succede niente.
+ */
+let pluginRecupero = null;
+const LA = () => (pluginRecupero ||= cap().registerPlugin('Recupero'));
+export function attivitaRecupero(st) {
+  if (!eNativo()) return Promise.resolve();
+  const p = st?.fine && st.fine > Date.now() + 1000
+    ? LA().avvia({ inizio: st.fine - (st.totale || 0) * 1000, fine: st.fine, prossimo: st.prossimo || '' })
+    : LA().ferma();
+  return p.catch(e => console.warn('live activity', e));
+}
+
 /** Notifica di prova tra 3 secondi (esci dall'app o blocca il telefono per vederla). */
 export const prova = () => inCoda(async () => {
   const ln = LN();

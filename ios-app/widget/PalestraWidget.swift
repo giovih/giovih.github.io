@@ -336,5 +336,6 @@ struct PalestraWidget: Widget {
 struct PalestraWidgetBundle: WidgetBundle {
     var body: some Widget {
         PalestraWidget()
+        RecuperoLiveActivity()
     }
 }

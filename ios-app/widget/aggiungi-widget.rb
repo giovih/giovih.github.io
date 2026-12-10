@@ -6,8 +6,8 @@ require 'fileutils'
 versione, build = ARGV[0] || '1.0', ARGV[1] || '1'
 cartella = 'ios/App/PalestraWidget'
 FileUtils.mkdir_p(cartella)
-FileUtils.cp('widget/PalestraWidget.swift', cartella)
-FileUtils.cp('widget/Info.plist', cartella)
+%w[PalestraWidget.swift RecuperoAttivita.swift RecuperoVista.swift Info.plist].each { |f| FileUtils.cp("widget/#{f}", cartella) }
+FileUtils.cp('widget/RecuperoPlugin.swift', 'ios/App/App')
 
 proj = Xcodeproj::Project.open('ios/App/App.xcodeproj')
 app = proj.targets.find { |t| t.name == 'App' } or abort 'target App non trovato'
@@ -16,9 +16,16 @@ id_app = app.build_configurations.first.build_settings['PRODUCT_BUNDLE_IDENTIFIE
 
 w = proj.new_target(:app_extension, 'PalestraWidget', :ios, '17.0', nil, :swift)
 gruppo = proj.main_group.new_group('PalestraWidget', 'PalestraWidget')
-w.add_file_references([gruppo.new_file('PalestraWidget.swift')])
+attributi = gruppo.new_file('RecuperoAttivita.swift')
+w.add_file_references([gruppo.new_file('PalestraWidget.swift'), gruppo.new_file('RecuperoVista.swift'), attributi])
 gruppo.new_file('Info.plist')
-%w[WidgetKit SwiftUI AppIntents].each { |f| w.add_system_framework(f) }
+%w[WidgetKit SwiftUI AppIntents ActivityKit].each { |f| w.add_system_framework(f) }
+
+# Live Activity del recupero: l'app la avvia (RecuperoPlugin) e il widget la disegna; i dati in comune stanno in RecuperoAttivita.swift
+gruppo_app = proj.main_group.children.find { |g| g.respond_to?(:path) && g.path == 'App' } or abort 'gruppo App non trovato'
+app.add_file_references([gruppo_app.new_file('RecuperoPlugin.swift'), attributi])
+app.add_system_framework('ActivityKit')
+app.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.2' }
 
 w.build_configurations.each do |c|
   b = c.build_settings

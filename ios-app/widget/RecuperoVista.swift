@@ -24,7 +24,7 @@ private struct Rimanente: View {
     }
 }
 
-private struct Barra: View {
+private struct BarraRecupero: View {
     let stato: RecuperoAttributi.ContentState
     let finito: Bool
 
@@ -59,7 +59,7 @@ struct VistaRecuperoBlocco: View {
                 Rimanente(stato: stato, finito: finito).foregroundStyle(Color.white)
                     .multilineTextAlignment(.trailing).frame(maxWidth: 120, alignment: .trailing)
             }
-            Barra(stato: stato, finito: finito)
+            BarraRecupero(stato: stato, finito: finito)
         }
         .padding(16)
     }
@@ -84,7 +84,7 @@ struct RecuperoLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(sotto(ctx.state)).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                        Barra(stato: ctx.state, finito: ctx.isStale)
+                        BarraRecupero(stato: ctx.state, finito: ctx.isStale)
                     }
                     .padding(.horizontal, 4)
                 }

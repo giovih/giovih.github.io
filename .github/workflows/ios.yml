@@ -38,10 +38,11 @@ jobs:
       - name: Compilo (senza firma)
         working-directory: ios-app/ios/App
         run: |
-          set -o pipefail
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ../../build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 80
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 \
+            || { grep -E "error:|warning: .*Recupero" build.log | sort -u | head -n 40; tail -n 30 build.log; exit 1; }
+          tail -n 20 build.log
 
       - name: Creo il file .ipa
         run: |

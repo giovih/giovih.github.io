@@ -3,7 +3,8 @@
 // Ogni richiesta deve venire da un utente collegato (token di accesso di Supabase) e c'è un massimo al giorno.
 // Se qualcosa non va, l'app usa le sue idee (calcolate sul telefono), quindi "Cosa mangio?" funziona sempre.
 
-const MODELLI = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash"];
+// se un modello è sovraccarico (503) provo il successivo
+const MODELLI = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
 const MASSIMO_AL_GIORNO = 80;
 
 const CORS = {
@@ -173,6 +174,7 @@ async function chiediGemini({ sistema, parti: contenuto, schema, temperatura }: 
     const errore = await r.text().catch(() => "");
     console.error("Gemini", modello, r.status, errore.slice(0, 500));
     if (r.status === 404) { ultimo = new ErroreGemini("Modello di Gemini non trovato.", 502); continue; } // provo il prossimo
+    if (r.status === 503 || r.status === 500) { ultimo = new ErroreGemini("Gemini è molto occupato adesso, riprova tra poco.", 503); continue; } // sovraccarico: provo il prossimo
     if (r.status === 429) throw new ErroreGemini("Limite gratuito di Gemini raggiunto: riprova più tardi.", 429);
     if (r.status === 400 && /API_KEY|API key/i.test(errore)) throw new ErroreGemini("La chiave di Gemini non è valida: controlla il segreto GEMINI_API_KEY.", 500);
     if (r.status === 403) throw new ErroreGemini("La chiave di Gemini non ha il permesso: controlla il segreto GEMINI_API_KEY.", 500);

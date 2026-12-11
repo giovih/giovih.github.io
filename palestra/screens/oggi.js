@@ -10,7 +10,7 @@ import { aptico } from '../ui/haptics.js';
 import { useOggi, useOra, coloreTono } from './comuni.js';
 import { parseDay, weekdayIt, mondayOf, addDays, isoDay, GIORNI, GIORNI_INIZIALI, MESI, cap } from '../core/dates.js';
 import { fmtInt, fmtLitri, fmtSetsReps, fmtDuration, fmtMinutes } from '../core/format.js';
-import { durataStimata, ORDINE_SCHEDE } from '../core/scheda.js';
+import { durataStimata, ordineSchede } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { statistiche } from '../core/progression.js';
 import { consiglioPeso, quota } from '../core/nutrition.js';
@@ -72,13 +72,15 @@ function righeAnteprima(sc) {
 function SedutaCard({ cod, imp, w, vai, oggi }) {
   const sc = imp.schede[cod];
   const att = A.sessioneAttiva();
-  const fatta = A.sessioniDelGiorno(oggi).find(s => s.codice === cod) || null;
+  // fatta oggi: quella prevista, oppure un'altra scheda o un allenamento libero fatto al suo posto
+  const fatteOggi = A.sessioniDelGiorno(oggi).filter(s => !s.riferimento);
+  const fatta = fatteOggi.find(s => s.codice === cod) || fatteOggi[0] || null;
   const ora = useOra(1000, !!att);
-  const nSerie = sc.righe.reduce((t, r) => t + r.serie, 0);
+  const nSerie = (sc?.righe || []).reduce((t, r) => t + r.serie, 0);
 
   if (att) {
     const st = statistiche(att);
-    const sc2 = imp.schede[att.codice] || sc;
+    const sc2 = imp.schede[att.codice];
     return html`<${Card} class=${'seduta tono-' + att.tono}>
       <div class="seduta-top">
         <${Chip} kind="accent"><span class="pallino"></span>In corso<//>
@@ -86,7 +88,7 @@ function SedutaCard({ cod, imp, w, vai, oggi }) {
         <span class="t-sub secondary num">${fmtDuration((ora - new Date(att.data)) / 1000)}</span>
       </div>
       <div class="t-title1 mt-8">${att.nome}</div>
-      <div class="t-sub secondary">${sc2.sotto}</div>
+      <div class="t-sub secondary">${sc2?.sotto || (att.libero ? 'Allenamento libero' : '')}</div>
       <div class="mt-16"><${Bar} value=${st.totali ? st.serie / st.totali : 0} label="Serie completate" /></div>
       <div class="t-foot secondary mt-8 num">${st.serie} di ${st.totali} serie completate</div>
       <div class="mt-16"><${Button} block icon="play" onClick=${() => vai('allenamento')}>Riprendi allenamento<//></div>
@@ -98,7 +100,7 @@ function SedutaCard({ cod, imp, w, vai, oggi }) {
     return html`<${Card} class=${'seduta tono-' + fatta.tono}>
       <div class="seduta-top"><${Chip} tono=${fatta.tono} icon="check">Completato<//></div>
       <div class="t-title1 mt-8">${fatta.nome}</div>
-      <div class="t-sub secondary">${sc.sotto}</div>
+      <div class="t-sub secondary">${imp.schede[fatta.codice]?.sotto || (fatta.libero ? 'Allenamento libero' : '')}</div>
       <div class="seduta-stat mt-16">
         <div><div class="t-cap secondary">Durata</div><div class="rounded t-title3 num">${fmtMinutes(st.durata)}</div></div>
         <div><div class="t-cap secondary">Serie</div><div class="rounded t-title3 num">${st.serie}</div></div>
@@ -108,6 +110,7 @@ function SedutaCard({ cod, imp, w, vai, oggi }) {
     <//>`;
   }
 
+  if (!sc) return null;
   return html`<${Card} class=${'seduta tono-' + sc.tono}>
     <div class="seduta-top">
       <${Chip} tono=${sc.tono}>Seduta di oggi<//>
@@ -126,6 +129,10 @@ function SedutaCard({ cod, imp, w, vai, oggi }) {
       ${sc.righe.length > 4 && html`<div class="anteprima-altri secondary t-foot">e altri ${sc.righe.length - 4} esercizi</div>`}
     </div>
     <${Button} block icon="play" onClick=${() => { A.avviaAllenamento(cod); vai('allenamento'); }}>Inizia allenamento<//>
+    <div class="mt-8" style="display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px">
+      <${Button} kind="plain" small onClick=${() => { aptico(); scegliSeduta(vai, cod); }}>Cambia scheda<//>
+      <${Button} kind="plain" small onClick=${() => { aptico(); avviaLibero(vai); }}>Allenamento libero<//>
+    </div>
   <//>`;
 }
 
@@ -139,20 +146,35 @@ function prossimoAllenamento(imp, oggi) {
   return null;
 }
 
-function scegliSeduta(vai) {
+function avviaLibero(vai, chiudi) {
+  chiudi?.();
+  A.avviaAllenamento(null);
+  setTimeout(() => vai('allenamento'), chiudi ? 250 : 0);
+}
+
+/** Scegli un'altra scheda al posto di quella di oggi (o un allenamento libero). */
+function scegliSeduta(vai, attuale = null) {
   const imp = S.impostazioni();
   apriFoglio(chiudi => html`<div class="col gap-12">
     <p class="t-sub secondary" style="margin:0 4px 4px">Se hai saltato un allenamento, riprendi dal successivo senza raddoppiare.</p>
     <div class="list">
-      ${ORDINE_SCHEDE.map(c => imp.schede[c]).map((sc, i) => html`<button type="button" class="row" onClick=${() => {
-        aptico(); chiudi(); A.avviaAllenamento(ORDINE_SCHEDE[i]); setTimeout(() => vai('allenamento'), 250);
-      }}>
-        <span class="pallino-tono" style=${`--tono:${coloreTono(sc.tono)}`}></span>
-        <span class="row-main"><span class="row-title">${sc.nome}</span><span class="row-sub">${sc.sotto} · ${durataStimata(sc)} min</span></span>
+      ${ordineSchede(imp).map(c => {
+        const sc = imp.schede[c];
+        return html`<button type="button" class="row" onClick=${() => {
+          aptico(); chiudi(); A.avviaAllenamento(c); setTimeout(() => vai('allenamento'), 250);
+        }}>
+          <span class="pallino-tono" style=${`--tono:${coloreTono(sc.tono)}`}></span>
+          <span class="row-main"><span class="row-title">${sc.nome}</span><span class="row-sub">${sc.sotto} · ${durataStimata(sc)} min${c === attuale ? ' · prevista oggi' : ''}</span></span>
+          <${Icon} name="chevronRight" class="chev" size=${14} />
+        </button>`;
+      })}
+      <button type="button" class="row" onClick=${() => { aptico(); avviaLibero(vai, chiudi); }}>
+        <span class="pallino-tono" style="--tono:var(--label-3)"></span>
+        <span class="row-main"><span class="row-title">Allenamento libero</span><span class="row-sub">Parti da vuoto e aggiungi gli esercizi che vuoi</span></span>
         <${Icon} name="chevronRight" class="chev" size=${14} />
-      </button>`)}
+      </button>
     </div>
-  </div>`, { titolo: 'Scegli la seduta' });
+  </div>`, { titolo: 'Scegli la seduta', alto: true });
 }
 
 function Riposo({ imp, oggi, vai }) {
@@ -307,7 +329,7 @@ export function Oggi({ hidden, vai }) {
     <${Settimana} oggi=${oggi} imp=${imp} w=${w} />
     <div class="mt-12">
       ${att || cod
-        ? html`<${SedutaCard} cod=${att ? att.codice : cod} imp=${imp} w=${w} vai=${vai} oggi=${oggi} />`
+        ? html`<${SedutaCard} cod=${cod} imp=${imp} w=${w} vai=${vai} oggi=${oggi} />`
         : html`<${Riposo} imp=${imp} oggi=${oggi} vai=${vai} />`}
     </div>
     <${SonnoOggi} oggi=${oggi} />

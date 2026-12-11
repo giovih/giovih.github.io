@@ -563,7 +563,8 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .spesa-riga.fatto .row-title { color: var(--label-3); text-decoration: line-through; }
 
 /* ---------- sonno ---------- */
-.riga-sonno { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.card.riga-sonno { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.riga-sonno .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sonno-big { font-size: 2.1rem; font-weight: 700; }
 .sonno-grafico { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 150px; margin-top: 4px; }
 .sonno-col { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: inherit; }

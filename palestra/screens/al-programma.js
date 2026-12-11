@@ -9,10 +9,10 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { coloreTono } from './comuni.js';
-import { SCHEDE, ORDINE_SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, CATALOGO, GRUPPI, ATTREZZI, durataStimata, gruppoDi } from '../core/scheda.js';
+import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, RIGA_NUOVA, durataStimata, gruppoDi, ordineSchede, sistemaSuperserie } from '../core/scheda.js';
+import { SceltaEsercizio } from './scelta-esercizio.js';
 import { fmtRest, fmtSetsReps } from '../core/format.js';
 import { GIORNI, cap } from '../core/dates.js';
-import { normalizza } from '../core/foods.js';
 
 const uguali = (a, b) => [1, 2, 3, 4, 5, 6, 7].every(d => (a[d] || null) === (b[d] || null));
 
@@ -23,7 +23,7 @@ const uguali = (a, b) => [1, 2, 3, 4, 5, 6, 7].every(d => (a[d] || null) === (b[
 export function PaginaSchede({ apri }) {
   const imp = S.impostazioni();
   const opzioni = [
-    ...['A', 'B', 'G', 'C'].map(c => ({ value: c, label: imp.schede[c].nome })),
+    ...ordineSchede(imp).filter(c => c !== 'F').map(c => ({ value: c, label: imp.schede[c].nome })),
     { value: 'riposo', label: 'Riposo' },
   ];
   const imposta = (d, v) => S.salvaImpostazioni(i => { i.calendario[d] = v === 'riposo' ? null : v; return i; });
@@ -32,7 +32,7 @@ export function PaginaSchede({ apri }) {
   const conteggio = {};
   for (let d = 1; d <= 7; d++) if (imp.calendario[d]) conteggio[imp.calendario[d]] = (conteggio[imp.calendario[d]] || 0) + 1;
   const mancanti = ['A', 'B', 'G', 'C'].filter(c => !conteggio[c]).map(c => imp.schede[c].nome);
-  const doppie = Object.entries(conteggio).filter(([, n]) => n > 1).map(([c]) => imp.schede[c].nome);
+  const doppie = Object.entries(conteggio).filter(([, n]) => n > 1).map(([c]) => imp.schede[c]?.nome).filter(Boolean);
 
   return html`
     <${SectionLabel}>Calendario<//>
@@ -55,20 +55,20 @@ export function PaginaSchede({ apri }) {
 
     <${SectionLabel}>Sedute<//>
     <${List}>
-      ${ORDINE_SCHEDE.map(cod => {
+      ${ordineSchede(imp).map(cod => {
         const sc = imp.schede[cod];
         const off = cod === 'F' && !imp.avambracci.attivo;
         return html`<button type="button" key=${cod} class="row riga-scheda" onClick=${() => { aptico(); apri('scheda', { cod }); }}>
           <span class="pallino-tono" style=${`--tono:${coloreTono(sc.tono)}`} aria-hidden="true"></span>
           <span class="row-main">
             <span class="row-title">${sc.nome}</span>
-            <span class="row-sub">${sc.righe.length} esercizi · circa ${durataStimata(sc)} min${off ? ' · spenta' : ''}</span>
+            <span class="row-sub">${sc.righe.length} esercizi · circa ${durataStimata(sc)} min${off ? ' · spenta' : ''}${sc.mia ? ' · tua' : ''}</span>
           </span>
           <${Icon} name="chevronRight" class="chev" size=${14} />
         </button>`;
       })}
     <//>
-    <${SectionFoot}>Tocca una seduta per cambiare esercizi, serie, ripetizioni e recuperi.<//>`;
+    <${SectionFoot}>Tocca una seduta per cambiare esercizi, serie, ripetizioni e recuperi. Le schede tue nascono salvando un allenamento libero.<//>`;
 }
 
 /* =====================================================================
@@ -78,18 +78,18 @@ export function PaginaSchede({ apri }) {
 const RECUPERI = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
 const fmtRec = s => (s >= 120 ? (s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`) : `${s} s`);
 
-export function PaginaScheda({ voce }) {
+export function PaginaScheda({ voce, indietro }) {
   const cod = voce.cod;
   const imp = S.impostazioni();
   const sc = imp.schede[cod];
   if (!sc) return html`<${EmptyState} icon="list" title="Scheda non trovata" />`;
-  const modificata = JSON.stringify(sc.righe) !== JSON.stringify(SCHEDE[cod].righe);
+  const modificata = !sc.mia && SCHEDE[cod] && JSON.stringify(sc.righe) !== JSON.stringify(SCHEDE[cod].righe);
   const pers = A.esercizi();
 
   const aggiungi = () => apriCatalogo({
     titolo: 'Aggiungi esercizio',
     onScegli: nome => {
-      S.salvaImpostazioni(i => { i.schede[cod].righe.push({ ex: nome, serie: 3, min: 8, max: 12, recMin: 90, recMax: 90, ss: null, drop: false }); return i; });
+      S.salvaImpostazioni(i => { i.schede[cod].righe.push({ ex: nome, ...RIGA_NUOVA }); return i; });
       toast(`${nome} aggiunto`, 'plus');
     },
   });
@@ -131,7 +131,17 @@ export function PaginaScheda({ voce }) {
       </button>
     <//>
     <${SectionFoot}>Le modifiche valgono dal prossimo allenamento. SS = superserie: due esercizi di fila, recupero alla fine della coppia.<//>
-    ${modificata && html`<div class="center mt-16"><button type="button" class="btn btn-plain danger" onClick=${ripristina}>Ripristina la scheda originale</button></div>`}`;
+    ${modificata && html`<div class="center mt-16"><button type="button" class="btn btn-plain danger" onClick=${ripristina}>Ripristina la scheda originale</button></div>`}
+    ${sc.mia && html`<div class="center mt-16"><button type="button" class="btn btn-plain danger" onClick=${() => elimina(cod, sc, indietro)}>Elimina questa scheda</button></div>`}`;
+}
+
+function elimina(cod, sc, indietro) {
+  apriFoglio(chiudi => html`<div>
+    <p class="t-sub">La scheda ${sc.nome} sparisce dall'elenco e dal calendario. Gli allenamenti già fatti restano nello storico.</p>
+    <div class="mt-16"><${Button} kind="danger" block onClick=${() => {
+      chiudi(); A.eliminaScheda(cod); aptico('successo'); toast('Scheda eliminata', 'trash'); indietro?.();
+    }}>Elimina<//></div>
+  </div>`, { titolo: 'Elimina la scheda' });
 }
 
 /** Foglio per modificare un esercizio della scheda. */
@@ -169,12 +179,12 @@ function EditorRiga({ cod, indice, chiudi }) {
     aptico();
     modifica(rr => {
       [rr[i], rr[j]] = [rr[j], rr[i]];
-      // spostando si sciolgono le superserie che non sono più vicine
-      rr.forEach((x, k) => { if (x.ss != null && rr[k - 1]?.ss !== x.ss && rr[k + 1]?.ss !== x.ss) x.ss = null; });
+      sistemaSuperserie(rr); // spostando si sciolgono le superserie che non sono più vicine
     });
     setI(j);
   };
   const togli = () => {
+    if (righe.length <= 1) { toast('Una scheda deve avere almeno un esercizio', 'info'); return; }
     modifica(rr => {
       const mio = rr[i].ss;
       rr.splice(i, 1);
@@ -225,31 +235,9 @@ function EditorRiga({ cod, indice, chiudi }) {
   </div>`;
 }
 
-/** Elenco di tutti gli esercizi (catalogo + creati da te), con ricerca. */
+/** Elenco di tutti gli esercizi (catalogo + creati da te), con ricerca e "Crea un esercizio". */
 export function apriCatalogo({ titolo, gruppo = null, onScegli }) {
-  apriFoglio(chiudi => html`<${Catalogo} gruppo=${gruppo} onScegli=${n => { chiudi(); onScegli(n); }} />`, { titolo, alto: true });
-}
-
-function Catalogo({ gruppo, onScegli }) {
-  const [q, setQ] = useState('');
-  const pers = A.esercizi();
-  const tutti = [...CATALOGO, ...pers.filter(p => !CATALOGO.some(c => c.nome === p.nome))];
-  const f = normalizza(q);
-  const filtrati = tutti.filter(e => !f || normalizza(e.nome).includes(f));
-  const ordine = Object.keys(GRUPPI).sort((a, b) => (a === gruppo ? -1 : b === gruppo ? 1 : 0));
-  return html`<div>
-    <label class="search"><${Icon} name="search" /><input type="search" placeholder="Cerca esercizio" value=${q}
-      onInput=${e => setQ(e.currentTarget.value)} aria-label="Cerca esercizio" /></label>
-    ${ordine.map(g => {
-      const lista = filtrati.filter(e => e.gruppo === g);
-      if (!lista.length) return null;
-      return html`<div class="section-label">${GRUPPI[g]}</div>
-        <div class="list">${lista.map(e => html`<button type="button" class="row" onClick=${() => { aptico(); onScegli(e.nome); }}>
-          <span class="row-main"><span class="row-title">${e.nome}</span><span class="row-sub">${ATTREZZI[e.eq]?.nome || ''}</span></span>
-        </button>`)}</div>`;
-    })}
-    ${!filtrati.length && html`<${EmptyState} icon="search" title="Nessun esercizio" text="Puoi crearne uno nuovo durante l'allenamento, dal menu dell'esercizio." />`}
-  </div>`;
+  apriFoglio(chiudi => html`<${SceltaEsercizio} gruppo=${gruppo} onScegli=${n => { chiudi(); onScegli(n); }} />`, { titolo, alto: true });
 }
 
 /* =====================================================================

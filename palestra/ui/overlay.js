@@ -137,9 +137,14 @@ function Menu({ l }) {
   useEffect(() => { if (l.stato === 'chiude') setOn(false); }, [l.stato]);
   const W = 260;
   const r = l.rect;
-  const sotto = r.bottom + 8 + l.voci.length * 46 < innerHeight - 40;
+  const alto = l.voci.reduce((t, v) => t + (v === '-' ? 8 : 46), 0);
+  const spazioSotto = innerHeight - r.bottom - 6 - 24;
+  const spazioSopra = r.top - 6 - 48; // margine per la barra di stato
+  const sotto = alto <= spazioSotto || spazioSotto >= spazioSopra;
+  // se non ci sta tutto, il menu si ferma al bordo dello schermo e scorre
+  const massimo = Math.max(160, sotto ? spazioSotto : spazioSopra);
   const left = Math.max(12, Math.min(innerWidth - W - 12, r.right - W));
-  const style = `width:${W}px;left:${left}px;` + (sotto ? `top:${r.bottom + 6}px;` : `bottom:${innerHeight - r.top + 6}px;`)
+  const style = `width:${W}px;left:${left}px;max-height:${massimo}px;overflow-y:auto;` + (sotto ? `top:${r.bottom + 6}px;` : `bottom:${innerHeight - r.top + 6}px;`)
     + `transform-origin:${r.right - left - 10}px ${sotto ? 'top' : 'bottom'};`;
   return html`
     <div class="menu-layer" onClick=${() => chiudi(l.id)}></div>

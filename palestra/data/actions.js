@@ -6,7 +6,7 @@ import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
 import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
-import { attrezzoDi, gruppoDi, trovaEsercizio } from '../core/scheda.js';
+import { attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, sistemaSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { totali } from '../core/nutrition.js';
 import { slug } from '../core/migrate.js';
@@ -101,21 +101,24 @@ function creaVoce(r, sedute, w, pers) {
   };
 }
 
-/** Inizia un allenamento. Restituisce l'id. */
+export const NOME_LIBERO = 'Allenamento libero';
+
+/** Inizia un allenamento da una scheda, oppure vuoto (codice null = allenamento libero). Restituisce l'id. */
 export function avviaAllenamento(codice) {
   const att = sessioneAttiva();
   if (att) return att.id;
   const imp = S.impostazioni();
-  const sc = imp.schede[codice];
-  if (!sc) return null;
+  const sc = codice ? imp.schede[codice] : null;
+  if (codice && !sc) return null;
   const w = settimana();
   const sedute = sessioni();
   const pers = esercizi();
   const id = uuid();
   S.salva('sessione', id, {
-    data: new Date().toISOString(), fine: null, codice, nome: sc.nome, tono: sc.tono,
+    data: new Date().toISOString(), fine: null, codice: sc ? codice : null,
+    nome: sc ? sc.nome : NOME_LIBERO, tono: sc ? sc.tono : 'ambra', libero: !sc,
     settimana: w.n, ciclo: w.ciclo, scarico: w.scarico,
-    voci: sc.righe.map(r => creaVoce(r, sedute, w, pers)),
+    voci: sc ? sc.righe.map(r => creaVoce(r, sedute, w, pers)) : [],
   });
   return id;
 }
@@ -242,6 +245,98 @@ export function creaEsercizio(nome, gruppo, eq) {
   if (trovaEsercizio(n, esercizi())) return n;
   S.salva('esercizio', 'ex-' + slug(n), { nome: n, gruppo, eq });
   return n;
+}
+
+/* ---------- modifiche all'allenamento in corso ---------- */
+
+const settimanaDi = s => ({ n: s.settimana || settimana().n, scarico: !!s.scarico });
+
+/** Aggiunge un esercizio in fondo (o dopo la posizione "dopo"), con i carichi suggeriti dallo storico. */
+export function aggiungiEsercizio(id, nome, dopo = null) {
+  const s0 = S.leggi('sessione', id);
+  if (!s0 || !nome) return;
+  const voce = creaVoce({ ex: nome, ...RIGA_NUOVA }, sessioni().filter(x => x.id !== id), settimanaDi(s0), esercizi());
+  modSessione(id, s => {
+    if (dopo == null || dopo >= s.voci.length - 1) s.voci.push(voce);
+    else s.voci.splice(dopo + 1, 0, voce);
+  });
+}
+
+/** Toglie un esercizio dall'allenamento di oggi (anche con serie già fatte: la conferma la chiede la schermata). */
+export function rimuoviEsercizio(id, vi) {
+  modSessione(id, s => {
+    if (!s.voci[vi]) return;
+    s.voci.splice(vi, 1);
+    sistemaSuperserie(s.voci);
+  });
+}
+
+/** Sposta un esercizio su (delta -1) o giù (+1). */
+export function spostaEsercizio(id, vi, delta) {
+  modSessione(id, s => {
+    const j = vi + delta;
+    if (!s.voci[vi] || j < 0 || j >= s.voci.length) return;
+    [s.voci[vi], s.voci[j]] = [s.voci[j], s.voci[vi]];
+    sistemaSuperserie(s.voci);
+  });
+}
+
+/**
+ * Cambia la scheda dell'allenamento in corso (codice null = allenamento libero).
+ * Gli esercizi con serie già fatte restano (solo le serie fatte), poi arrivano quelli della nuova scheda.
+ */
+export function cambiaScheda(id, codice) {
+  const s0 = S.leggi('sessione', id);
+  if (!s0 || s0.fine) return;
+  const sc = codice ? S.impostazioni().schede[codice] : null;
+  if (codice && !sc) return;
+  const sedute = sessioni().filter(x => x.id !== id);
+  const pers = esercizi();
+  const w = settimanaDi(s0);
+  modSessione(id, s => {
+    const tenute = s.voci.filter(v => v.sets.some(x => x.fatto)).map(v => {
+      const sets = v.sets.filter(x => x.fatto);
+      return { ...v, sets, serie: sets.length };
+    });
+    s.codice = sc ? codice : null;
+    s.nome = sc ? sc.nome : NOME_LIBERO;
+    s.tono = sc ? sc.tono : 'ambra';
+    s.libero = !sc;
+    s.voci = sistemaSuperserie([...tenute, ...(sc ? sc.righe.map(r => creaVoce(r, sedute, w, pers)) : [])]);
+  });
+}
+
+const TONI = ['ambra', 'teal', 'rosa', 'lavanda', 'sabbia'];
+
+/** Salva gli esercizi di un allenamento (di solito libero e già finito) come nuova scheda. Restituisce il codice. */
+export function salvaComeScheda(id, nome) {
+  const s = S.leggi('sessione', id);
+  const n = String(nome || '').trim().slice(0, 40);
+  if (!s || !n) return null;
+  const righe = sistemaSuperserie(s.voci.filter(v => v.sets.length).map(v => ({
+    ex: v.ex, serie: Math.min(8, Math.max(1, v.sets.length)),
+    min: +v.min || RIGA_NUOVA.min, max: Math.max(+v.max || RIGA_NUOVA.max, +v.min || RIGA_NUOVA.min),
+    recMin: +v.recMin || RIGA_NUOVA.recMin, recMax: Math.max(+v.recMax || +v.recMin || RIGA_NUOVA.recMax, +v.recMin || RIGA_NUOVA.recMin),
+    ss: v.ss ?? null, drop: !!v.drop,
+  })));
+  if (!righe.length) return null;
+  const cod = 'M' + Date.now().toString(36);
+  S.salvaImpostazioni(imp => {
+    const mie = Object.values(imp.schede).filter(x => x.mia).length;
+    imp.schede[cod] = { nome: n, sotto: 'Scheda tua', tono: TONI[mie % TONI.length], mia: true, righe };
+    return imp;
+  });
+  return cod;
+}
+
+/** Elimina una scheda creata da te (lo storico degli allenamenti resta). */
+export function eliminaScheda(cod) {
+  S.salvaImpostazioni(imp => {
+    if (!imp.schede[cod]?.mia) return imp;
+    delete imp.schede[cod];
+    for (let d = 1; d <= 7; d++) if (imp.calendario[d] === cod) imp.calendario[d] = null;
+    return imp;
+  });
 }
 
 /** Fine allenamento: toglie le serie non fatte. Restituisce il riepilogo, o null se non c'era niente. */

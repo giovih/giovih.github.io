@@ -145,6 +145,21 @@ export const SCHEDE = {
 /** Ordine in cui mostrare le sedute. */
 export const ORDINE_SCHEDE = ['A', 'B', 'G', 'C', 'F'];
 
+/** Tutte le sedute da mostrare: quelle fisse e poi quelle create da te. */
+export const ordineSchede = imp => [
+  ...ORDINE_SCHEDE.filter(c => imp?.schede?.[c]),
+  ...Object.keys(imp?.schede || {}).filter(c => imp.schede[c]?.mia),
+];
+
+/** Nuovo esercizio aggiunto a mano (durante l'allenamento o nella scheda). */
+export const RIGA_NUOVA = { serie: 3, min: 8, max: 12, recMin: 90, recMax: 90, ss: null, drop: false };
+
+/** Le superserie valgono solo tra esercizi vicini: dopo uno spostamento o una cancellazione sciolgo quelle rimaste sole. */
+export function sistemaSuperserie(righe) {
+  righe.forEach((x, k) => { if (x.ss != null && righe[k - 1]?.ss !== x.ss && righe[k + 1]?.ss !== x.ss) x.ss = null; });
+  return righe;
+}
+
 /** Calendario: 1 = lunedì … 7 = domenica. null = riposo. */
 export const CALENDARIO_BASE = { 1: 'A', 2: null, 3: 'B', 4: null, 5: 'G', 6: 'C', 7: null };
 export const CALENDARIO_ALT = { 1: 'G', 2: null, 3: 'A', 4: null, 5: 'B', 6: null, 7: 'C' };

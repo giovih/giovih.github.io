@@ -1,4 +1,5 @@
 // Allenamento a tutto schermo: serie da spuntare, tastierino, timer di recupero, sostituzioni, riepilogo.
+// Tutto si può cambiare mentre ti alleni: esercizi (aggiungi, togli, sostituisci, sposta), serie e anche la scheda.
 
 import { html, useState, useEffect, useRef } from '../lib/preact.js';
 import * as S from '../data/store.js';
@@ -9,11 +10,11 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, apriMenu, toast } from '../ui/overlay.js';
 import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
-import { useOra } from './comuni.js';
+import { useOra, coloreTono } from './comuni.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes } from '../core/format.js';
-import { ATTREZZI, CATALOGO, GRUPPI, REGOLE, simili } from '../core/scheda.js';
+import { ATTREZZI, GRUPPI, REGOLE, simili, ordineSchede, durataStimata } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
-import { normalizza } from '../core/foods.js';
+import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 
 const PASSO_KG = { bil: 2.5, man: 1, mac: 2.5, cav: 2.5, cl: 1.25 };
 const ICONA_TIPO = { rampa: 'arrowUpRight', sali: 'arrowUpRight', aggiungi: 'plus', ripeti: 'sync', fermo: 'arrowDownRight', scarico: 'moonZ', primo: 'sparkles' };
@@ -57,8 +58,14 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
     { label: 'Aggiungi serie', icona: 'plus', azione: () => A.aggiungiSerie(s.id, vi) },
     ...(v.sets.length > 1 && !v.sets.at(-1).fatto ? [{ label: 'Togli l\'ultima serie', icona: 'minus', azione: () => A.rimuoviSerie(s.id, vi) }] : []),
     '-',
+    ...(vi > 0 ? [{ label: 'Sposta su', icona: 'chevronUp', azione: () => sposta(-1) }] : []),
+    ...(vi < s.voci.length - 1 ? [{ label: 'Sposta giù', icona: 'chevronDown', azione: () => sposta(1) }] : []),
+    { label: 'Aggiungi un esercizio dopo', icona: 'plus', azione: () => apriAggiungi(s, vi) },
+    '-',
     { label: 'Regole di esecuzione', icona: 'info', azione: apriRegole },
+    { label: 'Togli esercizio', icona: 'trash', pericolo: true, azione: () => togliEsercizio(s, vi) },
   ]);
+  const sposta = d => { chiudiTastierino(); aptico(); A.spostaEsercizio(s.id, vi, d); setTimeout(() => document.getElementById('ex-' + (vi + d))?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); };
 
   const apriCampo = (si, tipo) => onCampo(vi, si, tipo);
 
@@ -124,57 +131,90 @@ function apriSostituzione(s, vi) {
 function Sostituzione({ sessione, vi, chiudi }) {
   const s = S.leggi('sessione', sessione);
   const v = s?.voci[vi];
-  const [cerca, setCerca] = useState('');
   const [anche, setAnche] = useState(false);
-  const [nuovo, setNuovo] = useState(null);
   if (!v) return null;
-  const pers = A.esercizi();
-  const tutti = [...CATALOGO, ...pers.map(e => ({ nome: e.nome, gruppo: e.gruppo, eq: e.eq }))];
-  const gruppo = v.gruppo || tutti.find(e => e.nome === v.ex)?.gruppo;
-  const q = normalizza(cerca);
-  const consigliati = q ? [] : simili(v.ex).map(n => tutti.find(e => e.nome === n)).filter(Boolean);
-  const lista = tutti.filter(e => e.nome !== v.ex && !consigliati.includes(e) && (q ? normalizza(e.nome).includes(q) : e.gruppo === gruppo));
-  const riga = e => html`<button type="button" class="row" onClick=${() => scegli(e.nome)}>
-        <span class="row-main"><span class="row-title">${e.nome}</span><span class="row-sub">${ATTREZZI[e.eq]?.nome || ''} · ${ATTREZZI[e.eq]?.peso || ''}${q ? ' · ' + (GRUPPI[e.gruppo] || '') : ''}</span></span>
-        <${Icon} name="chevronRight" class="chev" size=${14} />
-      </button>`;
-  const scegli = nome => { aptico('successo'); A.sostituisciEsercizio(sessione, vi, nome, anche); chiudi(); toast(`${nome} al posto di ${v.ex}`, 'swap'); };
-
-  if (nuovo) {
-    return html`<div class="col gap-12">
-      <label class="field-label" for="nuovo-nome">Nome</label>
-      <input id="nuovo-nome" class="field" value=${nuovo.nome} placeholder="Es. Panca alla Smith machine"
-        onInput=${e => setNuovo({ ...nuovo, nome: e.currentTarget.value })} />
-      <span class="field-label">Gruppo muscolare</span>
-      <div class="scelte">${Object.entries(GRUPPI).map(([k, n]) => html`<button type="button" class=${'scelta' + (nuovo.gruppo === k ? ' on' : '')}
-        onClick=${() => setNuovo({ ...nuovo, gruppo: k })}>${n}</button>`)}</div>
-      <span class="field-label">Attrezzo</span>
-      <div class="scelte">${Object.entries(ATTREZZI).map(([k, a]) => html`<button type="button" class=${'scelta' + (nuovo.eq === k ? ' on' : '')}
-        onClick=${() => setNuovo({ ...nuovo, eq: k })}>${a.nome}</button>`)}</div>
-      <div class="row-flex mt-8">
-        <${Button} kind="secondary" onClick=${() => setNuovo(null)}>Indietro<//>
-        <${Button} class="grow" disabled=${!nuovo.nome.trim()} onClick=${() => { const n = A.creaEsercizio(nuovo.nome, nuovo.gruppo, nuovo.eq); if (n) scegli(n); }}>Crea e usa<//>
-      </div>
-    </div>`;
-  }
-
-  return html`<div class="col gap-12">
-    <div class="search"><${Icon} name="search" /><input type="search" placeholder="Cerca tra tutti gli esercizi" value=${cerca}
-      onInput=${e => setCerca(e.currentTarget.value)} aria-label="Cerca esercizio" /></div>
-    <div class="list">
+  const gruppo = v.gruppo || tuttiEsercizi().find(e => e.nome === v.ex)?.gruppo || null;
+  const scegli = nome => { A.sostituisciEsercizio(sessione, vi, nome, anche); chiudi(); toast(`${nome} al posto di ${v.ex}`, 'swap'); };
+  const sopra = s.codice ? html`<div class="list">
       <label class="row">
         <span class="row-main"><span class="row-title">Cambia anche nella scheda</span><span class="row-sub">Di solito spento: vale solo per questo allenamento</span></span>
         <${Toggle} checked=${anche} onChange=${setAnche} label="Cambia anche nella scheda" />
       </label>
-    </div>
-    ${consigliati.length > 0 && html`<div class="section-label" style="margin-top:8px">Simili a ${v.ex}</div>
-    <div class="list">${consigliati.map(riga)}</div>`}
-    <div class="section-label" style="margin-top:8px">${q ? 'Risultati' : consigliati.length ? `Altri · ${GRUPPI[gruppo] || ''}` : `Stesso gruppo · ${GRUPPI[gruppo] || ''}`}</div>
+    </div>` : null;
+  return html`<${SceltaEsercizio} gruppo=${gruppo} consigliati=${simili(v.ex)} titoloConsigliati=${'Simili a ' + v.ex}
+    escludi=${[v.ex]} sopra=${sopra} onScegli=${scegli} />`;
+}
+
+/** Aggiunge un esercizio (in fondo, o subito dopo quello in posizione "dopo"). */
+function apriAggiungi(s, dopo = null) {
+  chiudiTastierino();
+  apriSceltaEsercizio({
+    titolo: 'Aggiungi esercizio',
+    gruppo: dopo != null ? s.voci[dopo]?.gruppo : null,
+    onScegli: nome => {
+      A.aggiungiEsercizio(s.id, nome, dopo);
+      toast(`${nome} aggiunto`, 'plus');
+      const pos = dopo == null ? s.voci.length : dopo + 1;
+      setTimeout(() => document.getElementById('ex-' + pos)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+    },
+  });
+}
+
+function togliEsercizio(s, vi) {
+  const v = s.voci[vi];
+  const fatte = v.sets.filter(x => x.fatto).length;
+  const via = () => { chiudiTastierino(); aptico(); A.rimuoviEsercizio(s.id, vi); toast(`${v.ex} tolto`, 'trash'); };
+  if (!fatte) return via();
+  conferma({ titolo: `Togliere ${v.ex}?`, testo: `Hai già fatto ${fatte} serie: verranno cancellate da questo allenamento.`,
+    ok: 'Togli esercizio', okKind: 'danger', annulla: 'Tienilo', onOk: via });
+}
+
+/** Cambia la scheda dell'allenamento in corso. */
+function apriCambiaScheda(s) {
+  chiudiTastierino();
+  const imp = S.impostazioni();
+  const fatte = s.voci.some(v => v.sets.some(x => x.fatto));
+  const vai = (cod, chiudi) => {
+    aptico('successo'); chiudi(); A.cambiaScheda(s.id, cod);
+    toast(cod ? `Ora: ${imp.schede[cod].nome}` : 'Allenamento libero: aggiungi gli esercizi', 'swap');
+  };
+  apriFoglio(chiudi => html`<div class="col gap-12">
+    <p class="t-sub secondary" style="margin:0 4px">${fatte
+      ? 'Le serie che hai già fatto restano; gli esercizi non iniziati vengono sostituiti da quelli della scheda scelta.'
+      : 'Gli esercizi di oggi vengono sostituiti da quelli della scheda scelta.'}</p>
     <div class="list">
-      ${lista.length ? lista.map(riga) : html`<div class="row"><span class="secondary t-sub">${consigliati.length ? 'Nessun altro esercizio.' : 'Nessun esercizio trovato.'}</span></div>`}
+      ${ordineSchede(imp).map(cod => {
+        const sc = imp.schede[cod];
+        const attuale = cod === s.codice;
+        return html`<button type="button" class="row" disabled=${attuale} onClick=${() => vai(cod, chiudi)}>
+          <span class="pallino-tono" style=${`--tono:${coloreTono(sc.tono)}`}></span>
+          <span class="row-main"><span class="row-title">${sc.nome}</span><span class="row-sub">${sc.sotto} · ${sc.righe.length} esercizi · ${durataStimata(sc)} min${attuale ? ' · quella di adesso' : ''}</span></span>
+          ${!attuale && html`<${Icon} name="chevronRight" class="chev" size=${14} />`}
+        </button>`;
+      })}
+      <button type="button" class="row" disabled=${!s.codice} onClick=${() => vai(null, chiudi)}>
+        <span class="pallino-tono" style="--tono:var(--label-3)"></span>
+        <span class="row-main"><span class="row-title">Allenamento libero</span><span class="row-sub">Parti da vuoto e scegli tu gli esercizi${!s.codice ? ' · quello di adesso' : ''}</span></span>
+      </button>
     </div>
-    <${Button} kind="tinted" block icon="plus" onClick=${() => setNuovo({ nome: cerca, gruppo: gruppo || 'petto', eq: 'mac' })}>Crea un esercizio<//>
-  </div>`;
+  </div>`, { titolo: 'Cambia scheda', alto: true });
+}
+
+/** Salva un allenamento finito come nuova scheda (nome scelto da te). */
+export function apriSalvaScheda(sessione, onFatto) {
+  let nome = sessione.libero ? '' : `${sessione.nome} (mia)`;
+  apriFoglio(chiudi => html`<div class="col gap-12">
+    <p class="t-sub secondary" style="margin:0 4px">Gli esercizi di oggi diventano una scheda tua, con le stesse serie. La trovi in Cambia scheda e in Altro, Scheda e calendario.</p>
+    <label class="field-label" for="nome-scheda">Nome della scheda</label>
+    <input id="nome-scheda" class="field" maxlength="40" placeholder="Es. Petto e braccia" value=${nome}
+      onInput=${e => { nome = e.currentTarget.value; }} ref=${el => el && !el.dataset.f && (el.dataset.f = 1, setTimeout(() => el.focus(), 350))} />
+    <${Button} block onClick=${() => {
+      if (!nome.trim()) { toast('Scrivi un nome', 'info'); return; }
+      const cod = A.salvaComeScheda(sessione.id, nome);
+      if (!cod) { toast('Non ci sono esercizi da salvare', 'info'); return; }
+      aptico('successo'); chiudi(); toast('Scheda salvata', 'checkCircle'); onFatto?.(cod);
+    }}>Salva scheda<//>
+  </div>`, { titolo: 'Salva come scheda' });
 }
 
 function apriNota(s, vi) {
@@ -269,6 +309,7 @@ export function apriRiepilogo(sessione) {
 
 function Riepilogo({ r, onFatto, conIntestazione }) {
   const s = r.sessione;
+  const [salvata, setSalvata] = useState(false);
   return html`<div class="riepilogo">
     ${conIntestazione && html`<div class="rp-top">
       <div class="rp-check pop"><${Icon} name="checkBold" size=${36} /></div>
@@ -298,7 +339,10 @@ function Riepilogo({ r, onFatto, conIntestazione }) {
       </span>
       <span class="prossima-val num">${p.kg != null ? `${fmtNum(p.kg)} kg` : ''}<small>${p.reps.length} × ${p.reps[0]}</small></span>
     </div>`)}</div>
-    <div class="mt-24"><${Button} block onClick=${onFatto}>Fatto<//></div>
+    ${conIntestazione && s.libero && html`<div class="mt-24">${salvata
+      ? html`<div class="callout"><span class="co-icon"><${Icon} name="checkCircle" /></span><span class="grow"><span class="co-text">Salvata come scheda: la trovi in Cambia scheda.</span></span></div>`
+      : html`<${Button} kind="tinted" block icon="list" onClick=${() => apriSalvaScheda(s, () => setSalvata(true))}>Salva come nuova scheda<//>`}</div>`}
+    <div class=${conIntestazione && s.libero ? 'mt-12' : 'mt-24'}><${Button} block onClick=${onFatto}>Fatto<//></div>
   </div>`;
 }
 
@@ -386,6 +430,8 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
   };
 
   const menuTesta = e => apriMenu(e.currentTarget, [
+    { label: 'Aggiungi esercizio', icona: 'plus', azione: () => apriAggiungi(s) },
+    { label: 'Cambia scheda', icona: 'swap', azione: () => apriCambiaScheda(s) },
     { label: 'Regole di esecuzione', icona: 'info', azione: apriRegole },
     '-',
     { label: 'Annulla allenamento', icona: 'trash', pericolo: true, azione: () => conferma({
@@ -424,7 +470,7 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
     <div class="workout-body" ref=${corpo}>
       <div class="inner">
         <div class="wo-chips">
-          <${Chip} tono=${s.tono}>${sc?.sotto || s.nome}<//>
+          <${Chip} tono=${s.tono}>${sc?.sotto || (s.libero ? 'Scegli tu gli esercizi' : s.nome)}<//>
           <${Chip}>Settimana ${s.settimana} · ciclo ${s.ciclo}/8<//>
           ${s.scarico && html`<${Chip} kind="warning" icon="moonZ">Scarico: metà serie, -10%<//>`}
         </div>
@@ -435,6 +481,14 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
         </button>
         ${s.voci.map((v, vi) => html`<${EsercizioCard} key=${vi + v.ex} s=${s} v=${v} vi=${vi} sedute=${sedute}
           settDrop=${s.ciclo >= 5 && s.ciclo < 8} campo=${campo} onCampo=${vaiAlCampo} />`)}
+        ${!s.voci.length && html`<div class="card center mt-16" style="padding:24px 16px">
+          <div class="t-headline">Nessun esercizio</div>
+          <p class="t-sub secondary mt-4">Aggiungi gli esercizi che vuoi fare, nell'ordine che preferisci. Alla fine puoi salvarlo come scheda.</p>
+        </div>`}
+        <div class="col gap-8 mt-16">
+          <${Button} kind="tinted" block icon="plus" onClick=${() => apriAggiungi(s)}>Aggiungi esercizio<//>
+          <${Button} kind="secondary" block icon="swap" onClick=${() => apriCambiaScheda(s)}>Cambia scheda<//>
+        </div>
         <div class="mt-24"><${Button} block icon="check" onClick=${fine}>Fine allenamento<//></div>
         <div class="center mt-8"><${Button} kind="plain" onClick=${e => menuTesta(e)}>Altre azioni<//></div>
       </div>

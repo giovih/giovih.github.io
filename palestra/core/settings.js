@@ -68,6 +68,13 @@ export function normalizzaImpostazioni(salvate) {
       ? { ...JSON.parse(JSON.stringify(def)), righe: x.righe.filter(r => r && r.ex) }
       : JSON.parse(JSON.stringify(def));
   }
+  // le schede create da te (es. salvando un allenamento libero): codice diverso da quelli fissi e "mia: true"
+  for (const [cod, x] of Object.entries(salvate?.schede || {})) {
+    if (SCHEDE[cod] || !isObj(x) || !x.mia || !Array.isArray(x.righe)) continue;
+    const righe = x.righe.filter(r => r && r.ex);
+    if (!righe.length) continue;
+    schede[cod] = { nome: String(x.nome || 'La mia scheda'), sotto: String(x.sotto || 'Scheda tua'), tono: x.tono || 'ambra', mia: true, righe };
+  }
   s.schede = schede;
   for (let d = 1; d <= 7; d++) {
     const c = s.calendario[d];

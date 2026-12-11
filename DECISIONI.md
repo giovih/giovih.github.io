@@ -266,3 +266,10 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - `RecuperoAttivita.swift` (dati in comune, compilato in app e widget), `RecuperoVista.swift` (schermata di blocco e Dynamic Island, nel widget), `RecuperoPlugin.swift` (plugin Capacitor locale "Recupero" con avvia/ferma, registrato da `PalestraViewController`, che prepara.sh mette nello storyboard al posto di CAPBridgeViewController). Il target App passa a iOS 16.2.
 - Il conto alla rovescia lo fa iOS (`Text(timerInterval:)`), senza aggiornamenti dall'app. `staleDate` = fine: se il tempo finisce ad app chiusa la vista mostra "Tocca a te"; al ritorno nell'app la Live Activity viene tolta.
 - Lato web: `N.attivitaRecupero(st)` in data/nativo.js, chiamato da `collegaRecupero` (data/push.js) a ogni avvio, +15/-15, salta e fine.
+
+## 26. Allenamento flessibile (2.23.0)
+- Durante l'allenamento: aggiungi, togli, sposta e sostituisci esercizi; aggiungi o togli serie.
+- "Cambia scheda" prima o durante: gli esercizi con serie già fatte restano, poi si aggiungono quelli della nuova scheda.
+- "Allenamento libero": parte vuoto (`codice: null`, `libero: true`); alla fine si può salvare come scheda tua (`mia: true`, codice `M...`), salvata nelle impostazioni e quindi sincronizzata.
+- Scelta esercizio unica (ricerca, gruppi muscolari, crea nuovo) usata da allenamento e programma.
+- Storico, record e progressi lavorano per nome esercizio, quindi contano anche gli allenamenti liberi. Dati già salvati non toccati.

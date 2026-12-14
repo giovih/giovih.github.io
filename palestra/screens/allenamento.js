@@ -12,7 +12,7 @@ import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
 import { useOra, coloreTono } from './comuni.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes } from '../core/format.js';
-import { ATTREZZI, GRUPPI, REGOLE, simili, ordineSchede, durataStimata } from '../core/scheda.js';
+import { ATTREZZI, GRUPPI, REGOLE, simili, ordineSchede, durataStimata, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 
@@ -47,9 +47,12 @@ export function SetRow({ numero, prec, kg, reps, kgSugg, repsSugg, fatto, focus,
 function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
   const prec = ultimaVolta(sedute, v.ex, s.id);
   const A_ = ATTREZZI[v.eq] || ATTREZZI.mac;
-  const conSucc = v.ss != null && s.voci[vi + 1]?.ss === v.ss;
-  const conPrec = v.ss != null && s.voci[vi - 1]?.ss === v.ss;
+  const conSucc = inSuperserie(s.voci, vi, 1);
+  const conPrec = inSuperserie(s.voci, vi, -1);
   const partner = conSucc ? s.voci[vi + 1] : conPrec ? s.voci[vi - 1] : null;
+  const compagno = compagnoSuperserie(s.voci, vi);
+  // L'interruttore sta sul primo esercizio della coppia.
+  const mostraSS = compagno > vi;
   const btnMenu = useRef(null);
 
   const menu = () => apriMenu(btnMenu.current, [
@@ -91,7 +94,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
     ${v.msg && html`<div class="ex-hint"><${Icon} name=${ICONA_TIPO[v.tipo] || 'sparkles'} /><span>${v.msg}</span></div>`}
     ${prec?.nota && html`<div class="ex-note"><b>Nota dell'ultima volta:</b> ${prec.nota}</div>`}
     ${v.nota && html`<div class="ex-note">${v.nota}</div>`}
-    <div class="sets-head" aria-hidden="true"><span>Serie</span><span>Precedente</span><span>${v.eq === 'man' ? 'kg/man.' : v.eq === 'cl' ? '+kg' : 'kg'}</span><span>Rip.</span><span></span></div>
+    <div class="sets-head" aria-hidden="true"><span>Serie</span><span>Prima</span><span>${v.eq === 'man' ? 'kg/man.' : v.eq === 'cl' ? '+kg' : 'kg'}</span><span>Rip.</span><span></span></div>
     ${v.sets.map((x, si) => {
       const val = A.valoriSerie(v, si);
       const p = prec?.sets[si];
@@ -113,6 +116,10 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
           onPrec=${p && !x.fatto ? () => { aptico(); A.aggiornaSerie(s.id, vi, si, { kg: p.kg, reps: p.reps }); } : null} />
         ${drop && html`<div class="sr-drop-row"><${Icon} name="flame" size=${14} />Drop set: a cedimento, poi ${val.kg ? fmtNum(Math.round(val.kg * 0.75 * 2) / 2) + ' kg' : '-25%'} e di nuovo a cedimento. Segna solo la serie normale.</div>`}`;
     })}
+    ${mostraSS && html`<div class="clean-row">
+      <span>In superserie con ${s.voci[compagno].ex}</span>
+      <${Toggle} small checked=${!v.ssNo} label="Superserie" onChange=${on => { aptico(); A.impostaSuperserie(s.id, vi, on); toast(on ? 'Superserie attiva' : 'Fai un esercizio alla volta'); }} />
+    </div>`}
     <div class="clean-row">
       <span>Tecnica pulita in tutte le serie</span>
       <${Toggle} small checked=${v.pulita !== false} label="Tecnica pulita" onChange=${on => A.impostaPulita(s.id, vi, on)} />

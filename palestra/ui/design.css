@@ -606,6 +606,7 @@ textarea.field { height: auto; min-height: 90px; padding: 12px 14px; resize: non
 }
 .sets-head { padding: 12px 4px 4px; font-size: 0.647rem; font-weight: 600; color: var(--label-3); text-transform: uppercase; letter-spacing: 0.05em; }
 .sets-head span:nth-child(3), .sets-head span:nth-child(4) { text-align: center; }
+.sets-head span { white-space: nowrap; }
 .set-row { position: relative; min-height: 48px; padding: 3px 4px; border-radius: 12px; transition: background-color 0.25s; }
 .set-row.done { background: var(--accent-softer); }
 .set-row .sr-num {

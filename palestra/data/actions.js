@@ -6,7 +6,7 @@ import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
 import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
-import { attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, sistemaSuperserie } from '../core/scheda.js';
+import { attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { totali } from '../core/nutrition.js';
 import { slug } from '../core/migrate.js';
@@ -160,13 +160,13 @@ export function spuntaSerie(id, vi, si) {
 
   // Superserie: si passa subito all'esercizio collegato, il recupero arriva a fine coppia.
   const succ = s.voci[vi + 1];
-  if (v.ss != null && succ && succ.ss === v.ss) {
+  if (inSuperserie(s.voci, vi, 1)) {
     return { fatto: true, recupero: null, prossimo: succ.ex, serveKg: false };
   }
   const dopo = s.voci[vi];
   const restanti = dopo.sets.some((y, j) => j !== si && !y.fatto);
   let prossimo = null;
-  if (v.ss != null && s.voci[vi - 1]?.ss === v.ss && restanti) prossimo = s.voci[vi - 1].ex;
+  if (inSuperserie(s.voci, vi, -1) && restanti) prossimo = s.voci[vi - 1].ex;
   else if (restanti) prossimo = v.ex;
   else prossimo = s.voci.slice(vi + 1).find(w => w.sets.some(y => !y.fatto))?.ex || null;
   return { fatto: true, recupero: recuperoSecondi(v), prossimo, serveKg: false };
@@ -201,6 +201,15 @@ export function rimuoviSerie(id, vi) {
 }
 export function impostaNota(id, vi, nota) { modSessione(id, s => { s.voci[vi].nota = nota; }); }
 export function impostaPulita(id, vi, pulita) { modSessione(id, s => { s.voci[vi].pulita = pulita; }); }
+
+/** Accende o spegne la superserie di una coppia, solo per questo allenamento (es. panca occupata). */
+export function impostaSuperserie(id, vi, attiva) {
+  modSessione(id, s => {
+    const j = compagnoSuperserie(s.voci, vi);
+    if (j < 0) return;
+    for (const k of [vi, j]) { if (attiva) delete s.voci[k].ssNo; else s.voci[k].ssNo = true; }
+  });
+}
 
 /** Sostituisce un esercizio (attrezzo occupato) mantenendo serie, ripetizioni e recupero. */
 export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {

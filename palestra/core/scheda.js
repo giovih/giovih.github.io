@@ -27,8 +27,9 @@ export const ATTREZZI = {
 export const SIMILI = {
   'Panca piana': ['Panca piana manubri', 'Panca inclinata manubri', 'Chest press'],
   'Panca inclinata manubri': ['Panca inclinata bilanciere', 'Panca piana manubri', 'Chest press'],
-  'Trazioni': ['Lat machine presa larga', 'Lat machine presa stretta', 'Trazioni assistite'],
-  'Lat machine presa larga': ['Lat machine presa stretta', 'Trazioni assistite', 'Pulley presa neutra'],
+  'Trazioni': ['Lat machine presa larga', 'Pulldown alla macchina (due maniglie)', 'Lat machine presa stretta', 'Trazioni assistite'],
+  'Lat machine presa larga': ['Pulldown alla macchina (due maniglie)', 'Lat machine presa stretta', 'Trazioni assistite', 'Pulley presa neutra'],
+  'Pulldown alla macchina (due maniglie)': ['Lat machine presa larga', 'Lat machine presa stretta', 'Trazioni assistite'],
   'Rematore con bilanciere': ['Rematore manubrio', 'Rematore al cavo basso', 'Rematore alla macchina'],
   'Rematore al cavo basso': ['Rematore alla macchina', 'Rematore manubrio', 'Pulley presa neutra'],
   'Military press bilanciere': ['Military press manubri', 'Shoulder press macchina'],
@@ -60,7 +61,7 @@ export const CATALOGO = [
   ['Lat machine presa larga', 'schiena', 'cav'], ['Rematore al cavo basso', 'schiena', 'cav'],
   ['Rematore manubrio', 'schiena', 'man'], ['Rematore alla macchina', 'schiena', 'mac'],
   ['Lat machine presa stretta', 'schiena', 'cav'], ['Trazioni assistite', 'schiena', 'mac'],
-  ['Pulley presa neutra', 'schiena', 'cav'],
+  ['Pulley presa neutra', 'schiena', 'cav'], ['Pulldown alla macchina (due maniglie)', 'schiena', 'mac'],
   ['Military press manubri', 'spalle', 'man'], ['Military press bilanciere', 'spalle', 'bil'],
   ['Alzate laterali', 'spalle', 'man'], ['Shoulder press macchina', 'spalle', 'mac'],
   ['Alzate laterali ai cavi', 'spalle', 'cav'], ['Alzate laterali macchina', 'spalle', 'mac'],
@@ -152,6 +153,21 @@ export const ordineSchede = imp => [
 ];
 
 /** Nuovo esercizio aggiunto a mano (durante l'allenamento o nella scheda). */
+/** Indice dell'esercizio collegato in superserie (prima il successivo), anche se la superserie è spenta. */
+export function compagnoSuperserie(voci, i) {
+  const v = voci[i];
+  if (v?.ss == null) return -1;
+  if (voci[i + 1]?.ss === v.ss) return i + 1;
+  if (voci[i - 1]?.ss === v.ss) return i - 1;
+  return -1;
+}
+
+/** Superserie attiva tra l'esercizio i e quello a distanza d (+1 o -1). Si spegne con ssNo. */
+export function inSuperserie(voci, i, d) {
+  const v = voci[i], o = voci[i + d];
+  return v?.ss != null && o?.ss === v.ss && !v.ssNo && !o.ssNo;
+}
+
 export const RIGA_NUOVA = { serie: 3, min: 8, max: 12, recMin: 90, recMax: 90, ss: null, drop: false };
 
 /** Le superserie valgono solo tra esercizi vicini: dopo uno spostamento o una cancellazione sciolgo quelle rimaste sole. */

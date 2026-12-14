@@ -273,3 +273,7 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - "Allenamento libero": parte vuoto (`codice: null`, `libero: true`); alla fine si può salvare come scheda tua (`mia: true`, codice `M...`), salvata nelle impostazioni e quindi sincronizzata.
 - Scelta esercizio unica (ricerca, gruppi muscolari, crea nuovo) usata da allenamento e programma.
 - Storico, record e progressi lavorano per nome esercizio, quindi contano anche gli allenamenti liberi. Dati già salvati non toccati.
+
+## 27. Superserie spegnibile e pulldown (2.24.0)
+- Sul primo esercizio di una superserie c'è l'interruttore "In superserie con ...": spento (`ssNo: true` sulle due voci) gli esercizi si fanno uno alla volta, con il recupero normale. Vale solo per quell'allenamento; la scheda non cambia.
+- Aggiunto "Pulldown alla macchina (due maniglie)" (schiena, macchina), proposto tra i simili di trazioni e lat machine.

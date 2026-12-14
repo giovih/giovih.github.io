@@ -3,9 +3,9 @@
 // Ogni richiesta deve venire da un utente collegato (token di accesso di Supabase) e c'è un massimo al giorno.
 // Se qualcosa non va, l'app usa le sue idee (calcolate sul telefono), quindi "Cosa mangio?" funziona sempre.
 
-// se un modello è sovraccarico (503) provo il successivo
-// (i modelli 2.5 non si possono più usare con le chiavi nuove: Google consiglia gemini-3.5-flash-lite)
-const MODELLI = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash"];
+// Modelli da provare in ordine. Se nessuno va, chiedo a Google quali modelli "flash" può usare questa chiave
+// e provo quelli: così la funzione continua ad andare anche quando Google cambia i nomi.
+const MODELLI_BASE = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"];
 const MASSIMO_AL_GIORNO = 80;
 
 const CORS = {
@@ -149,38 +149,97 @@ function domanda(c: Record<string, any>): string {
   return righe.join("\n");
 }
 
-type Richiesta = { sistema: string; parti: unknown[]; schema: unknown; temperatura: number };
+// schema null = risposta in testo semplice (Coach). contenuti = conversazione intera (al posto di parti).
+type Richiesta = { sistema: string; parti?: unknown[]; contenuti?: unknown[]; schema: unknown; temperatura: number };
 
-async function chiediGemini({ sistema, parti: contenuto, schema, temperatura }: Richiesta): Promise<any> {
-  const chiave = Deno.env.get("GEMINI_API_KEY") ?? "";
-  let ultimo: ErroreGemini | null = null;
-  for (const modello of [...new Set(MODELLI)]) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modello}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": chiave },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: sistema }] },
-        contents: [{ role: "user", parts: contenuto }],
-        generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: temperatura, maxOutputTokens: 4096 },
-      }),
-      signal: AbortSignal.timeout(40_000),
-    });
-    if (r.ok) {
-      const j = await r.json();
-      const parti = j?.candidates?.[0]?.content?.parts ?? [];
-      const t = parti.map((p: any) => p?.text ?? "").join("");
-      if (!t) throw new ErroreGemini("L'AI non ha risposto, riprova.", 502);
-      return JSON.parse(t);
-    }
-    const errore = await r.text().catch(() => "");
-    console.error("Gemini", modello, r.status, errore.slice(0, 500));
-    if (r.status === 404) { ultimo ??= new ErroreGemini("Modello di Gemini non trovato.", 502); continue; } // provo il prossimo
-    if (r.status === 503 || r.status === 500) { ultimo = new ErroreGemini("Gemini è molto occupato adesso, riprova tra poco.", 503); continue; } // sovraccarico: provo il prossimo
-    if (r.status === 429) throw new ErroreGemini("Limite gratuito di Gemini raggiunto: riprova più tardi.", 429);
-    if (r.status === 400 && /API_KEY|API key/i.test(errore)) throw new ErroreGemini("La chiave di Gemini non è valida: controlla il segreto GEMINI_API_KEY.", 500);
-    if (r.status === 403) throw new ErroreGemini("La chiave di Gemini non ha il permesso: controlla il segreto GEMINI_API_KEY.", 500);
-    throw new ErroreGemini("Gemini non risponde adesso, riprova tra poco.", 502);
+const API = "https://generativelanguage.googleapis.com/v1beta";
+let modelliTrovati: string[] | null = null; // in memoria finché la funzione resta accesa
+
+/** Modelli "flash" che questa chiave può usare davvero (chiesti a Google), dal più leggero. */
+async function modelliDisponibili(chiave: string): Promise<string[]> {
+  if (modelliTrovati) return modelliTrovati;
+  try {
+    const r = await fetch(`${API}/models?pageSize=1000`, { headers: { "x-goog-api-key": chiave }, signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) { console.error("Lista modelli", r.status, (await r.text()).slice(0, 300)); return []; }
+    const j = await r.json();
+    const nomi = (j?.models ?? [])
+      .filter((m: any) => (m?.supportedGenerationMethods ?? []).includes("generateContent"))
+      .map((m: any) => String(m.name || "").replace(/^models\//, ""))
+      .filter((n: string) => /flash/i.test(n) && !/image|tts|audio|live|embed|vision|exp/i.test(n));
+    // prima i "lite" (più veloci e con più richieste gratis), poi le versioni più nuove
+    nomi.sort((x: string, y: string) => (+/lite/.test(y) - +/lite/.test(x)) || y.localeCompare(x, "en", { numeric: true }));
+    console.log("Modelli disponibili:", nomi.join(", "));
+    modelliTrovati = nomi;
+    return nomi;
+  } catch (e) {
+    console.error("Lista modelli", e);
+    return [];
   }
+}
+
+const aspetta = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+async function chiediGemini({ sistema, parti: contenuto, contenuti, schema, temperatura }: Richiesta): Promise<any> {
+  const chiave = Deno.env.get("GEMINI_API_KEY") ?? "";
+  const provati = new Set<string>();
+  let ultimo: ErroreGemini | null = null;
+  let occupato = false;
+
+  const prova = async (modello: string): Promise<any> => {
+    provati.add(modello);
+    for (let tentativo = 0; tentativo < 2; tentativo++) {
+      const r = await fetch(`${API}/models/${modello}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": chiave },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sistema }] },
+          contents: contenuti ?? [{ role: "user", parts: contenuto }],
+          generationConfig: schema
+            ? { responseMimeType: "application/json", responseSchema: schema, temperature: temperatura, maxOutputTokens: 8192 }
+            : { temperature: temperatura, maxOutputTokens: 8192 },
+        }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (r.ok) {
+        const j = await r.json();
+        const parti = j?.candidates?.[0]?.content?.parts ?? [];
+        const t = parti.filter((p: any) => !p?.thought).map((p: any) => p?.text ?? "").join("").trim();
+        if (!t) { ultimo = new ErroreGemini("L'AI non ha risposto, riprova.", 502); return undefined; }
+        if (!schema) return t;
+        const pulito = t.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+        try { return JSON.parse(pulito); } catch { ultimo = new ErroreGemini("Risposta dell'AI non valida, riprova.", 502); return undefined; }
+      }
+      const errore = await r.text().catch(() => "");
+      console.error("Gemini", modello, r.status, errore.slice(0, 500));
+      let dettaglio = "";
+      try { dettaglio = String(JSON.parse(errore)?.error?.message ?? "").slice(0, 160); } catch { /* niente */ }
+      if (r.status === 429) throw new ErroreGemini("Limite gratuito di Gemini raggiunto: riprova più tardi.", 429);
+      if (/API_KEY|API key/i.test(errore) && (r.status === 400 || r.status === 401)) throw new ErroreGemini("La chiave di Gemini non è valida: controlla il segreto GEMINI_API_KEY.", 500);
+      if (r.status === 403) throw new ErroreGemini(`La chiave di Gemini non ha il permesso (${dettaglio || "403"}).`, 500);
+      if (r.status === 503 || r.status === 500 || r.status === 504) {
+        occupato = true;
+        if (tentativo === 0) { await aspetta(1500); continue; } // riprovo una volta lo stesso modello
+        return undefined;
+      }
+      // 404 (modello sparito) o 400 (modello che non accetta la richiesta): passo al prossimo
+      ultimo = new ErroreGemini(`Gemini: ${dettaglio || "errore " + r.status}`, 502);
+      return undefined;
+    }
+    return undefined;
+  };
+
+  const preferito = Deno.env.get("GEMINI_MODEL");
+  for (const m of [...(preferito ? [preferito] : []), ...MODELLI_BASE]) {
+    if (provati.has(m)) continue;
+    const ris = await prova(m);
+    if (ris !== undefined) return ris;
+  }
+  for (const m of await modelliDisponibili(chiave)) {
+    if (provati.has(m) || provati.size >= 9) continue;
+    const ris = await prova(m);
+    if (ris !== undefined) return ris;
+  }
+  if (occupato) throw new ErroreGemini("Gemini è molto occupato adesso, riprova tra poco.", 503);
   throw ultimo ?? new ErroreGemini("Gemini non risponde adesso.", 502);
 }
 
@@ -201,6 +260,36 @@ function pulisci(r: any) {
   if (!proposte.length) throw new ErroreGemini("L'AI non ha dato idee valide, riprova.", 502);
   return { messaggio: testo(r?.messaggio, 400), proposte };
 }
+
+/* ---------- chat del Coach ---------- */
+
+const SISTEMA_COACH = `Sei il Coach dentro l'app Palestra di un ragazzo italiano di 15 anni, alto circa 172 cm.
+Si allena in palestra per l'ipertrofia, con priorità alla parte alta del corpo, e vuole salire di peso di 0,25-0,5 kg a settimana.
+Rispondi in italiano semplice, in modo breve e concreto, come un allenatore esperto e gentile. Usa i dati dell'app che trovi qui sotto
+per parlare del suo caso; se un dato manca dillo e chiedilo.
+
+Regole:
+- L'obiettivo è salire di peso: non consigliare mai di mangiare meno, di dimagrire o di saltare pasti. Se sale troppo in fretta,
+  al massimo suggerisci di non aumentare ancora le calorie.
+- Integratori: solo la creatina (5 g al giorno). Per tutto il resto cibo vero. Niente diete estreme o digiuni.
+- Niente massimali da una ripetizione e niente consigli rischiosi: tecnica pulita e la doppia progressione della sua scheda.
+- Se parla di dolore acuto, dolore alle articolazioni, giramenti di testa o altri problemi di salute, digli di fermarsi
+  e di parlarne con un genitore o con un medico.
+- Scrivi frasi brevi. Usa elenchi puntati solo quando servono. Niente tabelle, niente grassetto con asterischi e niente emoji.`;
+
+function richiestaCoach(c: Record<string, any>): Richiesta {
+  const contenuti = (Array.isArray(c.messaggi) ? c.messaggi : []).slice(-20)
+    .map((m: any) => ({ role: m?.role === "assistant" ? "model" : "user", parts: [{ text: String(m?.content ?? "").slice(0, 4000) }] }))
+    .filter((m: any) => m.parts[0].text.trim());
+  while (contenuti.length && contenuti[0].role !== "user") contenuti.shift(); // si comincia sempre con una domanda
+  if (!contenuti.length || contenuti[contenuti.length - 1].role !== "user") throw new ErroreGemini("Manca la domanda.", 400);
+  const riassunto = String(c.riassunto ?? "").slice(0, 24000);
+  return { sistema: `${SISTEMA_COACH}\n\nDATI DELL'APP\n${riassunto || "nessun dato"}`, contenuti, schema: null, temperatura: 0.7 };
+}
+
+/** Tolgo emoji e il markdown che l'app non mostra (grassetti e titoli). */
+const pulisciCoach = (t: string) =>
+  String(t ?? "").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/gm, "").replace(/^\s*\*\s+/gm, "- ").trim();
 
 /* ---------- stima del piatto dalla foto ---------- */
 
@@ -279,8 +368,11 @@ Deno.serve(async (req) => {
   } catch {
     return risposta({ message: "Richiesta non valida." }, 400);
   }
-  if (corpo.azione === "prova") return risposta({ ok: true, chiave: !!Deno.env.get("GEMINI_API_KEY") });
-  if (corpo.azione !== "cibo" && corpo.azione !== "stima") return risposta({ message: "Azione sconosciuta." }, 400);
+  if (corpo.azione === "prova") {
+    const chiave = Deno.env.get("GEMINI_API_KEY") ?? "";
+    return risposta({ ok: true, chiave: !!chiave, modelli: chiave ? await modelliDisponibili(chiave) : [] });
+  }
+  if (!["cibo", "stima", "coach"].includes(String(corpo.azione))) return risposta({ message: "Azione sconosciuta." }, 400);
   if (!Deno.env.get("GEMINI_API_KEY")) {
     return risposta({ message: "Manca la chiave di Gemini: aggiungi il segreto GEMINI_API_KEY nelle Edge Functions di Supabase." }, 500);
   }
@@ -288,6 +380,10 @@ Deno.serve(async (req) => {
 
   try {
     if (corpo.azione === "stima") return risposta(pulisciStima(await chiediGemini(richiestaStima(corpo))));
+    if (corpo.azione === "coach") {
+      const t = pulisciCoach(await chiediGemini(richiestaCoach(corpo)));
+      return risposta({ testo: t || "Non ho una risposta adesso, riprova." });
+    }
     const idee = { sistema: SISTEMA, parti: [{ text: domanda(corpo) }], schema: SCHEMA, temperatura: 0.9 };
     return risposta(pulisci(await chiediGemini(idee)));
   } catch (e) {

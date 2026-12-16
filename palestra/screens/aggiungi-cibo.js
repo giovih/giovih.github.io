@@ -15,6 +15,7 @@ import { fmtNum, fmtInt, parseNum } from '../core/format.js';
 import { addDaysIso } from '../core/dates.js';
 import { scegliFile } from './comuni.js';
 import { ciboDaRicetta, valoriRicetta } from '../core/ricette.js';
+import { votoMassa } from '../core/voto.js';
 import { apriEditorRicetta } from './cibo-piano.js';
 
 /* ---------- utilità ---------- */
@@ -28,9 +29,25 @@ function daAlimento(al, q) {
     nome: al.marca ? `${al.nome} · ${al.marca}` : al.nome,
     kcal: v.kcal, prot: v.prot, carb: v.carb, grassi: v.grassi,
     quantita: q, unita: al.unita || 'g',
-    per100: { kcal: al.kcal, prot: al.prot, carb: al.carb, grassi: al.grassi },
+    per100: { kcal: al.kcal, prot: al.prot, carb: al.carb, grassi: al.grassi,
+      ...Object.fromEntries(['zuccheri', 'fibre', 'saturi', 'sale', 'nova'].filter(k => al[k] != null).map(k => [k, al[k]])) },
     fonte: al.fonte || 'db', rif: al.id || null, barcode: al.barcode || null,
   };
+}
+
+/** Voto da 1 a 10 per salire di peso e mettere muscolo, con i motivi. */
+function VotoMassa({ al }) {
+  const r = votoMassa(al);
+  if (!r) return null;
+  const livello = r.voto >= 7 ? 'alto' : r.voto >= 4 ? 'medio' : 'basso';
+  return html`<div class="card voto-card mt-12" aria-label=${`Voto per la massa ${r.voto} su 10. ${r.consiglio}`}>
+    <div class=${'voto-num ' + livello}><b class="rounded num">${r.voto}</b><small>/10</small></div>
+    <div class="grow" style="min-width:0">
+      <div class="t-headline">Voto per la massa</div>
+      <div class="t-foot secondary">${r.consiglio}</div>
+      ${r.motivi.length > 0 && html`<div class="voto-motivi">${r.motivi.map(m => html`<span class=${'voto-motivo' + (m.buono ? ' buono' : '')}>${m.testo}</span>`)}</div>`}
+    </div>
+  </div>`;
 }
 
 /** Riga di un alimento nelle liste. */
@@ -109,6 +126,7 @@ function Dettaglio({ al, pasto, giorno, onIndietro, onFatto }) {
       </div>
     </div>
     <p class="t-foot secondary center mt-8">Per 100 ${al.unita || 'g'}: ${fmtInt(al.kcal)} kcal · P ${fmtNum(al.prot)} · C ${fmtNum(al.carb)} · G ${fmtNum(al.grassi)}</p>
+    <${VotoMassa} al=${al} />
 
     <div class="mt-16"><${Button} block icon="plus" disabled=${qn <= 0} onClick=${aggiungi}>Aggiungi a ${nomePasto(pasto)}<//></div>
   </div>`;
@@ -374,13 +392,18 @@ function Aggiungi({ giorno, pasto: pastoIniziale, chiudi, vai }) {
   };
 
   const codiceLetto = async codice => {
-    setVista({ tipo: 'cerco', dati: codice });
+    const c = String(codice || '').replace(/\D/g, '');
+    // prodotto già mangiato: lo trovo nel telefono, anche senza internet
+    const gia = A.recenti(500).find(x => x.barcode && x.barcode === c && x.per100);
+    if (gia) return setVista({ tipo: 'dettaglio', dati: daVoce(gia) });
+    setVista({ tipo: 'cerco', dati: c });
     try {
-      const p = await prodottoDaCodice(codice);
+      const p = await prodottoDaCodice(c);
       if (p) setVista({ tipo: 'dettaglio', dati: p });
-      else setVista({ tipo: 'nontrovato', dati: codice });
-    } catch {
-      setVista({ tipo: 'nontrovato', dati: codice, offline: true });
+      else setVista({ tipo: 'nontrovato', dati: c });
+    } catch (e) {
+      console.warn('Codice a barre', e);
+      setVista({ tipo: 'nontrovato', dati: c, errore: e?.codice === 'offline' ? 'offline' : 'server' });
     }
   };
 
@@ -393,9 +416,13 @@ function Aggiungi({ giorno, pasto: pastoIniziale, chiudi, vai }) {
   }
   if (vista?.tipo === 'nontrovato') {
     return html`<div class="col gap-12">
-      <${EmptyState} icon="barcode" title=${vista.offline ? 'Sei offline' : 'Prodotto non trovato'}
-        text=${vista.offline ? 'Per cercare il codice serve internet. Puoi inserire i valori a mano leggendo l\'etichetta.' : 'Questo codice non è in Open Food Facts. Inserisci i valori dell\'etichetta.'} />
-      <${Button} block onClick=${() => setVista({ tipo: 'mano' })}>Inserisci a mano<//>
+      <${EmptyState} icon="barcode"
+        title=${vista.errore === 'offline' ? 'Sei offline' : vista.errore ? 'Il database non risponde' : 'Prodotto non trovato'}
+        text=${vista.errore === 'offline' ? 'Per cercare il codice serve internet. Puoi inserire i valori a mano leggendo l\'etichetta.'
+          : vista.errore ? 'Open Food Facts adesso non risponde. Riprova tra poco, oppure inserisci i valori dell\'etichetta.'
+          : 'Questo codice (' + vista.dati + ') non è in Open Food Facts. Inserisci i valori dell\'etichetta.'} />
+      ${vista.errore && html`<${Button} block onClick=${() => codiceLetto(vista.dati)}>Riprova<//>`}
+      <${Button} block kind=${vista.errore ? 'secondary' : 'primary'} onClick=${() => setVista({ tipo: 'mano' })}>Inserisci a mano<//>
       <${Button} kind="secondary" block onClick=${() => setVista({ tipo: 'scanner' })}>Scansiona di nuovo<//>
     </div>`;
   }

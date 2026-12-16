@@ -277,3 +277,12 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 ## 27. Superserie spegnibile e pulldown (2.24.0)
 - Sul primo esercizio di una superserie c'è l'interruttore "In superserie con ...": spento (`ssNo: true` sulle due voci) gli esercizi si fanno uno alla volta, con il recupero normale. Vale solo per quell'allenamento; la scheda non cambia.
 - Aggiunto "Pulldown alla macchina (due maniglie)" (schiena, macchina), proposto tra i simili di trazioni e lat machine.
+
+## 28. Codice a barre più affidabile e voto per la massa (2.25.0)
+- Prima ogni errore di Open Food Facts diventava "Sei offline", anche il semplice "prodotto non trovato" (OFF risponde 404).
+  Ora: 404 = non trovato; "offline" solo se il telefono è davvero senza rete; altrimenti "Il database non risponde" con Riprova.
+- Nell'app iPhone la richiesta passa da CapacitorHttp (dal telefono, senza blocchi CORS del browser interno), con timeout
+  e secondo tentativo su it.openfoodfacts.org. Un prodotto già mangiato si trova nel telefono anche senza internet.
+- Voto da 1 a 10 "per la massa" nel dettaglio di ogni alimento (core/voto.js): proteine per 100 kcal, calorie utili,
+  carboidrati da pasto; meno punti per zuccheri, grassi saturi, sale e cibi molto lavorati (NOVA 4).
+  I consigli parlano solo di cosa abbinare, mai di mangiare meno.

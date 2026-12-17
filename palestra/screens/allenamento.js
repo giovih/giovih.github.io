@@ -11,8 +11,8 @@ import { apriFoglio, apriMenu, toast } from '../ui/overlay.js';
 import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
 import { useOra, coloreTono } from './comuni.js';
-import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes } from '../core/format.js';
-import { ATTREZZI, GRUPPI, REGOLE, simili, ordineSchede, durataStimata, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
+import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisura } from '../core/format.js';
+import { ATTREZZI, GRUPPI, REGOLE, simili, ordineSchede, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 
@@ -23,7 +23,7 @@ const ICONA_TIPO = { rampa: 'arrowUpRight', sali: 'arrowUpRight', aggiungi: 'plu
    Riga di una serie
    ===================================================================== */
 
-export function SetRow({ numero, prec, kg, reps, kgSugg, repsSugg, fatto, focus, onKg, onReps, onCheck, onPrec, etichetta, unitaKg }) {
+export function SetRow({ numero, prec, kg, reps, kgSugg, repsSugg, fatto, focus, onKg, onReps, onCheck, onPrec, etichetta, unitaKg, misura = 'reps' }) {
   return html`<div class=${'set-row' + (fatto ? ' done' : '')} role="group" aria-label=${etichetta}>
     <span class="sr-num" aria-hidden="true">${numero}</span>
     ${prec && onPrec
@@ -32,7 +32,7 @@ export function SetRow({ numero, prec, kg, reps, kgSugg, repsSugg, fatto, focus,
     <button type="button" class=${'sr-field' + (kgSugg ? ' sugg' : '') + (focus === 'kg' ? ' focus' : '')} onClick=${onKg}
       aria-label=${`${unitaKg}: ${kg ?? 'vuoto'}`}>${kg ?? '–'}</button>
     <button type="button" class=${'sr-field' + (repsSugg ? ' sugg' : '') + (focus === 'reps' ? ' focus' : '')} onClick=${onReps}
-      aria-label=${`Ripetizioni: ${reps ?? 'vuoto'}`}>${reps ?? '–'}</button>
+      aria-label=${`${misura === 'sec' ? 'Secondi' : 'Ripetizioni'}: ${reps ?? 'vuoto'}`}>${reps ?? '–'}${misura === 'sec' && reps != null ? html`<small class="sr-unita">s</small>` : null}</button>
     <button type="button" class="sr-check" onClick=${onCheck} aria-pressed=${fatto ? 'true' : 'false'}
       aria-label=${fatto ? `Serie ${numero} completata, tocca per annullare` : `Completa la serie ${numero}`}>
       <${Icon} name="checkBold" />
@@ -45,7 +45,10 @@ export function SetRow({ numero, prec, kg, reps, kgSugg, repsSugg, fatto, focus,
    ===================================================================== */
 
 function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
-  const prec = ultimaVolta(sedute, v.ex, s.id);
+  const misura = misuraVoce(v);
+  const sec = misura === 'sec';
+  const prec = ultimaVolta(sedute, v.ex, s.id, misura);
+  const prossimaDaFare = v.sets.findIndex(x => !x.fatto);
   const A_ = ATTREZZI[v.eq] || ATTREZZI.mac;
   const conSucc = inSuperserie(s.voci, vi, 1);
   const conPrec = inSuperserie(s.voci, vi, -1);
@@ -79,7 +82,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
       <div class="grow">
         <div class="ex-name">${v.ex}</div>
         <div class="ex-meta">
-          <span class="num">${fmtSetsReps(v.sets.length, v.min, v.max)}</span>
+          <span class="num">${fmtSetsReps(v.sets.length, v.min, v.max, misura)}</span>
           <span aria-hidden="true">·</span>
           <span>${conSucc ? 'senza pausa' : 'recupero ' + fmtRest(v.recMin, v.recMax)}</span>
           ${v.eq === 'man' && html`<${Chip} tono=${s.tono}>kg per manubrio<//>`}
@@ -94,7 +97,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
     ${v.msg && html`<div class="ex-hint"><${Icon} name=${ICONA_TIPO[v.tipo] || 'sparkles'} /><span>${v.msg}</span></div>`}
     ${prec?.nota && html`<div class="ex-note"><b>Nota dell'ultima volta:</b> ${prec.nota}</div>`}
     ${v.nota && html`<div class="ex-note">${v.nota}</div>`}
-    <div class="sets-head" aria-hidden="true"><span>Serie</span><span>Prima</span><span>${v.eq === 'man' ? 'kg/man.' : v.eq === 'cl' ? '+kg' : 'kg'}</span><span>Rip.</span><span></span></div>
+    <div class="sets-head" aria-hidden="true"><span>Serie</span><span>Prima</span><span>${v.eq === 'man' ? 'kg/man.' : v.eq === 'cl' ? '+kg' : 'kg'}</span><span>${nomeMisura(misura, true)}</span><span></span></div>
     ${v.sets.map((x, si) => {
       const val = A.valoriSerie(v, si);
       const p = prec?.sets[si];
@@ -103,7 +106,8 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
       const drop = settDrop && v.drop && si === v.sets.length - 1 && !s.scarico;
       return html`
         <${SetRow} numero=${si + 1}
-          prec=${p ? `${fmtNum(p.kg)} × ${p.reps}` : null}
+          prec=${p ? (sec ? `${p.kg > 0 ? fmtNum(p.kg) + ' × ' : ''}${p.reps} s` : `${fmtNum(p.kg)} × ${p.reps}`) : null}
+          misura=${misura}
           kg=${tKg != null ? (tKg || '0') : val.kg == null ? null : fmtNum(val.kg)}
           reps=${tReps != null ? (tReps || '0') : val.reps}
           kgSugg=${tKg == null && val.kgSuggerito && !x.fatto} repsSugg=${tReps == null && val.repsSuggerito && !x.fatto}
@@ -116,6 +120,10 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
           onPrec=${p && !x.fatto ? () => { aptico(); A.aggiornaSerie(s.id, vi, si, { kg: p.kg, reps: p.reps }); } : null} />
         ${drop && html`<div class="sr-drop-row"><${Icon} name="flame" size=${14} />Drop set: a cedimento, poi ${val.kg ? fmtNum(Math.round(val.kg * 0.75 * 2) / 2) + ' kg' : '-25%'} e di nuovo a cedimento. Segna solo la serie normale.</div>`}`;
     })}
+    ${sec && prossimaDaFare >= 0 && html`<div class="mt-8"><${Button} kind="tinted" small block icon="stopwatch"
+      onClick=${() => { chiudiTastierino(); apriCronometro({ v, si: prossimaDaFare, obiettivo: A.valoriSerie(v, prossimaDaFare).reps || v.min,
+        onFatto: secondi => { A.aggiornaSerie(s.id, vi, prossimaDaFare, { reps: secondi }); onCampo(vi, prossimaDaFare, 'check'); } }); }}>
+      Cronometro · serie ${prossimaDaFare + 1}<//></div>`}
     ${mostraSS && html`<div class="clean-row">
       <span>In superserie con ${s.voci[compagno].ex}</span>
       <${Toggle} small checked=${!v.ssNo} label="Superserie" onChange=${on => { aptico(); A.impostaSuperserie(s.id, vi, on); toast(on ? 'Superserie attiva' : 'Fai un esercizio alla volta'); }} />
@@ -158,8 +166,9 @@ function apriAggiungi(s, dopo = null) {
   apriSceltaEsercizio({
     titolo: 'Aggiungi esercizio',
     gruppo: dopo != null ? s.voci[dopo]?.gruppo : null,
-    onScegli: nome => {
-      A.aggiungiEsercizio(s.id, nome, dopo);
+    chiedi: true, // ripetizioni o secondi?
+    onScegli: (nome, misura) => {
+      A.aggiungiEsercizio(s.id, nome, dopo, misura);
       toast(`${nome} aggiunto`, 'plus');
       const pos = dopo == null ? s.voci.length : dopo + 1;
       setTimeout(() => document.getElementById('ex-' + pos)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
@@ -296,17 +305,94 @@ function BarraRecupero({ sessioneId }) {
 }
 
 /* =====================================================================
+   Cronometro per gli esercizi a tempo (plank, appeso alla sbarra…)
+   ===================================================================== */
+
+function apriCronometro({ v, si, obiettivo, onFatto }) {
+  apriFoglio(chiudi => html`<${Cronometro} v=${v} si=${si} obiettivo=${obiettivo}
+    onFatto=${sec => { chiudi(); onFatto(sec); }} onAnnulla=${chiudi} />`, { titolo: `${v.ex} · serie ${si + 1}` });
+}
+
+function Cronometro({ obiettivo, onFatto, onAnnulla }) {
+  const [stato, setStato] = useState('pronto'); // pronto | conto | via | pausa
+  const [ms, setMs] = useState(0);
+  const inizio = useRef(0);
+  const accumulato = useRef(0);
+  const avvisato = useRef(false);
+  const preparazione = 3;
+  const [conta, setConta] = useState(preparazione);
+
+  // conto alla rovescia di 3 secondi per mettersi in posizione
+  useEffect(() => {
+    if (stato !== 'conto') return;
+    if (conta <= 0) { aptico('successo'); inizio.current = performance.now(); setStato('via'); return; }
+    aptico();
+    const t = setTimeout(() => setConta(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [stato, conta]);
+
+  useEffect(() => {
+    if (stato !== 'via') return;
+    schermoAcceso(true);
+    let raf;
+    const giro = () => {
+      const tot = accumulato.current + performance.now() - inizio.current;
+      setMs(tot);
+      if (!avvisato.current && tot >= obiettivo * 1000) { avvisato.current = true; aptico('successo'); suonoFine(); }
+      raf = requestAnimationFrame(giro);
+    };
+    raf = requestAnimationFrame(giro);
+    return () => cancelAnimationFrame(raf);
+  }, [stato]);
+
+  const pausa = () => { accumulato.current += performance.now() - inizio.current; setStato('pausa'); aptico(); };
+  const riprendi = () => { inizio.current = performance.now(); setStato('via'); aptico(); };
+  const secondi = Math.floor(ms / 1000);
+  const resto = Math.max(0, obiettivo - secondi);
+  const oltre = secondi > obiettivo;
+  const frazione = Math.min(1, ms / (obiettivo * 1000));
+  const R = 88, C = 2 * Math.PI * R;
+  const fatto = () => { aptico('successo'); onFatto(Math.max(1, secondi)); };
+
+  return html`<div class="crono">
+    <div class="crono-cerchio">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r=${R} class="crono-base" />
+        <circle cx="100" cy="100" r=${R} class=${'crono-avanz' + (oltre ? ' oltre' : '')}
+          stroke-dasharray=${C} stroke-dashoffset=${C * (1 - frazione)} transform="rotate(-90 100 100)" />
+      </svg>
+      <div class="crono-testo" role="timer" aria-live="off">
+        ${stato === 'conto'
+          ? html`<b class="num">${conta}</b><small>mettiti in posizione</small>`
+          : html`<b class="num">${oltre ? '+' + (secondi - obiettivo) : stato === 'pronto' ? obiettivo : resto}</b>
+            <small>${stato === 'pronto' ? 'secondi da tenere' : oltre ? 'oltre l\'obiettivo' : `fatti ${secondi} di ${obiettivo}`}</small>`}
+      </div>
+    </div>
+    <div class="col gap-8 mt-16">
+      ${stato === 'pronto' && html`<${Button} block icon="play" onClick=${() => { aptico(); setConta(preparazione); setStato('conto'); }}>Via<//>`}
+      ${stato === 'conto' && html`<${Button} kind="secondary" block onClick=${() => setStato('pronto')}>Annulla<//>`}
+      ${stato === 'via' && html`<${Button} block icon="checkBold" onClick=${() => { pausa(); fatto(); }}>Fatto: ${secondi} s<//>
+        <${Button} kind="secondary" block onClick=${pausa}>Pausa<//>`}
+      ${stato === 'pausa' && html`<${Button} block icon="checkBold" onClick=${fatto}>Segna ${secondi} s<//>
+        <${Button} kind="secondary" block icon="play" onClick=${riprendi}>Riprendi<//>`}
+      ${(stato === 'pronto' || stato === 'pausa') && html`<${Button} kind="plain" block onClick=${onAnnulla}>Chiudi senza segnare<//>`}
+    </div>
+  </div>`;
+}
+
+/* =====================================================================
    Riepilogo
    ===================================================================== */
 
 /** "Nuovo record: Panca piana 50 kg × 8" (o il massimale stimato, o le ripetizioni a corpo libero). */
 export function testoRecord(r) {
-  if (r.tipo === 'reps') return `Nuovo record: ${r.ex}, ${r.reps} ripetizioni`;
+  const u = r.misura === 'sec' ? ' s' : '';
+  if (r.tipo === 'reps') return r.misura === 'sec' ? `Nuovo record: ${r.ex}, ${r.reps} secondi` : `Nuovo record: ${r.ex}, ${r.reps} ripetizioni`;
   if (r.tipo === 'forza') return `Nuovo record: ${r.ex}, 1RM stimato ${fmtNum(r.e1rm)} kg`;
-  return `Nuovo record: ${r.ex}, ${fmtNum(r.kg)} kg × ${r.reps}`;
+  return `Nuovo record: ${r.ex}, ${fmtNum(r.kg)} kg × ${r.reps}${u}`;
 }
-const dettaglioRecord = x => x.tipo === 'reps' ? `${x.reps} ripetizioni`
-  : x.tipo === 'forza' ? `${fmtNum(x.kg)} kg × ${x.reps} · 1RM ${fmtNum(x.e1rm)}` : `${fmtNum(x.kg)} kg × ${x.reps}`;
+const dettaglioRecord = x => x.tipo === 'reps' ? (x.misura === 'sec' ? `${x.reps} secondi` : `${x.reps} ripetizioni`)
+  : x.tipo === 'forza' ? `${fmtNum(x.kg)} kg × ${x.reps} · 1RM ${fmtNum(x.e1rm)}` : `${fmtNum(x.kg)} kg × ${x.reps}${x.misura === 'sec' ? ' s' : ''}`;
 
 /** Apre il riepilogo di un allenamento già finito (dalla scheda Oggi). */
 export function apriRiepilogo(sessione) {
@@ -332,7 +418,7 @@ function Riepilogo({ r, onFatto, conIntestazione }) {
     ${r.record.length > 0 && html`<div class="section-label">Nuovi record</div>
       <div class="list">${r.record.map(x => html`<div class="row has-icon">
         <span class="row-icon" style="--tile:var(--tono-ambra)"><${Icon} name="trophy" /></span>
-        <span class="row-main"><span class="row-title">${x.ex}</span><span class="row-sub">${x.tipo === 'peso' ? 'Record di peso' : x.tipo === 'forza' ? 'Record di forza (1RM stimato)' : 'Record di ripetizioni'}</span></span>
+        <span class="row-main"><span class="row-title">${x.ex}</span><span class="row-sub">${x.tipo === 'peso' ? 'Record di peso' : x.tipo === 'forza' ? 'Record di forza (1RM stimato)' : x.misura === 'sec' ? 'Record di tempo' : 'Record di ripetizioni'}</span></span>
         <span class="row-detail num">${dettaglioRecord(x)}</span>
       </div>`)}</div>`}
     <div class="section-label">Rispetto alla volta prima e prossima volta</div>
@@ -344,7 +430,7 @@ function Riepilogo({ r, onFatto, conIntestazione }) {
           ${p.tipo === 'sali' && html`<${Icon} name="arrowUp" size=${12} />`}${p.msg}
         </span>
       </span>
-      <span class="prossima-val num">${p.kg != null ? `${fmtNum(p.kg)} kg` : ''}<small>${p.reps.length} × ${p.reps[0]}</small></span>
+      <span class="prossima-val num">${p.kg != null ? `${fmtNum(p.kg)} kg` : ''}<small>${p.reps.length} × ${p.reps[0]}${p.misura === 'sec' ? ' s' : ''}</small></span>
     </div>`)}</div>
     ${conIntestazione && s.libero && html`<div class="mt-24">${salvata
       ? html`<div class="callout"><span class="co-icon"><${Icon} name="checkCircle" /></span><span class="grow"><span class="co-text">Salvata come scheda: la trovi in Cambia scheda.</span></span></div>`
@@ -404,10 +490,10 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
     };
     apriTastierino({
       chiave: `${vi}-${si}-${tipo}`,
-      titolo: html`<b>${v.ex}</b> · serie ${si + 1} · ${tipo === 'kg' ? (ATTREZZI[v.eq]?.peso || 'kg') : 'ripetizioni'}`,
+      titolo: html`<b>${v.ex}</b> · serie ${si + 1} · ${tipo === 'kg' ? (ATTREZZI[v.eq]?.peso || 'kg') : nomeMisura(misuraVoce(v))}`,
       valore: tipo === 'kg' ? val.kg : val.reps,
       decimali: tipo === 'kg',
-      passo: tipo === 'kg' ? (PASSO_KG[v.eq] || 2.5) : 1,
+      passo: tipo === 'kg' ? (PASSO_KG[v.eq] || 2.5) : misuraVoce(v) === 'sec' ? 5 : 1,
       etichettaAvanti: tipo === 'kg' ? 'Avanti' : (v.sets[si].fatto ? 'Fine' : 'Completa'),
       onCambia: n => A.aggiornaSerie(s.id, vi, si, tipo === 'kg' ? { kg: n } : { reps: n == null ? null : Math.round(n) }),
       onAvanti: avanti,

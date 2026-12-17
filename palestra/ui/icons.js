@@ -114,6 +114,7 @@ const ICONS = {
   bubble: `<path d="${BUBBLE}"/>`,
   bubbleFill: `<path ${F} d="${BUBBLE}"/>`,
   play: `<path ${F} d="M7.5 5.2v13.6c0 .8.9 1.3 1.6.8l10-6.8c.6-.4.6-1.2 0-1.6l-10-6.8c-.7-.5-1.6 0-1.6.8Z"/>`,
+  pause: `<rect ${F} x="6.5" y="5" width="4" height="14" rx="1.3"/><rect ${F} x="13.5" y="5" width="4" height="14" rx="1.3"/>`,
   forward: `<path ${F} d="M4 6.4v11.2c0 .7.8 1.1 1.4.7l7.6-5.6c.5-.4.5-1 0-1.4L5.4 5.7C4.8 5.3 4 5.7 4 6.4Z"/><path ${F} d="M12 6.4v11.2c0 .7.8 1.1 1.4.7l7.6-5.6c.5-.4.5-1 0-1.4l-7.6-5.6c-.6-.4-1.4 0-1.4.7Z"/>`,
   circle: '<circle cx="12" cy="12" r="9"/>',
   checkCircle: `<circle ${F} cx="12" cy="12" r="10"/><path stroke="var(--on-accent, #fff)" stroke-width="2.2" d="M7.6 12.3l3 3 5.8-6"/>`,

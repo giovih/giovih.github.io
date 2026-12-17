@@ -81,8 +81,10 @@ export const CATALOGO = [
   ['Leg curl da seduto', 'femorali', 'mac'],
   ['Calf raise in piedi', 'polpacci', 'mac'], ['Calf raise alla leg press', 'polpacci', 'mac'],
   ['Calf raise da seduto', 'polpacci', 'mac'],
-  ['Hanging leg raise', 'addome', 'cl'], ['Crunch ai cavi', 'addome', 'cav'], ['Plank', 'addome', 'cl'],
-].map(([nome, gruppo, eq]) => ({ nome, gruppo, eq }));
+  ['Hanging leg raise', 'addome', 'cl'], ['Crunch ai cavi', 'addome', 'cav'], ['Plank', 'addome', 'cl', 'sec'],
+  ['Plank laterale', 'addome', 'cl', 'sec'], ['Hollow hold', 'addome', 'cl', 'sec'],
+  ['Appeso alla sbarra (dead hang)', 'avambracci', 'cl', 'sec'],
+].map(([nome, gruppo, eq, misura]) => (misura ? { nome, gruppo, eq, misura } : { nome, gruppo, eq }));
 
 const r = (ex, serie, min, max, recMin, recMax = recMin, ss = null, drop = false) =>
   ({ ex, serie, min, max, recMin, recMax, ss, drop });
@@ -169,6 +171,10 @@ export function inSuperserie(voci, i, d) {
 }
 
 export const RIGA_NUOVA = { serie: 3, min: 8, max: 12, recMin: 90, recMax: 90, ss: null, drop: false };
+/** Riga nuova per un esercizio a tempo: 3 serie da 20-40 secondi. */
+export const RIGA_SECONDI = { serie: 3, min: 20, max: 40, recMin: 60, recMax: 60, ss: null, drop: false, misura: 'sec' };
+/** Riga nuova con la misura scelta. */
+export const rigaNuova = misura => (misura === 'sec' ? { ...RIGA_SECONDI } : { ...RIGA_NUOVA });
 
 /** Le superserie valgono solo tra esercizi vicini: dopo uno spostamento o una cancellazione sciolgo quelle rimaste sole. */
 export function sistemaSuperserie(righe) {
@@ -198,6 +204,18 @@ export function trovaEsercizio(nome, personalizzati = []) {
 
 export const attrezzoDi = (nome, pers = []) => trovaEsercizio(nome, pers)?.eq || 'mac';
 export const gruppoDi = (nome, pers = []) => trovaEsercizio(nome, pers)?.gruppo || null;
+
+/**
+ * Come si segna un esercizio: 'reps' (ripetizioni) o 'sec' (secondi, es. plank o appeso alla sbarra).
+ * Vince la scelta fatta da te (salvata negli esercizi personali), poi il catalogo.
+ */
+export function misuraDi(nome, pers = []) {
+  const mia = pers.find(e => e?.nome === nome && e.misura);
+  return (mia || trovaEsercizio(nome, pers))?.misura === 'sec' ? 'sec' : 'reps';
+}
+
+/** Misura di una voce o riga salvata: senza il campo è a ripetizioni (così i dati vecchi restano uguali). */
+export const misuraVoce = v => (v?.misura === 'sec' ? 'sec' : 'reps');
 
 /** Durata stimata di una seduta in minuti: ogni serie ~40 s di lavoro + recupero medio. */
 export function durataStimata(scheda) {

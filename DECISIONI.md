@@ -286,3 +286,15 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Voto da 1 a 10 "per la massa" nel dettaglio di ogni alimento (core/voto.js): proteine per 100 kcal, calorie utili,
   carboidrati da pasto; meno punti per zuccheri, grassi saturi, sale e cibi molto lavorati (NOVA 4).
   I consigli parlano solo di cosa abbinare, mai di mangiare meno.
+
+## 29. Esercizi a secondi e atlante dei muscoli (2.26.0)
+- Quando aggiungi un esercizio (allenamento, programma, crea nuovo) l'app chiede "Ripetizioni o secondi?".
+  La scelta si salva sull'esercizio (record `esercizio` con `misura`) e su voce/riga (`misura: 'sec'`; se manca = ripetizioni,
+  quindi i dati vecchi restano uguali). Nel campo `reps` della serie ci sono i secondi.
+- Esercizi a tempo nel catalogo: Plank, Plank laterale, Hollow hold, Appeso alla sbarra (dead hang).
+- Per le serie a secondi: cronometro con 3 secondi di preparazione, anello, suono e vibrazione al traguardo; progressione
+  di +5 secondi; niente volume né 1RM, record "massimo N secondi"; storico separato tra ripetizioni e secondi.
+- Figura del corpo nuova (core/anatomia.js): 15 muscoli davanti e dietro, colore per serie della settimana.
+  Toccandola si apre l'atlante: figura grande, si tocca un muscolo (o un nome) e si vede un'animazione di come si
+  accorcia quando lavora, cosa fa, gli esercizi che lo allenano (prima quelli della tua scheda) e cosa hai fatto in settimana.
+- Corretto: la scena del trapezio mandava in errore l'atlante (nessun perno); test nuovi su scene e muscoli.

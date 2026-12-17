@@ -9,8 +9,8 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { coloreTono } from './comuni.js';
-import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, RIGA_NUOVA, durataStimata, gruppoDi, ordineSchede, sistemaSuperserie } from '../core/scheda.js';
-import { SceltaEsercizio } from './scelta-esercizio.js';
+import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, sistemaSuperserie } from '../core/scheda.js';
+import { SceltaEsercizio, SceltaMisura, chiediMisura } from './scelta-esercizio.js';
 import { fmtRest, fmtSetsReps } from '../core/format.js';
 import { GIORNI, cap } from '../core/dates.js';
 
@@ -88,8 +88,9 @@ export function PaginaScheda({ voce, indietro }) {
 
   const aggiungi = () => apriCatalogo({
     titolo: 'Aggiungi esercizio',
-    onScegli: nome => {
-      S.salvaImpostazioni(i => { i.schede[cod].righe.push({ ex: nome, ...RIGA_NUOVA }); return i; });
+    chiedi: true, // ripetizioni o secondi?
+    onScegli: (nome, misura) => {
+      S.salvaImpostazioni(i => { i.schede[cod].righe.push({ ex: nome, ...rigaNuova(misura) }); return i; });
       toast(`${nome} aggiunto`, 'plus');
     },
   });
@@ -118,7 +119,7 @@ export function PaginaScheda({ voce, indietro }) {
           <span class="re-n num">${i + 1}</span>
           <span class="row-main">
             <span class="row-title">${r.ex}</span>
-            <span class="row-sub num">${fmtSetsReps(r.serie, r.min, r.max)} · recupero ${fmtRest(r.recMin, r.recMax)}${gruppoDi(r.ex, pers) ? ` · ${GRUPPI[gruppoDi(r.ex, pers)].toLowerCase()}` : ''}</span>
+            <span class="row-sub num">${fmtSetsReps(r.serie, r.min, r.max, misuraVoce(r))} · recupero ${fmtRest(r.recMin, r.recMax)}${gruppoDi(r.ex, pers) ? ` · ${GRUPPI[gruppoDi(r.ex, pers)].toLowerCase()}` : ''}</span>
           </span>
           ${(conSucc || conPrec) && html`<${Chip} kind="accent">SS<//>`}
           ${r.drop && html`<${Chip}>Drop<//>`}
@@ -156,7 +157,7 @@ function EditorRiga({ cod, indice, chiudi }) {
   const r = righe[i];
   if (!r) return html`<${EmptyState} icon="list" title="Esercizio tolto" />`;
   const modifica = fn => S.salvaImpostazioni(x => { fn(x.schede[cod].righe); return x; });
-  const set = patch => modifica(rr => { Object.assign(rr[i], patch); });
+  const set = patch => modifica(rr => { Object.assign(rr[i], patch); if (rr[i].misura !== 'sec') delete rr[i].misura; });
   const conSucc = r.ss != null && righe[i + 1]?.ss === r.ss;
   const succ = righe[i + 1];
 
@@ -196,8 +197,15 @@ function EditorRiga({ cod, indice, chiudi }) {
   };
   const cambia = () => apriCatalogo({
     titolo: 'Cambia esercizio', gruppo: gruppoDi(r.ex, A.esercizi()),
-    onScegli: nome => { set({ ex: nome }); toast(`Ora c'è ${nome}`, 'swap'); },
+    onScegli: (nome, misura = misuraDi(nome, A.esercizi())) => {
+      set({ ex: nome, ...(misura !== misuraVoce(r) ? datiMisura(misura) : {}) });
+      toast(`Ora c'è ${nome}`, 'swap');
+    },
   });
+  // cambiando misura riparto dall'intervallo tipico (8-12 ripetizioni o 20-40 secondi)
+  const datiMisura = m => { const b = rigaNuova(m); return { misura: m === 'sec' ? 'sec' : undefined, min: b.min, max: b.max }; };
+  const misura = misuraVoce(r);
+  const sec = misura === 'sec';
 
   const opzRec = RECUPERI.map(s => ({ value: s, label: fmtRec(s) }));
   return html`<div class="editor-riga">
@@ -211,12 +219,17 @@ function EditorRiga({ cod, indice, chiudi }) {
     <div class="list mt-16">
       <${RigaNumero} title="Serie" value=${r.serie} min=${1} max=${8} onChange=${v => set({ serie: v })} />
     </div>
-    <${SectionLabel}>Ripetizioni per serie<//>
+    <${SectionLabel}>Come lo segni<//>
+    <div class="card" style="padding:12px 14px"><${SceltaMisura} valore=${misura} onCambia=${m => { if (m !== misura) { A.impostaMisura(r.ex, m); set(datiMisura(m)); } }} /></div>
+    <${SectionLabel}>${sec ? 'Secondi per serie' : 'Ripetizioni per serie'}<//>
     <div class="list">
-      <${RigaNumero} title="Da" value=${r.min} min=${1} max=${50} onChange=${v => set({ min: v, max: Math.max(v, r.max) })} />
-      <${RigaNumero} title="A" value=${r.max} min=${r.min} max=${50} onChange=${v => set({ max: v })} />
+      <${RigaNumero} title="Da" value=${r.min} min=${sec ? 5 : 1} max=${sec ? 300 : 50} step=${sec ? 5 : 1} unit=${sec ? 's' : null}
+        onChange=${v => set({ min: v, max: Math.max(v, r.max) })} />
+      <${RigaNumero} title="A" value=${r.max} min=${r.min} max=${sec ? 300 : 50} step=${sec ? 5 : 1} unit=${sec ? 's' : null} onChange=${v => set({ max: v })} />
     </div>
-    <${SectionFoot}>Si parte dal numero più basso e si sale di una ripetizione a settimana; arrivato in cima in tutte le serie, più peso.<//>
+    <${SectionFoot}>${sec
+      ? 'Si parte dal tempo più basso e si aggiungono 5 secondi a settimana; arrivato in cima in tutte le serie, più peso (o zavorra).'
+      : 'Si parte dal numero più basso e si sale di una ripetizione a settimana; arrivato in cima in tutte le serie, più peso.'}<//>
     <${SectionLabel}>Recupero<//>
     <div class="list">
       <${RigaScelta} title="Da" value=${r.recMin} options=${opzRec} onChange=${v => set({ recMin: v, recMax: Math.max(v, r.recMax) })} />
@@ -236,8 +249,12 @@ function EditorRiga({ cod, indice, chiudi }) {
 }
 
 /** Elenco di tutti gli esercizi (catalogo + creati da te), con ricerca e "Crea un esercizio". */
-export function apriCatalogo({ titolo, gruppo = null, onScegli }) {
-  apriFoglio(chiudi => html`<${SceltaEsercizio} gruppo=${gruppo} onScegli=${n => { chiudi(); onScegli(n); }} />`, { titolo, alto: true });
+export function apriCatalogo({ titolo, gruppo = null, onScegli, chiedi = false }) {
+  apriFoglio(chiudi => html`<${SceltaEsercizio} gruppo=${gruppo} onScegli=${(n, misura) => {
+    chiudi();
+    if (misura || !chiedi) onScegli(n, misura || misuraDi(n, A.esercizi()));
+    else setTimeout(() => chiediMisura(n, m => onScegli(n, m)), 200);
+  }} />`, { titolo, alto: true });
 }
 
 /* =====================================================================

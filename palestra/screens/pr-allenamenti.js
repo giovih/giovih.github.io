@@ -9,11 +9,11 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { useOggi, pref, setPref, coloreTono } from './comuni.js';
-import { GRUPPI, gruppoDi, attrezzoDi, ATTREZZI } from '../core/scheda.js';
+import { GRUPPI, gruppoDi, attrezzoDi, ATTREZZI, misuraVoce } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { puntiEsercizio, eserciziFatti, statistiche, serieFatte, serieMigliore, recordBattuti, forzaStimata } from '../core/progression.js';
 import { seriePerGruppo, giornoSeduta } from '../core/stats.js';
-import { fmtNum, fmtInt, fmtDelta, fmtMinutes, plural } from '../core/format.js';
+import { fmtNum, fmtInt, fmtDelta, fmtMinutes, plural, fmtSerie } from '../core/format.js';
 import { isoDay, parseDay, addDaysIso, mondayOf, formatDayShort, formatDayLong, cap, MESI, MESI_BREVI, GIORNI_BREVI, weekdayIt } from '../core/dates.js';
 import { normalizza } from '../core/foods.js';
 import { RigaRecord } from './pr-record.js';
@@ -21,7 +21,18 @@ import { FiguraCorpo, datiCorpo } from './pr-figura.js';
 
 const ora = iso => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 const giornoBreve = g => formatDayShort(parseDay(g));
-const setsTesto = sets => sets.map(x => (x.kg > 0 ? `${fmtNum(x.kg)} × ${x.reps}` : `${x.reps}`)).join(' · ');
+const setsTesto = (sets, misura = 'reps') => sets.map(x => (misura === 'sec'
+  ? (x.kg > 0 ? `${fmtNum(x.kg)} × ${x.reps} s` : `${x.reps} s`)
+  : (x.kg > 0 ? `${fmtNum(x.kg)} × ${x.reps}` : `${x.reps}`))).join(' · ');
+
+/** Misura dell'ultima volta che hai fatto un esercizio (ripetizioni o secondi). */
+function misuraRecente(sedute, nome) {
+  for (const s of [...sedute].sort((a, b) => (b.data || '').localeCompare(a.data || ''))) {
+    const v = s.voci?.find(v => v.ex === nome && serieFatte(v).length);
+    if (v) return misuraVoce(v);
+  }
+  return 'reps';
+}
 
 export function Allenamenti({ vai }) {
   const oggi = useOggi();
@@ -197,11 +208,15 @@ function Esercizio({ sedute, oggi }) {
   const attuale = fatti.includes(nome) ? nome : fatti[0];
   if (!attuale) return null;
 
-  const punti = puntiEsercizio(sedute, attuale);
-  const corpoLibero = punti.every(p => p.kg <= 0);
+  const misura = misuraRecente(sedute, attuale);
+  const sec = misura === 'sec';
+  const punti = puntiEsercizio(sedute, attuale, misura);
+  if (!punti.length) return null;
+  // a tempo: si guarda il tempo (anche con la zavorra non c'è un massimale da stimare)
+  const corpoLibero = sec || punti.every(p => p.kg <= 0);
   const m = corpoLibero ? 'reps' : metrica;
   const valore = p => (m === 'forza' ? p.forza : m === 'kg' ? p.kg : p.reps);
-  const unita = m === 'reps' ? 'rip.' : 'kg';
+  const unita = m === 'reps' ? (sec ? 's' : 'rip.') : 'kg';
   const dati = punti.map(p => ({ giorno: giornoSeduta(p), y: valore(p), cavo: p.scarico, p }));
   const record = serieMigliore(punti.flatMap(p => p.sets.filter(x => !p.scarico)));
   const primo = punti[0], ultimo = punti.at(-1);
@@ -210,7 +225,7 @@ function Esercizio({ sedute, oggi }) {
   const fumetto = q => ({
     valore: `${fmtNum(q.y)} ${unita}`,
     data: cap(formatDayLong(parseDay(q.giorno))),
-    righe: [{ testo: setsTesto(q.p.sets) }, ...(q.p.scarico ? [{ testo: 'Settimana di scarico' }] : [])],
+    righe: [{ testo: setsTesto(q.p.sets, misura) }, ...(q.p.scarico ? [{ testo: 'Settimana di scarico' }] : [])],
   });
   const descr = `${attuale}: ${METRICHE.find(x => x.value === m).label.toLowerCase()} in ${plural(punti.length, 'seduta', 'sedute')}, da ${fmtNum(valore(primo))} a ${fmtNum(valore(ultimo))} ${unita}.`;
 
@@ -225,10 +240,10 @@ function Esercizio({ sedute, oggi }) {
         <${Icon} name="chevronDown" size=${16} class="tertiary" />
       </button>
       <div class="es-stat">
-        <${StatTile} small label="Record" value=${record ? (record.kg > 0 ? `${fmtNum(record.kg)} × ${record.reps}` : `${record.reps} rip.`) : '–'} />
+        <${StatTile} small label="Record" value=${record ? fmtSerie(record, misura) : '–'} />
         ${!corpoLibero && html`<${StatTile} small label="Forza stimata" value=${fmtNum(ultimo.forza)} unit="kg"
           foot=${punti.length > 1 ? `${fmtDelta(ultimo.forza - primo.forza)} kg dalla prima` : 'prima seduta'} />`}
-        ${corpoLibero && html`<${StatTile} small label="Ripetizioni" value=${ultimo.reps}
+        ${corpoLibero && html`<${StatTile} small label=${sec ? 'Secondi in tutto' : 'Ripetizioni'} value=${ultimo.reps}
           foot=${punti.length > 1 ? `${fmtDelta(ultimo.reps - primo.reps, 0)} dalla prima` : 'prima seduta'} />`}
       </div>
       ${!corpoLibero && html`<div class="mt-12"><${Segmented} options=${METRICHE} value=${m} onChange=${cambiaMetrica} label="Cosa mostrare" /></div>`}
@@ -239,7 +254,7 @@ function Esercizio({ sedute, oggi }) {
       </div>
       <p class="t-foot secondary mt-8">${m === 'forza'
         ? 'Forza stimata: il peso che alzeresti per una ripetizione, calcolato dalla serie migliore di ogni seduta.'
-        : m === 'kg' ? 'Il peso più alto usato in ogni seduta.' : 'Le ripetizioni di tutte le serie di ogni seduta.'}
+        : m === 'kg' ? 'Il peso più alto usato in ogni seduta.' : sec ? 'I secondi di tutte le serie di ogni seduta.' : 'Le ripetizioni di tutte le serie di ogni seduta.'}
         ${punti.some(p => p.scarico) ? ' I punti vuoti sono settimane di scarico.' : ''}</p>
     <//>
     <${SectionLabel}>Ultime volte<//>
@@ -247,7 +262,7 @@ function Esercizio({ sedute, oggi }) {
       ${[...punti].reverse().slice(0, 6).map(p => html`<div class="row">
         <span class="row-main">
           <span class="row-title">${cap(formatDayShort(new Date(p.data)))}${p.scarico ? html` <span class="t-foot secondary">· scarico</span>` : ''}</span>
-          <span class="row-sub num">${setsTesto(p.sets)}</span>
+          <span class="row-sub num">${setsTesto(p.sets, misura)}</span>
         </span>
         ${!corpoLibero && html`<span class="row-detail num">${fmtNum(p.forza)} kg</span>`}
       </div>`)}
@@ -283,12 +298,13 @@ function SceltaEsercizio({ attuale, fatti, onScegli }) {
       <div class="section-label">${g.titolo}</div>
       <div class="list">
         ${g.nomi.map(n => {
-          const pt = puntiEsercizio(sedute, n);
+          const mis = misuraRecente(sedute, n);
+          const pt = puntiEsercizio(sedute, n, mis);
           const u = pt.at(-1);
           return html`<button type="button" class="row" onClick=${() => { aptico(); onScegli(n); }}>
             <span class="row-main">
               <span class="row-title">${n}</span>
-              <span class="row-sub num">${u ? `${plural(pt.length, 'seduta', 'sedute')} · ultima ${setsTesto(u.sets.slice(0, 1))}` : ''}</span>
+              <span class="row-sub num">${u ? `${plural(pt.length, 'seduta', 'sedute')} · ultima ${setsTesto(u.sets.slice(0, 1), mis)}` : ''}</span>
             </span>
             ${n === attuale && html`<${Icon} name="checkBold" size=${16} class="accent" />`}
           </button>`;
@@ -373,8 +389,8 @@ function DettaglioSeduta({ id, chiudi }) {
           ${sets.map((x, i) => html`<div class="ds-serie-riga num">
             <span class="ds-n">${i + 1}</span>
             <span>${x.kg > 0 ? `${fmtNum(x.kg)} kg` : 'corpo libero'}</span>
-            <span>× ${x.reps}</span>
-            <span class="tertiary">${x.kg > 0 ? `${fmtNum(Math.round(forzaStimata(x.kg, x.reps) * 2) / 2)} kg 1RM` : ''}</span>
+            <span>× ${x.reps}${misuraVoce(v) === 'sec' ? ' s' : ''}</span>
+            <span class="tertiary">${x.kg > 0 && misuraVoce(v) !== 'sec' ? `${fmtNum(Math.round(forzaStimata(x.kg, x.reps) * 2) / 2)} kg 1RM` : ''}</span>
           </div>`)}
         </div>
         ${v.pulita === false && html`<div class="t-foot secondary mt-8">Tecnica non del tutto pulita</div>`}

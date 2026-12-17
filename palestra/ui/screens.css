@@ -526,33 +526,83 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .record-1rm b { font-size: 1.118rem; font-weight: 700; }
 .record-1rm small { font-size: 0.706rem; color: var(--label-2); }
 
-/* ---------- figura del corpo (Progressi > Allenamenti) ---------- */
+/* ---------- figura del corpo (Progressi > Allenamenti) e atlante dei muscoli ---------- */
 .corpo { margin: 4px 0 16px; }
 .corpo-figure { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.corpo-figure figure { margin: 0; text-align: center; }
-.corpo-figure svg { width: 100%; max-width: 150px; height: auto; display: block; margin: 0 auto; overflow: visible; }
-.corpo-figure figcaption { font-size: 0.8rem; color: var(--label-2); margin-top: 4px; }
-.corpo-n { fill: var(--fill); }
-.corpo-m { fill: var(--fill); stroke: transparent; stroke-width: 1.2; cursor: pointer; transition: fill .25s, stroke .25s; -webkit-tap-highlight-color: transparent; outline: none; }
-.corpo-m.l1 { fill: color-mix(in srgb, var(--accent) 32%, var(--fill)); }
-.corpo-m.l2 { fill: color-mix(in srgb, var(--accent) 55%, transparent); }
-.corpo-m.l3 { fill: color-mix(in srgb, var(--accent) 80%, transparent); }
+.corpo-tocca { display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 6px 0 2px; border-radius: 18px;
+  color: inherit; -webkit-tap-highlight-color: transparent; transition: background .2s, transform .2s; }
+.corpo-tocca:active { background: var(--fill-2); transform: scale(.98); }
+.corpo-cap { font-size: 0.8rem; color: var(--label-2); margin-top: 4px; }
+.corpo-svg { width: 100%; max-width: 150px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+.corpo-svg.grande { max-width: none; width: auto; height: min(52vh, 460px); }
+.corpo-pelle { fill: color-mix(in srgb, var(--label) 7%, var(--card)); stroke: color-mix(in srgb, var(--label) 12%, transparent); stroke-width: .8; }
+.corpo-n { fill: color-mix(in srgb, var(--label) 12%, var(--card)); }
+.corpo-m { fill: color-mix(in srgb, var(--label) 16%, var(--card)); stroke: var(--card); stroke-width: 1.1; stroke-linejoin: round;
+  cursor: pointer; transition: fill .25s, opacity .25s; -webkit-tap-highlight-color: transparent; outline: none; }
+.corpo-luce path { fill: inherit; }
+.corpo-m .corpo-luce { pointer-events: none; }
+.corpo-m.l1 { fill: color-mix(in srgb, var(--accent) 35%, var(--card)); }
+.corpo-m.l2 { fill: color-mix(in srgb, var(--accent) 58%, var(--card)); }
+.corpo-m.l3 { fill: color-mix(in srgb, var(--accent) 80%, var(--card)); }
 .corpo-m.l4 { fill: var(--accent); }
-.corpo-m.indietro { stroke: var(--tono-ambra); stroke-dasharray: 2.2 1.6; }
-.corpo-m:focus-visible { stroke: var(--label); stroke-dasharray: none; }
-.corpo-m:active { opacity: .7; }
+.corpo-m.indietro > path { stroke: var(--tono-ambra); stroke-dasharray: 3 2; stroke-width: 1.6; }
+.corpo-m.spento { opacity: .45; }
+.corpo-m.scelto { fill: var(--tono-ambra); animation: muscolo-pulsa 1.6s ease-in-out infinite; }
+.corpo-m:focus-visible > path { stroke: var(--label); stroke-width: 2; stroke-dasharray: none; }
+@keyframes muscolo-pulsa { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+@media (prefers-reduced-motion: reduce) { .corpo-m.scelto { animation: none; } }
 .corpo-legenda { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin-top: 12px; font-size: 0.78rem; color: var(--label-2); }
 .corpo-chiave { display: inline-flex; align-items: center; gap: 5px; }
-.corpo-chiave i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--fill); }
-.corpo-chiave i.l1 { background: color-mix(in srgb, var(--accent) 32%, var(--fill)); }
-.corpo-chiave i.l2 { background: color-mix(in srgb, var(--accent) 55%, transparent); }
-.corpo-chiave i.l3 { background: color-mix(in srgb, var(--accent) 80%, transparent); }
+.corpo-chiave i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--label) 16%, var(--card)); }
+.corpo-chiave i.l1 { background: color-mix(in srgb, var(--accent) 35%, var(--card)); }
+.corpo-chiave i.l2 { background: color-mix(in srgb, var(--accent) 58%, var(--card)); }
+.corpo-chiave i.l3 { background: color-mix(in srgb, var(--accent) 80%, var(--card)); }
 .corpo-chiave i.l4 { background: var(--accent); }
 .corpo-chiave i.indietro { background: transparent; border: 1.5px dashed var(--tono-ambra); }
 .corpo-indietro { margin-top: 12px; padding: 10px 12px; border-radius: 14px; font-size: 0.86rem; line-height: 1.4;
   background: color-mix(in srgb, var(--tono-ambra) 14%, transparent); color: var(--label); }
-.corpo-dett-testa { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
-.corpo-dett .list { margin-top: 4px; }
+.corpo-ingrandisci { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 600; text-align: left; }
+.corpo-ingrandisci span { flex: 1; min-width: 0; }
+.atlante-figura { display: flex; justify-content: center; margin: 14px 0 6px; }
+.atlante-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; margin: 0 -2px; scrollbar-width: none; }
+.atlante-chips::-webkit-scrollbar { display: none; }
+.atlante-chips .scelta { flex: none; }
+.muscolo-scheda { padding-top: 8px; scroll-margin-top: 12px; }
+.ms-testa { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
+.ms-serie { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
+.ms-serie b { font-size: 1.5rem; line-height: 1; }
+.ms-serie small { font-size: 0.68rem; line-height: 1.15; font-weight: 600; }
+.ms-anim { padding: 12px 14px; }
+.ms-anim .t-foot { margin: 6px 0 0; text-align: center; }
+.ms-testo { padding: 14px 16px; }
+.ms-testo p { margin: 0; line-height: 1.45; }
+.ms-consiglio { display: flex; gap: 8px; margin-top: 10px !important; color: var(--label-2); font-size: 0.9rem; }
+.ms-consiglio .icon { flex: none; margin-top: 2px; color: var(--accent); }
+.movimento { --mov-pelle: color-mix(in srgb, var(--label) 9%, var(--card)); --mov-bordo: color-mix(in srgb, var(--label) 26%, var(--card)); }
+.mov-svg { display: block; width: 100%; max-width: 320px; height: auto; margin: 4px auto 0; overflow: visible; }
+.mov-ombra { fill: color-mix(in srgb, var(--label) 6%, transparent); }
+.mov-osso { stroke: var(--mov-pelle); stroke-linecap: round; fill: none; }
+.mov-bordo { stroke: var(--mov-bordo); stroke-linecap: round; fill: none; }
+.mov-osso-pieno { fill: var(--mov-pelle); stroke: var(--mov-bordo); stroke-width: 1.2; }
+.mov-testa { fill: color-mix(in srgb, var(--label) 13%, var(--card)); }
+.mov-perno { fill: var(--mov-bordo); }
+.mov-alone { fill: var(--card); stroke: var(--tono-ambra); stroke-width: 7; stroke-linejoin: round; stroke-opacity: .15; }
+.mov-muscolo { fill: var(--tono-ambra); fill-opacity: .75; stroke: color-mix(in srgb, var(--tono-ambra) 75%, #000); stroke-width: .9; stroke-linejoin: round; }
+.mov-fibre { fill: none; stroke: color-mix(in srgb, var(--tono-ambra) 55%, #000); stroke-width: .7; stroke-linecap: round; stroke-opacity: .45; }
+.mov-tendine { stroke: color-mix(in srgb, var(--tono-ambra) 45%, var(--label-2)); stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.mov-peso rect { fill: color-mix(in srgb, var(--label) 55%, var(--card)); }
+.mov-peso .mov-manico { fill: color-mix(in srgb, var(--label) 35%, var(--card)); }
+.mov-attrezzo { stroke: color-mix(in srgb, var(--label) 45%, var(--card)); stroke-width: 4; stroke-linecap: round; }
+.mov-attrezzo-pieno { fill: color-mix(in srgb, var(--label) 10%, var(--card)); }
+.mov-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.mov-stato { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  background: var(--fill-2); color: var(--label-2); transition: background .3s, color .3s; }
+.mov-stato i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.mov-stato[data-s="su"], .mov-stato[data-s="fermo"] { background: color-mix(in srgb, var(--tono-ambra) 18%, transparent); color: color-mix(in srgb, var(--tono-ambra) 80%, var(--label)); }
+.mov-pausa { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 0; border-radius: 999px;
+  background: var(--fill-2); color: var(--label); font: inherit; font-size: 0.8rem; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+.mov-pausa:active { opacity: .6; }
 
 /* stima del piatto: grammi di ogni ingrediente */
 .stima-ing { gap: 8px; }
@@ -587,3 +637,15 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 
 /* codice del widget */
 .codice-widget code { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; line-height: 1.4; word-break: break-all; color: var(--label-2); user-select: all; -webkit-user-select: all; }
+
+/* ---------- cronometro degli esercizi a tempo ---------- */
+.crono { display: flex; flex-direction: column; align-items: stretch; }
+.crono-cerchio { position: relative; width: min(240px, 70vw); aspect-ratio: 1; margin: 4px auto 0; }
+.crono-cerchio svg { width: 100%; height: 100%; display: block; }
+.crono-base { fill: none; stroke: var(--fill-2); stroke-width: 12; }
+.crono-avanz { fill: none; stroke: var(--tono-teal); stroke-width: 12; stroke-linecap: round; transition: stroke .3s; }
+.crono-avanz.oltre { stroke: var(--accent); }
+.crono-testo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.crono-testo b { font-size: 3.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.crono-testo small { margin-top: 6px; font-size: 0.8rem; color: var(--label-2); max-width: 70%; }
+.sr-unita { font-size: 0.7em; margin-left: 1px; color: var(--label-2); font-weight: 500; }

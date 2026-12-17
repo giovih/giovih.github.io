@@ -6,8 +6,10 @@
 // - quanto salire dipende dall'attrezzo (bilanciere +2,5 kg, manubri +1-2 kg, macchine e cavi +1 tacca, trazioni e dip zavorra);
 // - se non si aggiunge una ripetizione si ripete lo stesso peso; fermi da 3 sedute → -10% e risalita;
 // - le sedute di scarico (settimana 8) non contano: dopo lo scarico si riparte dai pesi di prima.
+// Esercizi a tempo (misura 'sec', es. plank): il campo reps contiene i secondi e si sale di 5 secondi invece di 1 ripetizione.
+// Lo storico tiene separate le due misure, così un esercizio segnato prima a ripetizioni non confonde quello a secondi.
 
-import { ATTREZZI } from './scheda.js';
+import { ATTREZZI, misuraVoce } from './scheda.js';
 import { fmtNum } from './format.js';
 
 /** Arrotonda al multiplo di `passo` più vicino. */
@@ -29,11 +31,11 @@ export const serieFatte = voce => (voce?.sets || [])
  * Storico di un esercizio per la progressione: niente sedute di scarico, dalla più recente.
  * @returns {{data: string, sets: {kg:number, reps:number}[], pulita: boolean}[]}
  */
-export function storico(sessioni, nome) {
+export function storico(sessioni, nome, misura = 'reps') {
   const out = [];
   for (const s of sedutePassate(sessioni)) {
     if (s.scarico) continue;
-    const v = s.voci.find(v => v.ex === nome);
+    const v = s.voci.find(v => v.ex === nome && misuraVoce(v) === misura);
     if (!v) continue;
     const sets = serieFatte(v);
     if (sets.length) out.push({ data: s.data, sets, pulita: v.pulita !== false });
@@ -42,10 +44,10 @@ export function storico(sessioni, nome) {
 }
 
 /** Ultima volta in assoluto (anche scarico): serie fatte, per la colonna "Precedente". */
-export function ultimaVolta(sessioni, nome, esclusoId = null) {
+export function ultimaVolta(sessioni, nome, esclusoId = null, misura = 'reps') {
   for (const s of sedutePassate(sessioni)) {
     if (s.id && s.id === esclusoId) continue;
-    const v = s.voci.find(v => v.ex === nome);
+    const v = s.voci.find(v => v.ex === nome && misuraVoce(v) === misura);
     const sets = serieFatte(v);
     if (sets.length) return { data: s.data, sets, nota: v.nota || '' };
   }
@@ -66,7 +68,12 @@ const kgTop = h => h.sets[0]?.kg ?? 0;
 export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
   const A = ATTREZZI[eq] || ATTREZZI.mac;
   const serie = Math.max(1, riga.serie | 0);
-  const out = { kg: null, reps: Array(serie).fill(riga.min), tipo: 'primo', msg: `Prima volta: scegli un peso con cui fai ${riga.min} ripetizioni pulite.` };
+  const sec = riga.misura === 'sec';
+  const passoRip = sec ? 5 : 1;
+  const out = { kg: null, reps: Array(serie).fill(riga.min), tipo: 'primo',
+    msg: sec
+      ? (eq === 'cl' ? `Prima volta: tieni la posizione per ${riga.min} secondi, con la tecnica pulita.` : `Prima volta: scegli un peso con cui tieni ${riga.min} secondi puliti.`)
+      : `Prima volta: scegli un peso con cui fai ${riga.min} ripetizioni pulite.` };
 
   const ult = hist[0];
   if (ult) {
@@ -80,7 +87,9 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
     if (tuttoMax) {
       out.kg = kg + A.passo;
       out.tipo = 'sali';
-      out.msg = `Hai fatto ${riga.max} in tutte le serie: sali di peso, la prossima volta ${fmtNum(out.kg)} kg${kg === 0 ? ' di zavorra' : ''} e riparti da ${riga.min}.`;
+      out.msg = sec
+        ? `Hai tenuto ${riga.max} secondi in tutte le serie: sali di peso, la prossima volta ${fmtNum(out.kg)} kg${kg === 0 ? ' di zavorra' : ''} e riparti da ${riga.min} secondi.`
+        : `Hai fatto ${riga.max} in tutte le serie: sali di peso, la prossima volta ${fmtNum(out.kg)} kg${kg === 0 ? ' di zavorra' : ''} e riparti da ${riga.min}.`;
     } else if (fermo && kg > 0) {
       out.kg = Math.max(0, Math.min(kg - A.arrot, arrotonda(kg * 0.9, A.arrot)));
       out.tipo = 'fermo';
@@ -89,15 +98,15 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
       out.kg = kg;
       out.reps = out.reps.map((_, i) => {
         const prec = (ult.sets[i] ?? ult.sets[ult.sets.length - 1]).reps;
-        return Math.max(riga.min, Math.min(prec + 1, riga.max));
+        return Math.max(riga.min, Math.min(prec + passoRip, riga.max));
       });
       const migliorato = hist.length < 2 || totaleRip(hist[0]) > totaleRip(hist[1]);
       out.tipo = migliorato ? 'aggiungi' : 'ripeti';
-      out.msg = migliorato
-        ? 'Stesso peso, +1 ripetizione per serie.'
-        : 'L\'ultima volta non hai aggiunto ripetizioni: stesso peso, riprova a fare +1.';
+      out.msg = sec
+        ? (migliorato ? 'Stesso peso, +5 secondi per serie.' : 'L\'ultima volta non hai aggiunto secondi: stesso peso, riprova a fare +5.')
+        : (migliorato ? 'Stesso peso, +1 ripetizione per serie.' : 'L\'ultima volta non hai aggiunto ripetizioni: stesso peso, riprova a fare +1.');
       if (massimo) out.msg = 'Massimo in tutte le serie, ma non con tecnica pulita: stesso peso finché è pulita, poi sali.';
-      if (eq === 'cl' && kg === 0) out.msg += ' Quando fai il massimo in tutte le serie si aggiunge zavorra.';
+      if (eq === 'cl' && kg === 0) out.msg += sec ? ' Quando tieni il massimo in tutte le serie si aggiunge zavorra.' : ' Quando fai il massimo in tutte le serie si aggiunge zavorra.';
     }
   }
 
@@ -115,20 +124,21 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
  * @param {{kg:number, reps:number}[]} oggi serie fatte oggi
  * @param {{kg:number, reps:number}[]|null} prima serie fatte la volta prima
  */
-export function confronto(oggi, prima) {
+export function confronto(oggi, prima, misura = 'reps') {
+  const sec = misura === 'sec';
   const top = sets => Math.max(0, ...sets.map(x => +x.kg || 0));
   const rip = sets => sets.reduce((t, x) => t + (+x.reps || 0), 0);
   const descr = sets => {
     const kg = top(sets);
-    const reps = sets.map(x => x.reps).join('/');
-    return kg > 0 ? `${fmtNum(kg)} kg × ${reps}` : `${reps} ripetizioni`;
+    const reps = sets.map(x => x.reps).join('/') + (sec ? ' s' : '');
+    return kg > 0 ? `${fmtNum(kg)} kg × ${reps}` : sec ? reps : `${reps} ripetizioni`;
   };
   if (!prima?.length) return { primaVolta: true, dKg: 0, dReps: 0, oggi: descr(oggi), prima: null, testo: `Prima volta: ${descr(oggi)}` };
   const dKg = Math.round((top(oggi) - top(prima)) * 10) / 10;
   const dReps = rip(oggi) - rip(prima);
   const parti = [];
   if (dKg) parti.push(`${dKg > 0 ? '+' : '−'}${fmtNum(Math.abs(dKg))} kg`);
-  if (dReps) parti.push(`${dReps > 0 ? '+' : '−'}${Math.abs(dReps)} ${Math.abs(dReps) === 1 ? 'ripetizione' : 'ripetizioni'}`);
+  if (dReps) parti.push(`${dReps > 0 ? '+' : '−'}${Math.abs(dReps)} ${sec ? (Math.abs(dReps) === 1 ? 'secondo' : 'secondi') : Math.abs(dReps) === 1 ? 'ripetizione' : 'ripetizioni'}`);
   const esito = parti.length ? parti.join(', ') : 'uguale alla volta prima';
   return { primaVolta: false, dKg, dReps, oggi: descr(oggi), prima: descr(prima), testo: `Oggi ${descr(oggi)} · prima ${descr(prima)} · ${esito}` };
 }
@@ -174,6 +184,7 @@ export function statistiche(s) {
       totali++;
       if (x.fatto && x.reps > 0) {
         serie++;
+        if (misuraVoce(v) === 'sec') continue; // i secondi non sono ripetizioni: niente volume
         ripetizioni += +x.reps;
         volume += (+x.kg || 0) * x.reps;
       }
@@ -199,16 +210,22 @@ export function serieMigliore(sets) {
  */
 export function recordPersonali(sessioni) {
   const out = new Map();
-  for (const s of sedutePassate(sessioni).reverse()) { // dalla più vecchia: a parità vince la prima volta
+  const passate = sedutePassate(sessioni);
+  // misura di ogni esercizio: quella dell'ultima volta (se è cambiata, le volte con l'altra misura non contano)
+  const misure = new Map();
+  for (const s of passate) for (const v of s.voci) if (!misure.has(v.ex) && serieFatte(v).length) misure.set(v.ex, misuraVoce(v));
+  for (const s of [...passate].reverse()) { // dalla più vecchia: a parità vince la prima volta
     for (const v of s.voci) {
       const sets = serieFatte(v);
       if (!sets.length) continue;
+      const misura = misuraVoce(v);
+      if (misure.get(v.ex) !== misura) continue;
       let r = out.get(v.ex);
-      if (!r) { r = { ex: v.ex, peso: null, forza: null, reps: null, sedute: 0, ultima: s.data }; out.set(v.ex, r); }
+      if (!r) { r = { ex: v.ex, ...(misura === 'sec' ? { misura } : {}), peso: null, forza: null, reps: null, sedute: 0, ultima: s.data }; out.set(v.ex, r); }
       r.sedute++; r.ultima = s.data;
       for (const x of sets) {
         if (!r.peso || x.kg > r.peso.kg || (x.kg === r.peso.kg && x.reps > r.peso.reps)) r.peso = { kg: x.kg, reps: x.reps, data: s.data };
-        const e = Math.round(forzaStimata(x.kg, x.reps) * 10) / 10;
+        const e = misura === 'sec' ? 0 : Math.round(forzaStimata(x.kg, x.reps) * 10) / 10; // niente massimale con i secondi
         if (e > 0 && (!r.forza || e > r.forza.e1rm)) r.forza = { e1rm: e, kg: x.kg, reps: x.reps, data: s.data };
         if (!r.reps || x.reps > r.reps.reps || (x.reps === r.reps.reps && x.kg > r.reps.kg)) r.reps = { kg: x.kg, reps: x.reps, data: s.data };
       }
@@ -239,13 +256,15 @@ export function recordBattuti(sessioni, s) {
   for (const v of s.voci || []) {
     const sets = serieFatte(v);
     const rec = prima.get(v.ex);
-    if (!sets.length || !rec) continue;
+    if (!sets.length || !rec || misuraVoce(rec) !== misuraVoce(v)) continue;
+    const sec = rec.misura === 'sec';
     let migliore = null;
     for (const x of sets) {
       const tipo = tipoRecord(rec, x);
       if (!tipo) continue;
-      const e = forzaStimata(x.kg, x.reps);
-      if (!migliore || (x.kg > 0 ? e > migliore.e1rm : x.reps > migliore.reps)) migliore = { ex: v.ex, kg: x.kg, reps: x.reps, tipo, e1rm: Math.round(e * 10) / 10 };
+      const e = sec ? 0 : forzaStimata(x.kg, x.reps);
+      const meglio = !migliore || (x.kg > 0 && !sec ? e > migliore.e1rm : x.kg > migliore.kg || (x.kg === migliore.kg && x.reps > migliore.reps));
+      if (meglio) migliore = { ex: v.ex, kg: x.kg, reps: x.reps, tipo, ...(sec ? { misura: 'sec' } : {}), e1rm: Math.round(e * 10) / 10 };
     }
     if (migliore) out.push(migliore);
   }
@@ -265,16 +284,18 @@ export function forzaStimata(kg, reps) {
  * Punti per i grafici di un esercizio, dalla seduta più vecchia:
  * peso migliore, ripetizioni totali, volume, forza stimata e serie migliore.
  */
-export function puntiEsercizio(sessioni, nome) {
+export function puntiEsercizio(sessioni, nome, misura = null) {
   return sedutePassate(sessioni).reverse().flatMap(s => {
-    const sets = serieFatte(s.voci.find(v => v.ex === nome));
+    const v = s.voci.find(v => v.ex === nome && (!misura || misuraVoce(v) === misura));
+    const sets = serieFatte(v);
+    const sec = misuraVoce(v) === 'sec';
     if (!sets.length) return [];
     return [{
       data: s.data,
       kg: Math.max(...sets.map(x => x.kg)),
       reps: sets.reduce((t, x) => t + x.reps, 0),
-      volume: Math.round(sets.reduce((t, x) => t + x.kg * x.reps, 0)),
-      forza: Math.round(Math.max(...sets.map(x => forzaStimata(x.kg, x.reps))) * 2) / 2,
+      volume: sec ? 0 : Math.round(sets.reduce((t, x) => t + x.kg * x.reps, 0)),
+      forza: sec ? 0 : Math.round(Math.max(...sets.map(x => forzaStimata(x.kg, x.reps))) * 2) / 2,
       top: serieMigliore(sets),
       sets,
       scarico: !!s.scarico,

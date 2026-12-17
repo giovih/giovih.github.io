@@ -55,7 +55,21 @@ export function fmtRest(a, b = a) {
 }
 
 /** Serie × ripetizioni: "4 × 6-8" oppure "3 × 15". */
-export const fmtSetsReps = (serie, min, max) => min === max ? `${serie} × ${min}` : `${serie} × ${min}-${max}`;
+export const fmtSetsReps = (serie, min, max, misura = 'reps') => (min === max ? `${serie} × ${min}` : `${serie} × ${min}-${max}`) + (misura === 'sec' ? ' s' : '');
+
+/**
+ * Una serie in testo: "40 × 8", "8 rip.", "30 s" o "10 kg × 30 s".
+ * @param {{kg:number, reps:number}} x
+ * @param {'reps'|'sec'} misura  reps = ripetizioni, sec = secondi
+ */
+export function fmtSerie(x, misura = 'reps', { kgSempre = false } = {}) {
+  if (!x) return '';
+  if (misura === 'sec') return x.kg > 0 ? `${fmtNum(x.kg)} kg × ${x.reps} s` : `${x.reps} s`;
+  return x.kg > 0 || kgSempre ? `${fmtNum(x.kg)} × ${x.reps}` : `${x.reps} rip.`;
+}
+
+/** Parola per l'unità: "ripetizioni" o "secondi" (o la forma breve "rip." / "sec."). */
+export const nomeMisura = (misura, breve = false) => (misura === 'sec' ? (breve ? 'Sec.' : 'secondi') : (breve ? 'Rip.' : 'ripetizioni'));
 
 /** Ripetizioni: "6-8" oppure "15". */
 export const fmtReps = (min, max) => min === max ? `${min}` : `${min}-${max}`;

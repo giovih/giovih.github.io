@@ -6,7 +6,7 @@ import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
 import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
-import { attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
+import { attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { totali } from '../core/nutrition.js';
 import { slug } from '../core/migrate.js';
@@ -79,20 +79,23 @@ export const recuperoSecondi = v => Math.round(((+v.recMin || 90) + (+v.recMax |
 function suggerimento(riga, nome, eq, sedute, n, scarico) {
   if (n <= 3 && !scarico) {
     const inizio = S.impostazioni().inizioProgramma;
-    const prima = storico(sedute.filter(s => s.data && isoDay(new Date(s.data)) < inizio), nome);
+    const prima = storico(sedute.filter(s => s.data && isoDay(new Date(s.data)) < inizio), nome, misuraVoce(riga));
     const rampa = rampaRientro(riga, prima, eq, n);
     if (rampa) return rampa;
   }
-  const sug = suggerisci(riga, storico(sedute, nome), eq, scarico);
+  const sug = suggerisci(riga, storico(sedute, nome, misuraVoce(riga)), eq, scarico);
   // dopo una pausa, nelle prime 3 settimane, per un esercizio senza storico non mostro nessuna nota
   return n <= 3 && sug.tipo === 'primo' ? { ...sug, msg: '' } : sug;
 }
 
-function creaVoce(r, sedute, w, pers) {
+function creaVoce(r0, sedute, w, pers) {
+  // la misura (ripetizioni o secondi) viene dalla riga: se manca sono ripetizioni, come prima (le schede vecchie non cambiano)
+  const misura = misuraVoce(r0);
+  const r = { ...r0, misura };
   const eq = attrezzoDi(r.ex, pers);
   const sug = suggerimento(r, r.ex, eq, sedute, w.n, w.scarico);
   return {
-    ex: r.ex, eq, gruppo: gruppoDi(r.ex, pers),
+    ex: r.ex, eq, gruppo: gruppoDi(r.ex, pers), ...(misura === 'sec' ? { misura } : {}),
     serie: r.serie, min: r.min, max: r.max, recMin: r.recMin, recMax: r.recMax,
     ss: r.ss ?? null, drop: !!r.drop,
     pulita: true, nota: '',
@@ -183,11 +186,14 @@ export function recordSerie(id, vi, si) {
   const x = v?.sets[si];
   if (!x?.fatto || !(x.reps > 0)) return null;
   const prima = sessioni().filter(y => y.fine && y.id !== id);
-  if (!recordPersonali(prima).has(v.ex)) return null;
+  const misura = misuraVoce(v);
+  const r0 = recordPersonali(prima).get(v.ex);
+  if (!r0 || misuraVoce(r0) !== misura) return null; // prima volta (o prima con l'altra misura)
   const oggi = { ...s, fine: s.data, voci: [{ ...v, sets: v.sets.filter((_, j) => j !== si) }] };
   const rec = recordPersonali([...prima, oggi]).get(v.ex);
   const tipo = tipoRecord(rec, { kg: +x.kg || 0, reps: +x.reps });
-  return tipo ? { ex: v.ex, kg: +x.kg || 0, reps: +x.reps, tipo, e1rm: Math.round(forzaStimata(+x.kg || 0, +x.reps) * 10) / 10 } : null;
+  const e1rm = misura === 'sec' ? 0 : Math.round(forzaStimata(+x.kg || 0, +x.reps) * 10) / 10;
+  return tipo ? { ex: v.ex, kg: +x.kg || 0, reps: +x.reps, tipo, ...(misura === 'sec' ? { misura } : {}), e1rm } : null;
 }
 
 export function aggiungiSerie(id, vi) {
@@ -225,8 +231,11 @@ export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {
     if (fatte >= v.sets.length) return; // tutte le serie sono già fatte: niente da sostituire
     const resto = v.sets.length - fatte;
     const n = s.settimana || settimana().n;
-    const sug = suggerimento({ serie: resto, min: v.min, max: v.max }, nome, eq, sedute, n, s.scarico);
-    const nuova = { ...structuredClone(v), ex: nome, eq, gruppo: gruppoDi(nome, pers), serie: resto, nota: '', pulita: true,
+    // se cambia la misura (es. da ripetizioni a secondi) cambio anche l'intervallo
+    const misura = misuraDi(nome, pers);
+    const base = misura === misuraVoce(v) ? { min: v.min, max: v.max } : { min: rigaNuova(misura).min, max: rigaNuova(misura).max };
+    const sug = suggerimento({ serie: resto, ...base, misura }, nome, eq, sedute, n, s.scarico);
+    const nuova = { ...structuredClone(v), ex: nome, eq, gruppo: gruppoDi(nome, pers), serie: resto, nota: '', pulita: true, ...base, misura,
       sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo,
       sets: Array.from({ length: Math.max(resto, sug.reps.length) }, () => ({ kg: null, reps: null, fatto: false })) };
     if (fatte === 0) {
@@ -241,19 +250,33 @@ export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {
   if (ancheScheda && s0.codice) {
     S.salvaImpostazioni(imp => {
       const r = imp.schede[s0.codice]?.righe.find(r => r.ex === vecchio);
-      if (r) r.ex = nome;
+      if (r) {
+        const misura = misuraDi(nome, esercizi());
+        if (misura !== misuraVoce(r)) Object.assign(r, { min: rigaNuova(misura).min, max: rigaNuova(misura).max });
+        r.ex = nome;
+        if (misura === 'sec') r.misura = 'sec'; else delete r.misura;
+      }
       return imp;
     });
   }
 }
 
 /** Crea un esercizio personalizzato. */
-export function creaEsercizio(nome, gruppo, eq) {
+export function creaEsercizio(nome, gruppo, eq, misura = 'reps') {
   const n = nome.trim();
   if (!n) return null;
-  if (trovaEsercizio(n, esercizi())) return n;
-  S.salva('esercizio', 'ex-' + slug(n), { nome: n, gruppo, eq });
+  if (trovaEsercizio(n, esercizi())) { impostaMisura(n, misura); return n; }
+  S.salva('esercizio', 'ex-' + slug(n), { nome: n, gruppo, eq, ...(misura === 'sec' ? { misura } : {}) });
   return n;
+}
+
+/** Ricorda come segni un esercizio (ripetizioni o secondi), anche per quelli del catalogo. */
+export function impostaMisura(nome, misura) {
+  const pers = esercizi();
+  if (misuraDi(nome, pers) === misura && !pers.some(e => e.nome === nome && e.misura && e.misura !== misura)) return;
+  const mio = pers.find(e => e.nome === nome);
+  const id = mio?.id || 'ex-' + slug(nome);
+  S.salva('esercizio', id, { ...(mio ? { nome: mio.nome, gruppo: mio.gruppo, eq: mio.eq } : { nome, gruppo: gruppoDi(nome, pers), eq: attrezzoDi(nome, pers) }), misura });
 }
 
 /* ---------- modifiche all'allenamento in corso ---------- */
@@ -261,10 +284,12 @@ export function creaEsercizio(nome, gruppo, eq) {
 const settimanaDi = s => ({ n: s.settimana || settimana().n, scarico: !!s.scarico });
 
 /** Aggiunge un esercizio in fondo (o dopo la posizione "dopo"), con i carichi suggeriti dallo storico. */
-export function aggiungiEsercizio(id, nome, dopo = null) {
+export function aggiungiEsercizio(id, nome, dopo = null, misura = null) {
   const s0 = S.leggi('sessione', id);
   if (!s0 || !nome) return;
-  const voce = creaVoce({ ex: nome, ...RIGA_NUOVA }, sessioni().filter(x => x.id !== id), settimanaDi(s0), esercizi());
+  const pers = esercizi();
+  const m = misura || misuraDi(nome, pers);
+  const voce = creaVoce({ ex: nome, ...rigaNuova(m), misura: m }, sessioni().filter(x => x.id !== id), settimanaDi(s0), pers);
   modSessione(id, s => {
     if (dopo == null || dopo >= s.voci.length - 1) s.voci.push(voce);
     else s.voci.splice(dopo + 1, 0, voce);
@@ -326,7 +351,7 @@ export function salvaComeScheda(id, nome) {
     ex: v.ex, serie: Math.min(8, Math.max(1, v.sets.length)),
     min: +v.min || RIGA_NUOVA.min, max: Math.max(+v.max || RIGA_NUOVA.max, +v.min || RIGA_NUOVA.min),
     recMin: +v.recMin || RIGA_NUOVA.recMin, recMax: Math.max(+v.recMax || +v.recMin || RIGA_NUOVA.recMax, +v.recMin || RIGA_NUOVA.recMin),
-    ss: v.ss ?? null, drop: !!v.drop,
+    ss: v.ss ?? null, drop: !!v.drop, ...(misuraVoce(v) === 'sec' ? { misura: 'sec' } : {}),
   })));
   if (!righe.length) return null;
   const cod = 'M' + Date.now().toString(36);
@@ -374,13 +399,14 @@ export function riepilogo(s) {
   const precedenti = sedute.filter(x => x.fine && x.id !== s.id && x.data < s.data && !x.scarico);
   const fatti = s.voci.filter(v => serieFatte(v).length);
   const prossima = (fatti.length ? fatti : (sc?.righe || s.voci)).map(v => {
-    const r = sc?.righe.find(x => x.ex === v.ex) || v;
+    const misura = misuraVoce(v);
+    const r = sc?.righe.find(x => x.ex === v.ex && misuraVoce(x) === misura) || v;
     const eq = attrezzoDi(v.ex, pers);
-    const sug = suggerimento({ serie: r.serie, min: r.min, max: r.max }, v.ex, eq, sedute.filter(x => x.data <= s.data), s.settimana || settimana().n, false);
+    const sug = suggerimento({ serie: r.serie, min: r.min, max: r.max, misura }, v.ex, eq, sedute.filter(x => x.data <= s.data), s.settimana || settimana().n, false);
     const oggi = serieFatte(v);
     let prima = null;
-    for (const x of precedenti) { const pv = x.voci.find(y => y.ex === v.ex); if (pv && serieFatte(pv).length) { prima = serieFatte(pv); break; } }
-    return { ex: v.ex, kg: sug.kg, reps: sug.reps, tipo: sug.tipo, msg: sug.msg, eq, confronto: oggi.length ? confronto(oggi, prima) : null };
+    for (const x of precedenti) { const pv = x.voci.find(y => y.ex === v.ex && misuraVoce(y) === misura); if (pv && serieFatte(pv).length) { prima = serieFatte(pv); break; } }
+    return { ex: v.ex, kg: sug.kg, reps: sug.reps, tipo: sug.tipo, msg: sug.msg, eq, misura, confronto: oggi.length ? confronto(oggi, prima, misura) : null };
   });
   return { sessione: s, stat: statistiche(s), record: recordBattuti(sedute, s), prossima };
 }

@@ -82,7 +82,7 @@ export function riassuntoDati({ oggi = isoDay(), imp, sessioni = [], cibi = [], 
   const prossime = [];
   for (const sc of Object.values(imp.schede)) {
     for (const r of sc.righe) {
-      const h = storico(sessioni, r.ex);
+      const h = storico(sessioni, r.ex, r.misura === 'sec' ? 'sec' : 'reps');
       if (!h.length) continue;
       const s = suggerisci(r, h, attrezzoDi(r.ex, esercizi), w.scarico);
       prossime.push(`${r.ex}: ${s.kg != null ? `${fmtNum(s.kg)} kg ` : ''}${s.reps.join('/')} rip. (${s.tipo})`);
@@ -186,7 +186,7 @@ export function spunti({ oggi = isoDay(), imp, sessioni = [], cibi = [], giorni 
     for (const r of imp.schede[cod]?.righe || []) {
       if (visti.has(r.ex)) continue;
       visti.add(r.ex);
-      const h = storico(sessioni, r.ex);
+      const h = storico(sessioni, r.ex, r.misura === 'sec' ? 'sec' : 'reps');
       if (!h.length) continue;
       const s = suggerisci(r, h, attrezzoDi(r.ex, esercizi), w.scarico);
       if (s.tipo === 'fermo') fermi.push(r.ex);

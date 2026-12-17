@@ -54,13 +54,15 @@ function PaginaRecord() {
 
 function RigaEsercizio({ r }) {
   const corpoLibero = r.peso.kg === 0;
+  const sec = r.misura === 'sec';
+  const u = sec ? ' s' : '';
   return html`<div class="row record-riga">
     <span class="row-main">
       <span class="row-title">${r.ex}</span>
       <span class="row-sub num">${corpoLibero
-        ? `Massimo ${r.reps.reps} ripetizioni · ${quando(r.reps.data)}`
-        : `Migliore ${fmtNum(r.peso.kg)} kg × ${r.peso.reps} · ${quando(r.peso.data)}`}</span>
-      ${!corpoLibero && r.reps.reps > r.peso.reps && html`<span class="row-sub num">Più ripetizioni: ${fmtNum(r.reps.kg)} kg × ${r.reps.reps}</span>`}
+        ? `${sec ? `Massimo ${r.reps.reps} secondi` : `Massimo ${r.reps.reps} ripetizioni`} · ${quando(r.reps.data)}`
+        : `Migliore ${fmtNum(r.peso.kg)} kg × ${r.peso.reps}${u} · ${quando(r.peso.data)}`}</span>
+      ${!corpoLibero && r.reps.reps > r.peso.reps && html`<span class="row-sub num">${sec ? 'Più tempo' : 'Più ripetizioni'}: ${fmtNum(r.reps.kg)} kg × ${r.reps.reps}${u}</span>`}
     </span>
     ${!corpoLibero && r.forza && html`<span class="record-1rm num"><b>${fmtNum(Math.round(r.forza.e1rm * 2) / 2)}</b><small>kg 1RM</small></span>`}
   </div>`;

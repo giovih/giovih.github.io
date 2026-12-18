@@ -650,3 +650,38 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .crono-testo b { font-size: 3.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .crono-testo small { margin-top: 6px; font-size: 0.8rem; color: var(--label-2); max-width: 70%; }
 .sr-unita { font-size: 0.7em; margin-left: 1px; color: var(--label-2); font-weight: 500; }
+
+/* ---------- calcolatore dei dischi ---------- */
+.bil-svg { display: block; width: 100%; height: auto; }
+.bil-svg.piccolo { width: 96px; flex: none; }
+.bil-barra { fill: color-mix(in srgb, var(--label) 38%, var(--card)); }
+.bil-presa { fill: color-mix(in srgb, var(--label) 52%, var(--card)); }
+.bil-collare { fill: color-mix(in srgb, var(--label) 62%, var(--card)); }
+.disco { stroke: color-mix(in srgb, #000 30%, transparent); stroke-width: .8; }
+.disco-25 { fill: #e5484d; } .disco-20 { fill: #3e7bfa; } .disco-15 { fill: #f5c344; }
+.disco-10 { fill: #30a46c; } .disco-5 { fill: #f2f2f2; } .disco-2-5 { fill: #c5303a; } .disco-1-25 { fill: #a8adb5; }
+i.disco { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid color-mix(in srgb, #000 30%, transparent); }
+i.disco-25 { background: #e5484d; } i.disco-20 { background: #3e7bfa; } i.disco-15 { background: #f5c344; }
+i.disco-10 { background: #30a46c; } i.disco-5 { background: #f2f2f2; } i.disco-2-5 { background: #c5303a; } i.disco-1-25 { background: #a8adb5; }
+.dischi-riga { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 8px 12px; border: 0; border-radius: 12px;
+  background: var(--fill-3, color-mix(in srgb, var(--label) 6%, transparent)); color: var(--label); text-align: left; font: inherit; }
+.dischi-riga .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dischi-riga b { font-size: .92rem; }
+.dischi-riga:active { opacity: .6; }
+.dischi-peso { display: flex; align-items: center; gap: 10px; }
+.dischi-campo { flex: 1; position: relative; }
+.dischi-campo .field { text-align: center; font-size: 1.5rem; font-weight: 700; height: 56px; padding-right: 74px; padding-left: 74px; }
+.dischi-campo span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--label-2); font-size: .85rem; pointer-events: none; }
+.dischi-passo { width: 48px; height: 48px; border: 0; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: var(--fill-3, color-mix(in srgb, var(--label) 8%, transparent)); color: var(--label); }
+.dischi-passo:active { opacity: .6; }
+.dischi-card { padding: 14px; }
+.dischi-lato { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; }
+.dischi-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.dischi-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; font-weight: 600; font-size: .9rem;
+  background: color-mix(in srgb, var(--label) 7%, transparent); }
+.dischi-avviso { display: flex; align-items: center; gap: 6px; margin: 0; color: color-mix(in srgb, var(--tono-ambra) 80%, var(--label)); }
+.dischi-scelta { display: flex; gap: 6px; }
+.dischi-tasto { flex: 1; min-width: 0; padding: 9px 2px; border-radius: 12px; border: 1.5px solid color-mix(in srgb, var(--label) 15%, transparent);
+  background: transparent; color: var(--label-2); font: inherit; font-weight: 600; text-decoration: line-through; }
+.dischi-tasto.on { background: var(--accent); border-color: var(--accent); color: #fff; text-decoration: none; }

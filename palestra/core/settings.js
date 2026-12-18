@@ -2,6 +2,7 @@
 
 import { CALENDARIO_BASE, schedeIniziali, SCHEDE } from './scheda.js';
 import { OBIETTIVI_BASE } from './nutrition.js';
+import { DISCHI_STANDARD } from './dischi.js';
 
 /** Lunedì della settimana 1 (prima settimana in cui è stata usata l'app). */
 export const INIZIO_PROGRAMMA = '2026-10-12';
@@ -41,6 +42,7 @@ export function impostazioniIniziali() {
     schedaCSenzaDip: false, // l'Upper C senza dip (panca presa stretta al loro posto) è già stato applicato
     ripartenza: null, // data di una ripartenza del programma già applicata (es. dopo una pausa)
     stile: 'sport', // sport | ios | neon | brutale | vetro | atleta | giocoso
+    dischi: { bilanciere: 20, disponibili: [...DISCHI_STANDARD] }, // calcolatore dei dischi
   };
 }
 

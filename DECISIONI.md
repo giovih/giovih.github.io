@@ -309,3 +309,10 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Ciclo di 3,6 secondi: Pronto, Si accorcia, Contratto (con piccolo battito), Si allunga. Pulsante Ferma/Muovi;
   con "riduci movimento" attivo parte fermo sulla posizione contratta.
 - Tutto in SVG calcolato nel codice, nessuna immagine da scaricare: funziona offline e segue tema chiaro e scuro.
+
+## 31. Calcolatore dei dischi (2.28.0)
+- Negli esercizi col bilanciere, sotto le serie, una riga mostra i dischi da mettere per lato per il peso della prossima
+  serie (con un piccolo disegno). Toccandola si apre il calcolatore; c'è anche in Altro > Allenamento.
+- Il peso scritto è il totale, bilanciere compreso. Si sceglie il bilanciere (20, 15, 10 kg) e quali dischi ci sono
+  in palestra (25, 20, 15, 10, 5, 2,5, 1,25): se non si arriva preciso, dice il peso più vicino che si può fare.
+- Le scelte si salvano nelle impostazioni (`dischi`), quindi si sincronizzano. Colori dei dischi come quelli olimpici.

@@ -15,6 +15,8 @@ import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisu
 import { ATTREZZI, GRUPPI, REGOLE, simili, ordineSchede, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
+import { apriDischi, impDischi, testoDischi, DisegnoBilanciere } from './dischi.js';
+import { calcolaDischi } from '../core/dischi.js';
 
 const PASSO_KG = { bil: 2.5, man: 1, mac: 2.5, cav: 2.5, cl: 1.25 };
 const ICONA_TIPO = { rampa: 'arrowUpRight', sali: 'arrowUpRight', aggiungi: 'plus', ripeti: 'sync', fermo: 'arrowDownRight', scarico: 'moonZ', primo: 'sparkles' };
@@ -120,6 +122,21 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
           onPrec=${p && !x.fatto ? () => { aptico(); A.aggiornaSerie(s.id, vi, si, { kg: p.kg, reps: p.reps }); } : null} />
         ${drop && html`<div class="sr-drop-row"><${Icon} name="flame" size=${14} />Drop set: a cedimento, poi ${val.kg ? fmtNum(Math.round(val.kg * 0.75 * 2) / 2) + ' kg' : '-25%'} e di nuovo a cedimento. Segna solo la serie normale.</div>`}`;
     })}
+    ${v.eq === 'bil' && !sec && (() => {
+      const si = prossimaDaFare >= 0 ? prossimaDaFare : v.sets.length - 1;
+      const t = testoCampo(`${vi}-${si}-kg`);
+      const kg = t != null ? parseFloat(String(t).replace(',', '.')) : A.valoriSerie(v, si).kg;
+      const id = impDischi();
+      const r = kg > 0 ? calcolaDischi(kg, id.bilanciere, id.disponibili) : null;
+      return html`<button type="button" class="dischi-riga" onClick=${() => { chiudiTastierino(); aptico(); apriDischi(kg); }}
+        aria-label=${r && !r.sotto ? `Dischi per ${fmtNum(kg)} kg: per lato ${testoDischi(r.perLato)}. Apri il calcolatore` : 'Apri il calcolatore dei dischi'}>
+        ${r && !r.sotto
+          ? html`<${DisegnoBilanciere} perLato=${r.perLato} piccolo />
+            <span class="grow"><span class="t-caption secondary">Per ${fmtNum(kg)} kg, per lato</span><b>${testoDischi(r.perLato)}${r.esatto ? '' : ' (circa)'}</b></span>`
+          : html`<${Icon} name="dumbbell" size=${18} /><span class="grow"><b>Calcola i dischi</b></span>`}
+        <${Icon} name="chevronRight" size=${14} class="chev" />
+      </button>`;
+    })()}
     ${sec && prossimaDaFare >= 0 && html`<div class="mt-8"><${Button} kind="tinted" small block icon="stopwatch"
       onClick=${() => { chiudiTastierino(); apriCronometro({ v, si: prossimaDaFare, obiettivo: A.valoriSerie(v, prossimaDaFare).reps || v.min,
         onFatto: secondi => { A.aggiornaSerie(s.id, vi, prossimaDaFare, { reps: secondi }); onCampo(vi, prossimaDaFare, 'check'); } }); }}>

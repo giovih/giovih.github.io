@@ -3,7 +3,7 @@
 // cosa fa, gli esercizi che lo allenano e le serie fatte nella settimana.
 // I muscoli indietro rispetto alla scheda hanno il bordo ambra.
 
-import { html, useState, useEffect, useRef } from '../lib/preact.js';
+import { html, useState, useEffect, useRef, useMemo } from '../lib/preact.js';
 import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
 import { Segmented, Chip } from '../ui/kit.js';
@@ -12,7 +12,8 @@ import { apriFoglio } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { GRUPPI, CATALOGO, gruppoDi, misuraVoce } from '../core/scheda.js';
 import { VIEWBOX, SPECCHIO, SAGOMA, TESTA, DAVANTI, DAVANTI_NEUTRO, DIETRO, DIETRO_NEUTRO, MUSCOLI, ORDINE_MUSCOLI,
-  MUSCOLO_DI_GRUPPO, SCENE, statoScena, fuso, fibre } from '../core/anatomia.js';
+  MUSCOLO_DI_GRUPPO } from '../core/anatomia.js';
+import { SCENE, disegnaScena, riquadro, momento } from '../core/manichino.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { serieFatte } from '../core/progression.js';
 import { giornoSeduta } from '../core/stats.js';
@@ -198,6 +199,7 @@ function SchedaMuscolo({ m, dati, titoloSett }) {
       ${mu.gruppo && html`<div class="ms-serie"><b class="num">${d.serie}</b><small>serie<br />${titoloSett.toLowerCase()}</small></div>`}
     </div>
     <div class="card ms-anim">
+      ${SCENE[mu.scena] && html`<div class="ms-esercizio"><span class="t-caption secondary">Esempio</span><b>${SCENE[mu.scena].esercizio}</b></div>`}
       <${Movimento} scena=${mu.scena} />
       <p class="t-foot secondary">${SCENE[mu.scena]?.testo}</p>
     </div>
@@ -218,60 +220,42 @@ function SchedaMuscolo({ m, dati, titoloSett }) {
   </div>`;
 }
 
-/* ---------- animazione del movimento ---------- */
+/* ---------- animazione del movimento (manichino che fa l'esercizio, core/manichino.js) ---------- */
 
 const ferma = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const PERIODO = 2800;
+const TESTI_STATO = { pronto: 'Pronto', su: 'Si accorcia', tieni: 'Contratto', giu: 'Si allunga', fermo: 'Contratto' };
 
-/** Mette forma, fibre e alone a un muscolo (gruppo <g class="mov-m">), più acceso quanto più è contratto. */
-function disegnaMuscolo(g, p, q, larg, fase) {
-  if (!g) return;
-  const d = fuso(p, q, larg);
-  for (const el of g.querySelectorAll('.mov-alone, .mov-muscolo')) el.setAttribute('d', d);
-  g.querySelector('.mov-fibre')?.setAttribute('d', fibre(p, q, larg));
-  const m = g.querySelector('.mov-muscolo'), al = g.querySelector('.mov-alone');
-  if (m) m.style.fillOpacity = (0.45 + 0.55 * fase).toFixed(2);
-  if (al) al.style.strokeOpacity = (0.05 + 0.3 * fase).toFixed(2);
-}
-
-const muscoloVuoto = (cls = '') => html`<g class=${'mov-m ' + cls}><path class="mov-alone" /><path class="mov-muscolo" /><path class="mov-fibre" /></g>`;
-
-/** Osso con contorno: due linee sovrapposte (bordo sotto, pelle sopra). */
-const arto = (x1, y1, x2, y2, sp, cls = '') => html`<line x1=${x1} y1=${y1} x2=${x2} y2=${y2} class=${'mov-bordo ' + cls} stroke-width=${sp + 2.4} />
-  <line x1=${x1} y1=${y1} x2=${x2} y2=${y2} class=${'mov-osso ' + cls} stroke-width=${sp} />`;
-
-const TESTI_STATO = { su: 'Si accorcia', giu: 'Si allunga', fermo: 'Contratto' };
-
-/** Scena animata: l'osso si muove e il muscolo si accorcia e si gonfia (più acceso quando lavora). */
+/** Il manichino fa l'esercizio; il muscolo si accorcia, si gonfia e si accende quando lavora. */
 export function Movimento({ scena }) {
   const sc = SCENE[scena];
-  const osso = useRef(null), musc = useRef(null), tend = useRef(null), trap = useRef(null), stato = useRef(null);
+  const svg = useRef(null), stato = useRef(null);
   const [inPausa, setPausa] = useState(ferma());
+  const vb = useMemo(() => (sc ? riquadro(sc) : '0 0 200 150'), [scena]);
+  const iniziale = useMemo(() => (sc ? disegnaScena(sc, 1) : []), [scena]);
 
   useEffect(() => {
-    if (!sc) return;
-    let raf, t0 = performance.now();
+    if (!sc || !svg.current) return;
+    const els = svg.current.querySelectorAll('path[data-i]');
+    const metti = (fase, pulsa) => {
+      const it = disegnaScena(sc, fase, pulsa);
+      for (let i = 0; i < it.length && i < els.length; i++) {
+        if (els[i].getAttribute('d') !== it[i].d) els[i].setAttribute('d', it[i].d);
+        if (it[i].o != null) els[i].style.opacity = it[i].o.toFixed(2);
+      }
+    };
     const scriviStato = k => {
       const el = stato.current;
       if (!el || el.dataset.s === k) return;
       el.dataset.s = k;
       el.querySelector('span').textContent = TESTI_STATO[k];
     };
-    const disegna = fase => {
-      if (sc.scrollata) return disegnaScrollata(trap.current, fase);
-      const st = statoScena(sc, fase);
-      osso.current?.setAttribute('transform', `rotate(${st.ang.toFixed(1)} ${sc.perno[0]} ${sc.perno[1]})`);
-      disegnaMuscolo(musc.current, st.p, st.q, st.larg, fase);
-      if (tend.current) {
-        if (st.tendine) { const [p, q] = st.tendine; tend.current.setAttribute('d', `M${p[0].toFixed(1)} ${p[1].toFixed(1)} L${q[0].toFixed(1)} ${q[1].toFixed(1)}`); }
-        else tend.current.setAttribute('d', '');
-      }
-    };
-    if (inPausa) { disegna(0.8); scriviStato('fermo'); return; }
+    if (inPausa) { metti(1, 0); scriviStato('fermo'); return; }
+    let raf;
+    const t0 = performance.now();
     const giro = t => {
-      const ang = ((t - t0) % PERIODO) / PERIODO * 2 * Math.PI;
-      disegna(0.5 - 0.5 * Math.cos(ang));
-      scriviStato(ang < Math.PI ? 'su' : 'giu');
+      const m = momento(t - t0);
+      metti(m.fase, m.pulsa);
+      scriviStato(m.stato);
       raf = requestAnimationFrame(giro);
     };
     raf = requestAnimationFrame(giro);
@@ -279,60 +263,17 @@ export function Movimento({ scena }) {
   }, [scena, inPausa]);
 
   if (!sc) return null;
-  const [px, py] = sc.perno || [0, 0], fine = px + (sc.lungo || 0);
   return html`<div class="movimento">
-    <svg viewBox="0 0 160 130" class="mov-svg" role="img" aria-label=${sc.testo}>
-      ${!sc.alto && html`<ellipse cx="80" cy="126" rx="60" ry="3" class="mov-ombra" />`}
-      ${sc.scrollata ? html`<g ref=${trap}>${scenaScrollata()}</g>` : html`
-        ${sc.sbarra && html`<line x1="66" y1="5" x2="134" y2="5" class="mov-attrezzo" />`}
-        ${sc.sedile && html`<rect x="14" y="60" width="88" height="10" rx="4" class="mov-attrezzo-pieno" />`}
-        ${sc.alto && html`<g class="mov-osso-pieno"><ellipse cx="60" cy="76" rx="36" ry="15" /><circle cx="60" cy="74" r="10" class="mov-testa" /></g>`}
-        ${sc.torso && html`<g class="mov-osso-pieno">
-          <rect x=${sc.torso.x} y=${sc.torso.y} width=${sc.torso.w} height=${sc.torso.h} rx="12" />
-          <circle cx=${sc.testa[0]} cy=${sc.testa[1]} r="10" class="mov-testa" /></g>`}
-        ${(sc.fissi || []).map(f => arto(f.da[0], f.da[1], f.a[0], f.a[1], f.spessore))}
-        <g ref=${musc} class="mov-m"><path class="mov-alone" /><path class="mov-muscolo" /><path class="mov-fibre" /></g>
-        <g ref=${osso}>
-          ${arto(px - (sc.dietro || 0), py, fine, py, sc.spessore)}
-          ${sc.peso && html`<g class="mov-peso">
-            <rect x=${fine + 1.5} y=${py - 13} width="3" height="26" rx="1.5" class="mov-manico" />
-            <rect x=${fine - 1.5} y=${py - 16} width="9" height="8" rx="2.5" /><rect x=${fine - 1.5} y=${py + 8} width="9" height="8" rx="2.5" /></g>`}
-          ${sc.mano && html`<circle cx=${fine + 3} cy=${py} r="6" class="mov-osso-pieno" />`}
-          ${sc.piede && arto(fine, py, fine, py - 16, 9)}
-          ${sc.testaSu && html`<circle cx=${fine + 8} cy=${py} r="10" class="mov-osso-pieno mov-testa" />`}
-        </g>
-        <path ref=${tend} class="mov-tendine" />
-        <circle cx=${px} cy=${py} r="2.2" class="mov-perno" />`}
+    <svg ref=${svg} viewBox=${vb} class="mn-svg" role="img" aria-label=${`${sc.esercizio}: ${sc.testo}`}>
+      ${iniziale.map((x, i) => html`<path key=${i} data-i=${i} class=${x.c} d=${x.d} style=${x.o != null ? `opacity:${x.o.toFixed(2)}` : ''} />`)}
     </svg>
     <div class="mov-barra">
-      <span class="mov-stato" ref=${stato} aria-hidden="true"><i></i><span>${inPausa ? TESTI_STATO.fermo : TESTI_STATO.su}</span></span>
+      <span class="mov-stato" ref=${stato} aria-hidden="true"><i></i><span>${inPausa ? TESTI_STATO.fermo : TESTI_STATO.pronto}</span></span>
       <button type="button" class="mov-pausa" onClick=${() => { aptico(); setPausa(p => !p); }} aria-label=${inPausa ? 'Fai partire il movimento' : 'Ferma il movimento'}>
         <${Icon} name=${inPausa ? 'play' : 'pause'} size=${14} />${inPausa ? 'Muovi' : 'Ferma'}
       </button>
     </div>
   </div>`;
-}
-
-/* scrollata delle spalle (trapezio): busto visto davanti, le spalle salgono */
-function scenaScrollata() {
-  return html`<g class="mov-osso-pieno"><rect x="44" y="44" width="72" height="80" rx="14" /><circle cx="80" cy="20" r="12" class="mov-testa" /></g>
-    ${arto(80, 30, 80, 44, 12)}
-    ${muscoloVuoto('tr-sx')}${muscoloVuoto('tr-dx')}
-    ${arto(0, 0, 0, 0, 13, 'tr-braccio-sx')}${arto(0, 0, 0, 0, 13, 'tr-braccio-dx')}
-    <circle class="mov-perno tr-spalla-sx" r="2.2" /><circle class="mov-perno tr-spalla-dx" r="2.2" />`;
-}
-
-function disegnaScrollata(g, fase) {
-  if (!g) return;
-  const su = 12 * fase;
-  const sx = [46, 50 - su], dx = [114, 50 - su];
-  const set = (sel, attr) => { for (const el of g.querySelectorAll(sel)) for (const [k, v] of Object.entries(attr)) el.setAttribute(k, typeof v === 'number' ? v.toFixed(1) : v); };
-  disegnaMuscolo(g.querySelector('.tr-sx'), [74, 34], sx, 5 * (1 + 0.5 * fase), fase);
-  disegnaMuscolo(g.querySelector('.tr-dx'), [86, 34], dx, 5 * (1 + 0.5 * fase), fase);
-  for (const [k, p] of [['sx', sx], ['dx', dx]]) {
-    set(`.tr-braccio-${k}`, { x1: p[0], y1: p[1], x2: p[0] + (k === 'sx' ? -6 : 6), y2: p[1] + 68 });
-    set(`.tr-spalla-${k}`, { cx: p[0], cy: p[1] });
-  }
 }
 
 /** Livello di colore: 0 nessuna serie, poi 1-4, 5-9, 10-14, 15 e più. */

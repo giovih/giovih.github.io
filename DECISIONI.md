@@ -298,3 +298,14 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   Toccandola si apre l'atlante: figura grande, si tocca un muscolo (o un nome) e si vede un'animazione di come si
   accorcia quando lavora, cosa fa, gli esercizi che lo allenano (prima quelli della tua scheda) e cosa hai fatto in settimana.
 - Corretto: la scena del trapezio mandava in errore l'atlante (nessun perno); test nuovi su scene e muscoli.
+
+## 30. Animazioni dei muscoli con il manichino (2.27.0)
+- Le vecchie animazioni (ossa a bastoncino e muscolo a foglia) erano brutte: sostituite da un manichino disegnato
+  (core/manichino.js) che fa davvero l'esercizio, uno per muscolo: curl, pushdown al cavo, curl dei polsi, panca con
+  manubri, crunch, iperestensioni, hip thrust, squat, leg curl, calf raise, alzate laterali, piegamenti laterali,
+  trazioni, scrollate, alzate posteriori.
+- Il manichino ha scheletro con angoli, piedi e mani fermi dove servono (panca, sbarra, gradino) e arti dal contorno
+  morbido; il muscolo che lavora si accorcia, si gonfia e si accende di arancione, con un alone quando e contratto.
+- Ciclo di 3,6 secondi: Pronto, Si accorcia, Contratto (con piccolo battito), Si allunga. Pulsante Ferma/Muovi;
+  con "riduci movimento" attivo parte fermo sulla posizione contratta.
+- Tutto in SVG calcolato nel codice, nessuna immagine da scaricare: funziona offline e segue tema chiaro e scuro.

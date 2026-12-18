@@ -579,27 +579,28 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 .ms-testo p { margin: 0; line-height: 1.45; }
 .ms-consiglio { display: flex; gap: 8px; margin-top: 10px !important; color: var(--label-2); font-size: 0.9rem; }
 .ms-consiglio .icon { flex: none; margin-top: 2px; color: var(--accent); }
-.movimento { --mov-pelle: color-mix(in srgb, var(--label) 9%, var(--card)); --mov-bordo: color-mix(in srgb, var(--label) 26%, var(--card)); }
-.mov-svg { display: block; width: 100%; max-width: 320px; height: auto; margin: 4px auto 0; overflow: visible; }
-.mov-ombra { fill: color-mix(in srgb, var(--label) 6%, transparent); }
-.mov-osso { stroke: var(--mov-pelle); stroke-linecap: round; fill: none; }
-.mov-bordo { stroke: var(--mov-bordo); stroke-linecap: round; fill: none; }
-.mov-osso-pieno { fill: var(--mov-pelle); stroke: var(--mov-bordo); stroke-width: 1.2; }
-.mov-testa { fill: color-mix(in srgb, var(--label) 13%, var(--card)); }
-.mov-perno { fill: var(--mov-bordo); }
-.mov-alone { fill: var(--card); stroke: var(--tono-ambra); stroke-width: 7; stroke-linejoin: round; stroke-opacity: .15; }
-.mov-muscolo { fill: var(--tono-ambra); fill-opacity: .75; stroke: color-mix(in srgb, var(--tono-ambra) 75%, #000); stroke-width: .9; stroke-linejoin: round; }
-.mov-fibre { fill: none; stroke: color-mix(in srgb, var(--tono-ambra) 55%, #000); stroke-width: .7; stroke-linecap: round; stroke-opacity: .45; }
-.mov-tendine { stroke: color-mix(in srgb, var(--tono-ambra) 45%, var(--label-2)); stroke-width: 2.2; stroke-linecap: round; fill: none; }
-.mov-peso rect { fill: color-mix(in srgb, var(--label) 55%, var(--card)); }
-.mov-peso .mov-manico { fill: color-mix(in srgb, var(--label) 35%, var(--card)); }
-.mov-attrezzo { stroke: color-mix(in srgb, var(--label) 45%, var(--card)); stroke-width: 4; stroke-linecap: round; }
-.mov-attrezzo-pieno { fill: color-mix(in srgb, var(--label) 10%, var(--card)); }
+.movimento { --mn-pelle: color-mix(in srgb, var(--label) 8%, var(--card)); --mn-bordo: color-mix(in srgb, var(--label) 34%, var(--card));
+  --mn-acceso: #e8613a; }
+.mn-svg { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 320px; margin: 2px auto 0; }
+.mn-pelle { fill: var(--mn-pelle); stroke: var(--mn-bordo); stroke-width: .9; stroke-linejoin: round; }
+.mn-lontano { fill: color-mix(in srgb, var(--label) 17%, var(--card)); stroke: color-mix(in srgb, var(--label) 38%, var(--card)); stroke-width: .9; stroke-linejoin: round; }
+.mn-linea { fill: none; stroke: color-mix(in srgb, var(--label) 22%, var(--card)); stroke-width: .7; stroke-linecap: round; }
+.mn-ombra { fill: color-mix(in srgb, var(--label) 8%, transparent); }
+.mn-att { fill: color-mix(in srgb, var(--label) 13%, var(--card)); stroke: color-mix(in srgb, var(--label) 32%, var(--card)); stroke-width: .8; }
+.mn-att-scuro { fill: color-mix(in srgb, var(--label) 55%, var(--card)); stroke: color-mix(in srgb, var(--label) 68%, var(--card)); stroke-width: .8; }
+.mn-att-luce { fill: color-mix(in srgb, var(--label) 28%, var(--card)); }
+.mn-cavo { fill: none; stroke: color-mix(in srgb, var(--label) 50%, var(--card)); stroke-width: 1.2; stroke-linecap: round; }
+.mn-alone { fill: none; stroke: var(--mn-acceso); stroke-width: 6; stroke-linejoin: round; stroke-opacity: .4; }
+.mn-muscolo { fill: color-mix(in srgb, var(--tono-ambra) 50%, var(--card)); stroke: color-mix(in srgb, var(--mn-acceso) 70%, #000); stroke-width: .8; stroke-linejoin: round; }
+.mn-muscolo-acceso { fill: var(--mn-acceso); }
+.mn-fibre { fill: none; stroke: color-mix(in srgb, var(--mn-acceso) 55%, #000); stroke-width: .55; stroke-linecap: round; stroke-opacity: .55; }
+.ms-esercizio { display: flex; align-items: baseline; gap: 8px; margin: 2px 2px 0; }
+.ms-esercizio b { font-size: 0.95rem; }
 .mov-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
 .mov-stato { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
   background: var(--fill-2); color: var(--label-2); transition: background .3s, color .3s; }
 .mov-stato i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.mov-stato[data-s="su"], .mov-stato[data-s="fermo"] { background: color-mix(in srgb, var(--tono-ambra) 18%, transparent); color: color-mix(in srgb, var(--tono-ambra) 80%, var(--label)); }
+.mov-stato[data-s="su"], .mov-stato[data-s="tieni"], .mov-stato[data-s="fermo"] { background: color-mix(in srgb, var(--tono-ambra) 18%, transparent); color: color-mix(in srgb, var(--tono-ambra) 80%, var(--label)); }
 .mov-pausa { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 0; border-radius: 999px;
   background: var(--fill-2); color: var(--label); font: inherit; font-size: 0.8rem; font-weight: 600; -webkit-tap-highlight-color: transparent; }
 .mov-pausa:active { opacity: .6; }

@@ -18,6 +18,8 @@ import { isoDay, parseDay, addDaysIso, mondayOf, formatDayShort, formatDayLong, 
 import { normalizza } from '../core/foods.js';
 import { RigaRecord } from './pr-record.js';
 import { FiguraCorpo, datiCorpo } from './pr-figura.js';
+import { recuperoMuscoli } from '../core/extra.js';
+import { apriUnoRM } from './strumenti.js';
 
 const ora = iso => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 const giornoBreve = g => formatDayShort(parseDay(g));
@@ -177,15 +179,33 @@ function Muscoli({ sedute, oggi }) {
         <${IconButton} icon="chevronRight" label="Settimana dopo" size=${16}
           style=${sett >= 0 ? 'opacity:.3;pointer-events:none' : null} onClick=${() => setSett(s => Math.min(0, s + 1))} />
       </div>
-      <${FiguraCorpo} dati=${datiCorpo(sedute, da, a, oggi, imp, pers)} titoloSett=${titoloSett} />
+      <${FiguraCorpo} dati=${datiCorpo(sedute, da, a, oggi, imp, pers)} titoloSett=${titoloSett}
+        recupero=${sett === 0 ? recuperoMuscoli(sedute, Date.now(), nome => gruppoDi(nome, pers)) : null} />
       ${righe.length ? html`<${BarreOrizzontali} righe=${righe} fascia=${{ min: 10, max: 20 }} max=${22}
           etichetta=${`Serie per muscolo, ${titoloSett.toLowerCase()}: ${righe.map(r => `${r.etichetta} ${r.valore}`).join(', ')}`} />
         <div class="ch-legenda">
           <span><i class="ch-chiave fascia"></i>10-20 serie a settimana: la fascia indicativa per crescere</span>
         </div>
+        <${GiudizioVolume} righe=${righe} corrente=${sett === 0} />
         <p class="t-foot secondary mt-8">${plural(totale, 'serie fatta', 'serie fatte')}. Conta il muscolo principale di ogni esercizio. La scheda dà la priorità alla parte alta: è normale che le gambe abbiano meno serie.</p>`
       : html`<p class="t-sub secondary">Nessuna serie in questa settimana.</p>`}
     <//>`;
+}
+
+/** Per ogni muscolo: poche, giuste o tante serie rispetto alla fascia 10-20 a settimana. */
+function GiudizioVolume({ righe, corrente }) {
+  const poche = righe.filter(r => r.valore < 10), giuste = righe.filter(r => r.valore >= 10 && r.valore <= 20), tante = righe.filter(r => r.valore > 20);
+  const riga = (cls, titolo, lista, testo) => lista.length > 0 && html`<div class=${'vol-riga ' + cls}>
+    <span class="vol-pallino"></span>
+    <span class="grow"><b>${titolo}</b> ${lista.map(testo).join(', ')}</span>
+  </div>`;
+  return html`<div class="vol-giudizio mt-12">
+    ${riga('poche', corrente ? 'Da aumentare:' : 'Poche serie:', poche, r => `${r.etichetta} ${r.valore} (ne mancano ${10 - r.valore})`)}
+    ${riga('giuste', 'Nella fascia giusta:', giuste, r => `${r.etichetta} ${r.valore}`)}
+    ${riga('tante', 'Tante serie:', tante, r => `${r.etichetta} ${r.valore}`)}
+    ${corrente && poche.length > 0 && html`<p class="t-foot secondary">La settimana non è finita: aggiungi 1-2 serie a un esercizio di quei muscoli nei prossimi allenamenti.</p>`}
+    ${tante.length > 0 && html`<p class="t-foot secondary">Oltre 20 serie a settimana il recupero diventa difficile: meglio poche serie fatte bene e pesanti.</p>`}
+  </div>`;
 }
 
 /* ---------- un esercizio nel tempo ---------- */
@@ -246,6 +266,8 @@ function Esercizio({ sedute, oggi }) {
         ${corpoLibero && html`<${StatTile} small label=${sec ? 'Secondi in tutto' : 'Ripetizioni'} value=${ultimo.reps}
           foot=${punti.length > 1 ? `${fmtDelta(ultimo.reps - primo.reps, 0)} dalla prima` : 'prima seduta'} />`}
       </div>
+      ${!corpoLibero && (() => { const b = serieMigliore(ultimo.sets); return b && b.kg > 0 && html`<button type="button" class="es-1rm" onClick=${() => { aptico(); apriUnoRM({ kg: b.kg, reps: b.reps, nome: attuale }); }}>
+        <${Icon} name="gauge" size=${16} /><span class="grow">Pesi per ogni numero di ripetizioni</span><${Icon} name="chevronRight" size=${12} /></button>`; })()}
       ${!corpoLibero && html`<div class="mt-12"><${Segmented} options=${METRICHE} value=${m} onChange=${cambiaMetrica} label="Cosa mostrare" /></div>`}
       <div class="mt-16">
         <${GraficoTempo} punti=${dati} dominio=${[dati[0].giorno, oggi > dati.at(-1).giorno ? oggi : dati.at(-1).giorno]}

@@ -1,5 +1,6 @@
 // Scheda "Cibo": calorie e macro del giorno, acqua e creatina, i sei pasti con gli alimenti.
 
+import { apriMiMancano } from './strumenti.js';
 import { html, useState, useEffect } from '../lib/preact.js';
 import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
@@ -44,6 +45,8 @@ function Riepilogo({ giorno }) {
         <div class="t-foot secondary">${mancano > 0 ? 'Ti mancano' : t.kcal <= o.kcalMax ? 'Obiettivo raggiunto' : 'Sopra l\'obiettivo di'}</div>
         <div class="rounded t-title1 num">${mancano > 0 ? fmtInt(mancano) : t.kcal <= o.kcalMax ? fmtInt(t.kcal) : fmtInt(t.kcal - o.kcalMax)}<small class="t-sub secondary"> kcal</small></div>
         <div class="t-foot secondary num">Obiettivo ${fmtInt(o.kcalMin)}-${fmtInt(o.kcalMax)} kcal</div>
+        ${mancano > 100 && html`<button type="button" class="cr-arriva" onClick=${() => { aptico(); apriMiMancano(giorno, mancano); }}>
+          Come arrivarci<${Icon} name="chevronRight" size=${12} /></button>`}
       </div>
     </div>
     <div class="macro-row mt-16">

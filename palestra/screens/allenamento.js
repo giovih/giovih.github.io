@@ -15,6 +15,7 @@ import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisu
 import { ATTREZZI, GRUPPI, REGOLE, simili, ordineSchede, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
+import { festeggia } from '../ui/festa.js';
 import { apriDischi, impDischi, testoDischi, DisegnoBilanciere } from './dischi.js';
 import { calcolaDischi } from '../core/dischi.js';
 
@@ -92,6 +93,8 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
           ${conSucc && html`<${Chip} tono=${s.tono} icon="link">Superserie<//>`}
         </div>
       </div>
+      ${!v.sets.some(x => x.fatto) && html`<button type="button" class="ex-occupato" onClick=${() => { chiudiTastierino(); aptico(); apriSostituzione(s, vi); }}
+        aria-label=${`${v.ex} è occupato: scegli un esercizio simile`}><${Icon} name="swap" size=${13} />Occupato?</button>`}
       <button type="button" ref=${btnMenu} class="icon-btn plain" style="color:var(--label-2)" onClick=${() => { aptico(); menu(); }} aria-label=${'Altre azioni per ' + v.ex}>
         <${Icon} name="ellipsisCircle" size=${24} />
       </button>
@@ -491,7 +494,7 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
       if (r.fatto) {
         aptico('successo');
         const rec = A.recordSerie(s.id, vi, si);
-        if (rec) setTimeout(() => toast(testoRecord(rec), 'trophy'), 350);
+        if (rec) setTimeout(() => festeggia('Nuovo record', `${rec.ex} · ${dettaglioRecord(rec)}`), 300);
         if (r.recupero) R.avvia(r.recupero, r.prossimo, s.id);
         else if (r.prossimo) { R.salta(); toast(`Subito: ${r.prossimo}`, 'link'); }
       } else aptico();

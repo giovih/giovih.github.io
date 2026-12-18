@@ -316,3 +316,19 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Il peso scritto è il totale, bilanciere compreso. Si sceglie il bilanciere (20, 15, 10 kg) e quali dischi ci sono
   in palestra (25, 20, 15, 10, 5, 2,5, 1,25): se non si arriva preciso, dice il peso più vicino che si può fare.
 - Le scelte si salvano nelle impostazioni (`dischi`), quindi si sincronizzano. Colori dei dischi come quelli olimpici.
+
+## 32. Dodici aggiunte per allenamento, cibo e corpo (2.29.0)
+- Allenamento: tasto "Occupato?" sugli esercizi non iniziati (apre gli esercizi simili); festa a schermo (coppa,
+  raggi, coriandoli, vibrazione) quando una serie è un nuovo record, al posto del semplice avviso.
+- Progressi > Allenamenti: la figura ha due modi, Serie e Recupero (verde recuperato, giallo quasi, rosso stanco;
+  48 ore, 72 se 6 serie o più) con quando ogni muscolo torna pronto; sotto le barre un giudizio per muscolo
+  (da aumentare, nella fascia 10-20, tante); dal grafico dell'esercizio si apre il calcolo del massimale (1RM) con i
+  pesi per 1-12 ripetizioni (anche in Altro).
+- Cibo: "Come arrivarci" quando mancano calorie (fino a 3 combinazioni veloci, al massimo circa 900 kcal per volta);
+  "Mangio fuori" (bar, supermercato, fast food, distributore, valori indicativi); "Cucina in anticipo" (ricette e
+  ingredienti da cuocere dai pasti pianificati dei prossimi 7 giorni); "Quanto spendi" (prezzi scritti a mano, record
+  `prezzo`; costo medio al giorno e proteine che costano meno).
+- Corpo: previsione del peso al ritmo attuale (tra 1 e 3 mesi, data del traguardo `pesoTraguardo`); se il peso non
+  sale consiglia di mangiare di più, mai il contrario; misure del corpo (record `misura`, un giorno per record) con
+  grafico; foto con la sagoma: fotocamera nell'app con la foto precedente in trasparenza, griglia e timer.
+- Calcoli in core/extra.js con i test (test/extra.test.js).

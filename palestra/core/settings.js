@@ -42,6 +42,7 @@ export function impostazioniIniziali() {
     schedaCSenzaDip: false, // l'Upper C senza dip (panca presa stretta al loro posto) è già stato applicato
     ripartenza: null, // data di una ripartenza del programma già applicata (es. dopo una pausa)
     stile: 'sport', // sport | ios | neon | brutale | vetro | atleta | giocoso
+    pesoTraguardo: null, // peso a cui vuoi arrivare (previsione)
     dischi: { bilanciere: 20, disponibili: [...DISCHI_STANDARD] }, // calcolatore dei dischi
   };
 }

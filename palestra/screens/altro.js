@@ -16,12 +16,13 @@ import { PaginaWidget, riassuntoWidget } from './al-widget.js';
 import { PaginaAccount, statoSync } from './al-account.js';
 import { PaginaPrepara } from './al-prepara.js';
 import { apriDischi, impDischi } from './dischi.js';
+import { apriUnoRM } from './strumenti.js';
 import { PaginaObiettivi, PaginaBlocco, PaginaPrivacy, PaginaCrediti } from './al-varie.js';
 import { fmtInt } from '../core/format.js';
 import { PALETTE, STILI } from '../core/settings.js';
 import { parseDay, formatDayShort, isoDay, mondayOf } from '../core/dates.js';
 
-export const VERSIONE_APP = '2.28.0';
+export const VERSIONE_APP = '2.29.0';
 
 /** Le sotto-pagine: titolo e componente. */
 const PAGINE = {
@@ -133,6 +134,7 @@ function Radice({ apri, vai }) {
       <${ListRow} icon="list" tile="#ff9f0a" title="Scheda e calendario" detail=${`${giorniPalestra} giorni`} chevron onClick=${() => apri('schede')} />
       <${ListRow} icon="clock" tile="#5e5ce6" title="Orari della palestra" detail=${imp.palestra.ora} chevron onClick=${() => apri('orari')} />
       <${ListRow} icon="dumbbell" tile="#30b0c7" title="Calcolatore dischi" detail=${`bilanciere ${impDischi().bilanciere} kg`} chevron onClick=${() => { aptico(); apriDischi(); }} />
+      <${ListRow} icon="gauge" tile="#af52de" title="Calcolatore 1RM" sub="Il tuo massimale e i pesi per ogni numero di ripetizioni" chevron onClick=${() => { aptico(); apriUnoRM(); }} />
       <${RigaInterruttore} icon="dumbbell" tile="#a2845e" title="Seduta avambracci" sub="Facoltativa, in un giorno di riposo"
         checked=${imp.avambracci.attivo} onChange=${v => S.salvaImpostazioni(i => { i.avambracci.attivo = v; return i; })} />
       ${imp.avambracci.attivo && html`<div class="row">

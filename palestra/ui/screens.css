@@ -685,3 +685,106 @@ i.disco-10 { background: #30a46c; } i.disco-5 { background: #f2f2f2; } i.disco-2
 .dischi-tasto { flex: 1; min-width: 0; padding: 9px 2px; border-radius: 12px; border: 1.5px solid color-mix(in srgb, var(--label) 15%, transparent);
   background: transparent; color: var(--label-2); font: inherit; font-weight: 600; text-decoration: line-through; }
 .dischi-tasto.on { background: var(--accent); border-color: var(--accent); color: #fff; text-decoration: none; }
+
+/* ---------- 2.29.0: recupero dei muscoli ---------- */
+.corpo-modo { margin-bottom: 10px; }
+.corpo { --rec-pronto: #30b968; --rec-quasi: #f5b83d; --rec-stanco: #ef5b4b; }
+.corpo-m.r-pronto { fill: color-mix(in srgb, var(--rec-pronto) 75%, var(--card)); }
+.corpo-m.r-quasi { fill: color-mix(in srgb, var(--rec-quasi) 85%, var(--card)); }
+.corpo-m.r-stanco { fill: var(--rec-stanco); }
+.corpo-chiave i.r-pronto { background: color-mix(in srgb, var(--rec-pronto) 75%, var(--card)); }
+.corpo-chiave i.r-quasi { background: color-mix(in srgb, var(--rec-quasi) 85%, var(--card)); }
+.corpo-chiave i.r-stanco { background: var(--rec-stanco); }
+
+/* volume per muscolo */
+.vol-giudizio { display: flex; flex-direction: column; gap: 8px; }
+.vol-riga { display: flex; gap: 9px; align-items: baseline; font-size: .86rem; line-height: 1.35; }
+.vol-pallino { width: 9px; height: 9px; border-radius: 50%; flex: none; transform: translateY(1px); }
+.vol-riga.poche .vol-pallino { background: var(--tono-ambra); }
+.vol-riga.giuste .vol-pallino { background: #30b968; }
+.vol-riga.tante .vol-pallino { background: var(--tono-lavanda); }
+.vol-giudizio .t-foot { margin: 0; }
+
+/* 1RM */
+.es-1rm { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 10px 12px; border: 0; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); font: inherit; font-weight: 600; font-size: .9rem; text-align: left; }
+.es-1rm:active { opacity: .6; }
+
+/* cibo: mi mancano, fuori casa, costi */
+.cr-arriva { display: inline-flex; align-items: center; gap: 3px; margin-top: 6px; padding: 5px 10px; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font: inherit; font-size: .8rem; font-weight: 600; }
+.cr-arriva:active { opacity: .6; }
+.pasto-scelta, .fc-categorie { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 2px; }
+.pasto-scelta::-webkit-scrollbar, .fc-categorie::-webkit-scrollbar { display: none; }
+.chip-tasto { flex: none; padding: 7px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--label) 14%, transparent);
+  background: var(--card); color: var(--label); font: inherit; font-size: .84rem; font-weight: 500; white-space: nowrap; }
+.chip-tasto.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.proposta { display: flex; flex-direction: column; gap: 8px; }
+.proposta-voci { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.proposta-voci li { display: flex; flex-direction: column; gap: 1px; }
+.proposta-piede { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fc-piu { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font: inherit; font-weight: 700; }
+.fc-piu.fatto { background: var(--accent); color: #fff; }
+.fc-piu:active { transform: scale(.92); }
+.cucina-consigli { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.costi-top { display: flex; flex-direction: column; gap: 4px; }
+.costi-pos { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-right: 10px; }
+.prezzo-form { display: flex; flex-direction: column; gap: 10px; padding: 4px 16px 14px; }
+
+/* previsione e misure */
+.prev-righe { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.prev-righe > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.prev-righe span { color: var(--label-2); font-size: .9rem; }
+.prev-righe b { font-size: 1.08rem; }
+.prev-traguardo { padding-top: 8px; border-top: .5px solid color-mix(in srgb, var(--label) 12%, transparent); }
+.prev-traguardo b { color: var(--accent); }
+.misure-griglia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.misura-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border-radius: 12px; border: 1.5px solid transparent;
+  background: color-mix(in srgb, var(--label) 5%, transparent); color: var(--label); font: inherit; text-align: left; }
+.misura-tile b { font-size: 1.05rem; }
+.misura-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.misura-campo { width: 84px; flex: none; text-align: center; height: 40px; }
+.misura-riga { gap: 10px; }
+
+/* foto con la sagoma */
+.fg-mirino { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; background: #000; }
+.fg-mirino video, .fg-mirino .fg-sagoma { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fg-mirino.specchio video, .fg-mirino.specchio .fg-sagoma { transform: scaleX(-1); }
+.fg-sagoma { pointer-events: none; mix-blend-mode: screen; filter: grayscale(1) contrast(1.2); }
+.fg-griglia { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to right, transparent 33%, rgba(255,255,255,.25) 33%, rgba(255,255,255,.25) calc(33% + 1px), transparent calc(33% + 1px), transparent 66%, rgba(255,255,255,.25) 66%, rgba(255,255,255,.25) calc(66% + 1px), transparent calc(66% + 1px)),
+    linear-gradient(to bottom, transparent 33%, rgba(255,255,255,.25) 33%, rgba(255,255,255,.25) calc(33% + 1px), transparent calc(33% + 1px), transparent 66%, rgba(255,255,255,.25) 66%, rgba(255,255,255,.25) calc(66% + 1px), transparent calc(66% + 1px)); }
+.fg-conto { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 5rem; font-weight: 800; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.fg-conto.piccolo { font-size: 1rem; font-weight: 600; }
+.fg-velo { display: flex; flex-direction: column; gap: 4px; }
+.fg-velo input { width: 100%; accent-color: var(--accent); }
+
+/* esercizio occupato */
+.ex-occupato { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-top: 3px; padding: 5px 9px; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--label) 7%, transparent); color: var(--label-2); font: inherit; font-size: .75rem; font-weight: 600; }
+.ex-occupato:active { opacity: .6; }
+
+/* festa per il record */
+.festa { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(0,0,0,.35);
+  animation: festa-entra .25s ease-out; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.festa.esce { opacity: 0; transition: opacity .3s; }
+.festa-carta { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 30px 22px; min-width: 240px; max-width: 86vw;
+  border-radius: 26px; background: var(--card); color: var(--label); box-shadow: 0 20px 60px rgba(0,0,0,.35); text-align: center; overflow: hidden;
+  animation: festa-carta .55s cubic-bezier(.2, 1.5, .4, 1); }
+.festa-raggi { position: absolute; left: 50%; top: 58px; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, #ffd60a 30%, transparent) 0 10deg, transparent 10deg 24deg);
+  animation: festa-gira 6s linear infinite; opacity: .8; }
+.festa-coppa { position: relative; width: 76px; height: 76px; animation: festa-salta .9s cubic-bezier(.3, 1.6, .5, 1) .1s both; }
+.festa-titolo { position: relative; font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; margin-top: 4px; }
+.festa-dettaglio { position: relative; font-size: .92rem; color: var(--label-2); }
+.festa-coriandoli { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.festa-coriandoli i { position: absolute; top: -20px; opacity: .95; animation: festa-cade var(--d) cubic-bezier(.25, .6, .4, 1) var(--rit) forwards; }
+.festa.calma .festa-carta, .festa.calma .festa-coppa { animation: none; }
+.festa.calma .festa-raggi { animation: none; }
+@keyframes festa-entra { from { opacity: 0; } }
+@keyframes festa-carta { from { transform: scale(.6); opacity: 0; } }
+@keyframes festa-salta { 0% { transform: translateY(30px) scale(.4) rotate(-12deg); } 60% { transform: translateY(-8px) scale(1.1) rotate(6deg); } 100% { transform: none; } }
+@keyframes festa-gira { to { transform: rotate(360deg); } }
+@keyframes festa-cade { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(105vh) rotate(var(--r)); opacity: .9; } }

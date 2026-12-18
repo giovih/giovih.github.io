@@ -13,6 +13,7 @@ import { ALIMENTI, cercaLocale, normalizza } from '../core/foods.js';
 import { valoriRicetta, valoriIngrediente } from '../core/ricette.js';
 import { kcalDaMacro } from '../core/nutrition.js';
 import { fmtNum, fmtInt, parseNum, plural } from '../core/format.js';
+import { apriFuoriCasa, apriCucina, apriCosti } from './strumenti.js';
 import { addDaysIso, parseDay, formatDayShort, daysBetween, isoDay } from '../core/dates.js';
 
 const giornoBreve = g => formatDayShort(parseDay(g));
@@ -41,6 +42,18 @@ export function RiquadroPiano({ giorno, oggi, onGiorno }) {
     <button type="button" class="row" onClick=${() => { aptico(); apriSpesa(); }}>
       <span class="row-icon" style="--tile:var(--tono-lavanda)"><${Icon} name="bag" /></span>
       <span class="row-main"><span class="row-title">Lista della spesa</span><span class="row-sub">${daComprare ? `${plural(daComprare, 'cosa', 'cose')} da comprare` : 'Si crea dai pasti pianificati'}</span></span>
+      <${Icon} name="chevronRight" class="chev" size=${14} /></button>
+    <button type="button" class="row" onClick=${() => { aptico(); apriFuoriCasa(giorno); }}>
+      <span class="row-icon" style="--tile:var(--tono-rosa)"><${Icon} name="cup" /></span>
+      <span class="row-main"><span class="row-title">Mangio fuori</span><span class="row-sub">Bar, supermercato, fast food: calorie già pronte</span></span>
+      <${Icon} name="chevronRight" class="chev" size=${14} /></button>
+    <button type="button" class="row" onClick=${() => { aptico(); apriCucina(); }}>
+      <span class="row-icon" style="--tile:var(--tono-teal)"><${Icon} name="forkKnife" /></span>
+      <span class="row-main"><span class="row-title">Cucina in anticipo</span><span class="row-sub">Cosa preparare in una volta per la settimana</span></span>
+      <${Icon} name="chevronRight" class="chev" size=${14} /></button>
+    <button type="button" class="row" onClick=${() => { aptico(); apriCosti(); }}>
+      <span class="row-icon" style="--tile:#8e8e93"><${Icon} name="chart" /></span>
+      <span class="row-main"><span class="row-title">Quanto spendi</span><span class="row-sub">Costo al giorno e proteine che costano meno</span></span>
       <${Icon} name="chevronRight" class="chev" size=${14} /></button>
   </div>`;
 }

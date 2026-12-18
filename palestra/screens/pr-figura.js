@@ -10,6 +10,7 @@ import { Segmented, Chip } from '../ui/kit.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
+import { pref, setPref } from './comuni.js';
 import { GRUPPI, CATALOGO, gruppoDi, misuraVoce } from '../core/scheda.js';
 import { VIEWBOX, SPECCHIO, SAGOMA, TESTA, DAVANTI, DAVANTI_NEUTRO, DIETRO, DIETRO_NEUTRO, MUSCOLI, ORDINE_MUSCOLI,
   MUSCOLO_DI_GRUPPO } from '../core/anatomia.js';
@@ -75,7 +76,7 @@ const datiMuscolo = (m, dati) => (MUSCOLI[m]?.gruppo ? dati[MUSCOLI[m].gruppo] :
  * Un corpo (davanti o dietro). scelto = muscolo evidenziato. onTocca(m) quando tocchi un muscolo.
  * Con "grande" ogni muscolo è un pulsante (tastiera e lettore di schermo), altrimenti la figura intera è un pulsante.
  */
-export function Corpo({ vista, dati, scelto = null, onTocca, grande = false }) {
+export function Corpo({ vista, dati, scelto = null, onTocca, grande = false, recupero = null }) {
   const forme = vista === 'dietro' ? DIETRO : DAVANTI;
   const neutre = vista === 'dietro' ? DIETRO_NEUTRO : DAVANTI_NEUTRO;
   const id = 'cg-' + vista + (grande ? '-g' : '');
@@ -96,8 +97,11 @@ export function Corpo({ vista, dati, scelto = null, onTocca, grande = false }) {
       const m = MUSCOLI[f.m];
       const d = datiMuscolo(f.m, dati);
       const liv = m?.gruppo ? livello(d.serie || 0) : 0;
-      const cls = 'corpo-m l' + liv + (d.indietro ? ' indietro' : '') + (scelto === f.m ? ' scelto' : '') + (scelto && scelto !== f.m ? ' spento' : '');
-      const etichetta = `${m.nome}${m.gruppo ? ': ' + plural(d.serie || 0, 'serie', 'serie') : ''}${d.indietro ? ', indietro rispetto alla scheda' : ''}`;
+      const rec = recupero && m?.gruppo ? (recupero[m.gruppo]?.stato || 'pronto') : null;
+      const cls = 'corpo-m ' + (recupero ? (rec ? 'r-' + rec : 'r-nessuno') : 'l' + liv + (d.indietro ? ' indietro' : '')) + (scelto === f.m ? ' scelto' : '') + (scelto && scelto !== f.m ? ' spento' : '');
+      const etichetta = recupero
+        ? `${m.nome}${rec ? ': ' + TESTO_REC[rec].toLowerCase() : ''}`
+        : `${m.nome}${m.gruppo ? ': ' + plural(d.serie || 0, 'serie', 'serie') : ''}${d.indietro ? ', indietro rispetto alla scheda' : ''}`;
       const tocca = e => { e.stopPropagation(); aptico(); onTocca?.(f.m); };
       const tasto = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocca(e); } };
       const prima = forme.findIndex(x => x.m === f.m) === i;
@@ -110,18 +114,43 @@ export function Corpo({ vista, dati, scelto = null, onTocca, grande = false }) {
 }
 
 /** Figura piccola (davanti e dietro). Toccandola si apre l'atlante. `dati` viene da datiCorpo. */
-export function FiguraCorpo({ dati, titoloSett }) {
-  const indietro = Object.entries(dati).filter(([g, d]) => d.indietro && GRUPPI[g]);
+const TESTO_REC = { pronto: 'Recuperato', quasi: 'Quasi pronto', stanco: 'Stanco' };
+
+/** Quando un muscolo stanco torna pronto, detto semplice. */
+function quandoPronto(ms, adesso = Date.now()) {
+  const ore = Math.max(1, Math.round((ms - adesso) / 3600000));
+  if (ore < 20) return `tra ${plural(ore, 'ora', 'ore')}`;
+  const d = new Date(ms), oggi = new Date(adesso);
+  const giorni = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate())) / 86400000);
+  return giorni <= 1 ? 'domani' : giorni === 2 ? 'dopodomani' : `tra ${giorni} giorni`;
+}
+
+/** Figura piccola (davanti e dietro). Toccandola si apre l'atlante. `dati` viene da datiCorpo, `recupero` da recuperoMuscoli. */
+export function FiguraCorpo({ dati, titoloSett, recupero = null }) {
+  const [modo, setModo] = useState(() => (recupero && pref('modoCorpo', 'serie') === 'recupero' ? 'recupero' : 'serie'));
+  const cambia = v => { aptico(); setModo(v); setPref('modoCorpo', v); };
+  const rec = modo === 'recupero' && recupero ? recupero : null;
+  const indietro = rec ? [] : Object.entries(dati).filter(([g, d]) => d.indietro && GRUPPI[g]);
+  const stanchi = rec ? Object.entries(rec).filter(([g, r]) => GRUPPI[g] && r.stato !== 'pronto').sort((a, b) => a[1].pronto - b[1].pronto) : [];
   const apri = (vista, m = null) => apriAtlante({ dati, titoloSett, vista, muscolo: m });
   return html`<div class="corpo">
+    ${recupero && html`<div class="corpo-modo"><${Segmented} label="Cosa mostra la figura" value=${modo} onChange=${cambia}
+      options=${[{ value: 'serie', label: 'Serie' }, { value: 'recupero', label: 'Recupero' }]} /></div>`}
     <div class="corpo-figure">
       ${['davanti', 'dietro'].map(v => html`<button type="button" class="corpo-tocca" key=${v}
           aria-label=${`${ETICHETTA_VISTA[v]}: tocca per ingrandire e vedere i muscoli`} onClick=${() => { aptico(); apri(v); }}>
-        <${Corpo} vista=${v} dati=${dati} onTocca=${m => apri(v, m)} />
+        <${Corpo} vista=${v} dati=${dati} recupero=${rec} onTocca=${m => apri(v, m)} />
         <span class="corpo-cap">${v === 'davanti' ? 'Davanti' : 'Dietro'}</span>
       </button>`)}
     </div>
-    <div class="corpo-legenda" aria-label="Legenda: colore più forte, più serie">
+    ${rec ? html`<div class="corpo-legenda" aria-label="Legenda del recupero">
+        ${['pronto', 'quasi', 'stanco'].map(k => html`<span class="corpo-chiave"><i class=${'r-' + k}></i>${TESTO_REC[k]}</span>`)}
+      </div>
+      <div class="corpo-indietro">${stanchi.length
+        ? html`<b>Ancora da recuperare:</b> ${stanchi.map(([g, r]) => `${GRUPPI[g]} (pronto ${quandoPronto(r.pronto)})`).join(', ')}.
+          Un muscolo cresce mentre riposa: allenalo di nuovo quando è verde.`
+        : html`Tutti i muscoli sono recuperati: puoi allenarti al massimo.`}</div>`
+    : html`<div class="corpo-legenda" aria-label="Legenda: colore più forte, più serie">
       <span class="t-caption secondary">Serie</span>
       ${LIVELLI.map((t, i) => html`<span class="corpo-chiave"><i class=${'l' + i}></i>${t}</span>`)}
       ${indietro.length > 0 && html`<span class="corpo-chiave"><i class="indietro"></i>Indietro</span>`}
@@ -129,7 +158,7 @@ export function FiguraCorpo({ dati, titoloSett }) {
     ${indietro.length > 0 && html`<div class="corpo-indietro">
       <b>Da recuperare:</b> ${indietro.map(([g, d]) => `${GRUPPI[g]} (${d.serie} di ${d.previste} serie previste finora)`).join(', ')}.
       Se riesci, aggiungi qualche serie nei prossimi allenamenti.
-    </div>`}
+    </div>`}`}
     <button type="button" class="corpo-ingrandisci" onClick=${() => { aptico(); apri('davanti'); }}>
       <${Icon} name="figure" size=${18} /><span>Apri i muscoli: come lavorano e con quali esercizi</span><${Icon} name="chevronRight" size=${14} />
     </button>

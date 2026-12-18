@@ -11,6 +11,7 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, apriMenu, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { SezioneSonno } from './sonno.js';
+import { Previsione, Misure, apriFotoGuidata, fotocameraDisponibile } from './corpo-extra.js';
 import { useOggi, useBlob, pref, setPref, scegliFile } from './comuni.js';
 import { consiglioPeso, applicaConsiglio, lineaObiettivo, ritmoPeso, RITMO } from '../core/nutrition.js';
 import { fmtKg1, fmtNum, fmtDelta, fmtInt, parseNum, plural } from '../core/format.js';
@@ -34,9 +35,11 @@ export function Corpo() {
   const cambia = v => { setPeriodo(v); setPref('periodoPeso', v); };
   return html`
     <${Peso} pesi=${pesi} oggi=${oggi} imp=${imp} />
+    <${Previsione} pesi=${pesi} oggi=${oggi} />
     ${pesi.length > 0 && html`<${Andamento} pesi=${pesi} oggi=${oggi} imp=${imp} periodo=${periodo} onPeriodo=${cambia} />`}
     <${Consiglio} pesi=${pesi} imp=${imp} oggi=${oggi} />
     ${pesi.length > 0 && html`<${Pesate} pesi=${pesi} oggi=${oggi} />`}
+    <${Misure} oggi=${oggi} />
     <${SezioneSonno} oggi=${oggi} />
     <${Foto} oggi=${oggi} />`;
 }
@@ -237,6 +240,7 @@ function Foto({ oggi }) {
   };
   const aggiungi = async ancora => {
     apriMenu(ancora, [
+      ...(fotocameraDisponibile() ? [{ label: foto.length ? 'Scatta con la sagoma' : 'Scatta con la guida', icona: 'figure', azione: () => apriFotoGuidata(oggi, foto.at(-1)) }] : []),
       { label: 'Scatta una foto', icona: 'camera', azione: () => carica('user') },
       { label: 'Scegli dalla libreria', icona: 'photo', azione: () => carica(null) },
     ]);

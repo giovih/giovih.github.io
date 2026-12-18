@@ -332,3 +332,9 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   sale consiglia di mangiare di più, mai il contrario; misure del corpo (record `misura`, un giorno per record) con
   grafico; foto con la sagoma: fotocamera nell'app con la foto precedente in trasparenza, griglia e timer.
 - Calcoli in core/extra.js con i test (test/extra.test.js).
+
+## 33. Notifica di fine recupero che a volte non arrivava (2.29.1)
+- Causa: se il recupero finiva con l'app ancora viva in sottofondo (schermo appena bloccato), l'app chiudeva il timer
+  e annullava la notifica proprio quando doveva arrivare. Ora la annulla solo se l'app è davanti agli occhi (ha già suonato).
+- La notifica del recupero ha una fila sua (non aspetta la riprogrammazione dei promemoria) e una sola chiamata
+  (stesso id = sostituisce la precedente). Quando esci dall'app con il timer in corso viene riconfermata.

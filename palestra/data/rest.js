@@ -47,10 +47,16 @@ export function salta() {
 }
 
 /**
- * Il tempo è finito con l'app aperta: chiudo il timer. Se la notifica non è ancora partita
- * dal server la annullo (non serve: l'app ha già suonato).
+ * Il tempo è finito: chiudo il timer.
+ * Se l'app è davanti agli occhi (ha già suonato) annullo la notifica, così non arriva doppia.
+ * Se l'app è in sottofondo (schermo bloccato, altra app) la notifica NON va toccata: è lei che ti avvisa.
  */
-export function concluso() {
+export function concluso(visibile = true) {
   if (!stato.fine) return;
-  cambia({ fine: null, totale: 0, prossimo: null, sessione: null });
+  cambia({ fine: null, totale: 0, prossimo: null, sessione: null, concluso: true, lasciaNotifica: !visibile });
+}
+
+/** Se il timer è in corso, riprogramma la notifica (per sicurezza, quando l'app va in sottofondo). */
+export function riprogramma() {
+  if (inCorso() && collegamento) { try { collegamento(stato); } catch (e) { console.error(e); } }
 }

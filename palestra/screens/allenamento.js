@@ -296,7 +296,7 @@ function BarraRecupero({ sessioneId }) {
 
   useEffect(() => {
     if (attivo && rest <= 0) {
-      R.concluso();
+      R.concluso(!document.hidden);
       if (!document.hidden) {
         suonoFine();
         aptico('successo');

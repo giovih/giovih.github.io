@@ -189,15 +189,19 @@ export function collegaRecupero() {
     pulisci();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pulisci(); });
   }
+  // quando esci dall'app o blocchi il telefono con il timer in corso: riconfermo la notifica di fine recupero
+  document.addEventListener('visibilitychange', () => { if (document.hidden) R.riprogramma(); });
   R.collega(st => {
     if (N.eNativo()) {
       N.attivitaRecupero(st);
       if (permesso() !== 'granted' || !S.impostazioni().notifiche.recupero) return;
+      if (st.lasciaNotifica) return; // finito in sottofondo: la notifica deve arrivare
       const n = notificaRecupero(st.fine, st.prossimo);
-      (st.fine && st.fine > Date.now() + 3000 ? N.recupero(st.fine, n.titolo, n.testo) : N.annullaRecupero()).catch(() => {});
+      (st.fine && st.fine > Date.now() + 1500 ? N.recupero(st.fine, n.titolo, n.testo) : N.annullaRecupero()).catch(e => console.warn('recupero', e));
       return;
     }
     if (!C.collegato() || permesso() !== 'granted' || !S.impostazioni().notifiche.recupero || !S.getMeta('pushEndpoint')) return;
+    if (st.lasciaNotifica) return;
     const p = st.fine && st.fine > Date.now() + 3000
       ? C.rpc('push_recupero', { p_notifica: notificaRecupero(st.fine, st.prossimo) })
       : C.rpc('push_annulla_recupero', {});

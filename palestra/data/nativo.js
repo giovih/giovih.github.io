@@ -47,13 +47,17 @@ export const programma = lista => inCoda(async () => {
   return prossime.length;
 });
 
-/** Fine del recupero tra le serie: suona anche con l'app in background e il telefono bloccato. */
-export const recupero = (fineMs, titolo, testo) => inCoda(async () => {
-  const ln = LN();
-  await ln.cancel({ notifications: [{ id: ID_RECUPERO }] });
-  await ln.schedule({ notifications: [{ id: ID_RECUPERO, title: titolo, body: testo, sound: 'default', schedule: { at: new Date(fineMs) }, extra: { url: './#allenamento' } }] });
-});
-export const annullaRecupero = () => inCoda(() => LN().cancel({ notifications: [{ id: ID_RECUPERO }] }));
+/**
+ * Fine del recupero tra le serie: suona anche con l'app in background e il telefono bloccato.
+ * Ha una fila tutta sua (non aspetta i promemoria, che possono metterci qualche secondo) e una sola chiamata:
+ * una notifica con lo stesso id sostituisce quella di prima.
+ */
+let codaRec = Promise.resolve();
+const inCodaRec = fn => (codaRec = codaRec.then(fn, fn));
+export const recupero = (fineMs, titolo, testo) => inCodaRec(() => LN().schedule({
+  notifications: [{ id: ID_RECUPERO, title: titolo, body: testo, sound: 'default', schedule: { at: new Date(fineMs), allowWhileIdle: true }, extra: { url: './#allenamento' } }],
+}));
+export const annullaRecupero = () => inCodaRec(() => LN().cancel({ notifications: [{ id: ID_RECUPERO }] }));
 
 /**
  * Live Activity del recupero: il conto alla rovescia sulla schermata di blocco e nella Dynamic Island.

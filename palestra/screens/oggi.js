@@ -10,7 +10,7 @@ import { aptico } from '../ui/haptics.js';
 import { useOggi, useOra, coloreTono } from './comuni.js';
 import { parseDay, weekdayIt, mondayOf, addDays, isoDay, GIORNI, GIORNI_INIZIALI, MESI, cap } from '../core/dates.js';
 import { fmtInt, fmtLitri, fmtSetsReps, fmtDuration, fmtMinutes } from '../core/format.js';
-import { durataStimata, ordineSchede } from '../core/scheda.js';
+import { durataStimata, ordineSchede, schedeArchivio, siglaScheda } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { statistiche } from '../core/progression.js';
 import { consiglioPeso, quota } from '../core/nutrition.js';
@@ -45,7 +45,7 @@ function Settimana({ oggi, imp, w }) {
       ${giorni.map(x => {
         const sc = x.fatta ? { tono: x.fatta.tono } : x.cod ? imp.schede[x.cod] : null;
         const stato = x.fatta ? 'fatto' : x.cod ? (x.passato ? 'saltato' : 'previsto') : 'riposo';
-        const lettera = x.fatta ? null : x.cod ? (x.cod === 'G' ? 'G' : x.cod) : null;
+        const lettera = x.fatta ? null : x.cod ? siglaScheda(x.cod, imp.schede[x.cod]) : null;
         return html`<div class=${'sg ' + stato + (x.oggi ? ' oggi' : '')} style=${sc ? `--tono:${coloreTono(sc.tono)}` : null}
           aria-label=${`${cap(GIORNI[x.i])}: ${stato === 'riposo' ? 'riposo' : (x.fatta?.nome || imp.schede[x.cod]?.nome)}${stato === 'fatto' ? ', fatto' : ''}`}>
           <span class="sg-lettera">${GIORNI_INIZIALI[x.i]}</span>
@@ -158,9 +158,9 @@ function scegliSeduta(vai, attuale = null) {
   apriFoglio(chiudi => html`<div class="col gap-12">
     <p class="t-sub secondary" style="margin:0 4px 4px">Se hai saltato un allenamento, riprendi dal successivo senza raddoppiare.</p>
     <div class="list">
-      ${ordineSchede(imp).map(c => {
+      ${[...ordineSchede(imp), ...schedeArchivio(imp)].map(c => {
         const sc = imp.schede[c];
-        return html`<button type="button" class="row" onClick=${() => {
+        return html`<button type="button" class=${'row' + (sc.archivio ? ' archivio' : '')} onClick=${() => {
           aptico(); chiudi(); A.avviaAllenamento(c); setTimeout(() => vai('allenamento'), 250);
         }}>
           <span class="pallino-tono" style=${`--tono:${coloreTono(sc.tono)}`}></span>

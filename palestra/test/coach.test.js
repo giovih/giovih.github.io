@@ -8,7 +8,8 @@ import { impostazioniIniziali } from '../core/settings.js';
 const seduta = (id, data, voci, extra = {}) => ({ id, data, fine: data, voci, ...extra });
 const voce = (ex, sets, extra = {}) => ({ ex, sets: sets.map(([kg, reps, fatto = true]) => ({ kg, reps, fatto })), ...extra });
 const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
-const imp = impostazioniIniziali();
+// i dati di prova sono della Scheda 2 (ottobre): uso il suo calendario
+const imp = { ...impostazioniIniziali(), calendario: { 1: 'A', 2: null, 3: 'B', 4: null, 5: 'G', 6: 'C', 7: null } };
 const oggi = '2026-10-23';
 
 const dati = {

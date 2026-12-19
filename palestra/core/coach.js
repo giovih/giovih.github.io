@@ -62,6 +62,7 @@ export function riassuntoDati({ oggi = isoDay(), imp, sessioni = [], cibi = [], 
   out.push('SCHEDE:');
   for (const [cod, sc] of Object.entries(imp.schede)) {
     if (cod === 'F' && !imp.avambracci?.attivo) continue;
+    if (sc.archivio) continue; // la scheda vecchia (archivio) non è più in uso
     out.push(`- ${sc.nome}: ` + sc.righe.map(r => `${r.ex} ${r.serie}x${r.min === r.max ? r.min : `${r.min}-${r.max}`}`).join('; '));
   }
 

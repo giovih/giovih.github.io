@@ -344,3 +344,11 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   connessione chiusa e sincronizzazione e salvataggi fallivano. Ora data/idb.js se ne accorge, riapre e riprova.
 - Se un salvataggio fallisce lo stesso, i dati tornano in coda e si riprova dopo 1,5 secondi (prima si perdevano
   dal telefono, restando solo in memoria fino alla chiusura dell'app).
+
+## 35. Scheda 3 (2.30.0, 19/12/2026)
+
+- Quattro sedute nuove fisse: L3 Schiena + bicipiti (lun), M3 Petto + spalle + tricipiti (mer), V3 Gambe (ven), S3 Schiena + petto + spalle (sab). Avambracci (F) a casa il giovedì, con le serie già salvate.
+- La Scheda 2 (A, B, G, C) resta con `archivio: true`: tiene le tue modifiche, non è in calendario, si può ancora scegliere in "Scegli la seduta" e "Cambia scheda". Lo storico e i record non cambiano.
+- Esercizi della Scheda 3 con lo stesso nome del catalogo (così storico e record restano collegati). Nuovo: "Pullover ai cavi (braccia dritte)" (schiena, cavi). "Pull-down con le due maniglie" = "Pulldown alla macchina (due maniglie)", peso caricato sulla macchina (nota fissa durante l'allenamento).
+- Passaggio una volta sola (`passaAScheda3`, flag `scheda3`): calendario, avambracci giovedì, nuovo ciclo da lunedì 14/12 (oggi settimana 1, settimana 8 = scarico) senza la rampa del rientro (`senzaRampa`). Un allenamento aperto e non iniziato passa alla seduta nuova di oggi. Non parte su un telefono appena installato prima di ricevere le impostazioni online.
+- Progressione: quella di sempre (minimo, +1 ripetizione, al massimo in tutte le serie si sale di peso; settimana 8 metà serie e -10%).

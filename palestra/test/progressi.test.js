@@ -107,7 +107,7 @@ test('agenda del mese: sedute, peso, cibo, note', () => {
   const g19 = a.get('2026-10-19');
   assert.equal(g19.sedute.length, 1);
   assert.equal(g19.sedute[0].stat.serie, 2);
-  assert.equal(g19.prevista, 'A');             // lunedì
+  assert.equal(g19.prevista, 'L3');            // lunedì (Scheda 3)
   assert.equal(g19.kcal, 2500);
   assert.equal(g19.prot, 100);
   assert.equal(g19.nCibi, 2);

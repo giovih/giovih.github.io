@@ -12,7 +12,7 @@ import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
 import { useOra, coloreTono } from './comuni.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisura } from '../core/format.js';
-import { ATTREZZI, GRUPPI, REGOLE, simili, ordineSchede, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
+import { ATTREZZI, GRUPPI, REGOLE, NOTE_ESERCIZIO, simili, ordineSchede, schedeArchivio, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 import { festeggia } from '../ui/festa.js';
@@ -99,6 +99,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
         <${Icon} name="ellipsisCircle" size=${24} />
       </button>
     </div>
+    ${NOTE_ESERCIZIO[v.ex] && html`<div class="ex-note">${NOTE_ESERCIZIO[v.ex]}</div>`}
     ${v.msg && html`<div class="ex-hint"><${Icon} name=${ICONA_TIPO[v.tipo] || 'sparkles'} /><span>${v.msg}</span></div>`}
     ${prec?.nota && html`<div class="ex-note"><b>Nota dell'ultima volta:</b> ${prec.nota}</div>`}
     ${v.nota && html`<div class="ex-note">${v.nota}</div>`}
@@ -219,10 +220,10 @@ function apriCambiaScheda(s) {
       ? 'Le serie che hai già fatto restano; gli esercizi non iniziati vengono sostituiti da quelli della scheda scelta.'
       : 'Gli esercizi di oggi vengono sostituiti da quelli della scheda scelta.'}</p>
     <div class="list">
-      ${ordineSchede(imp).map(cod => {
+      ${[...ordineSchede(imp), ...schedeArchivio(imp)].map(cod => {
         const sc = imp.schede[cod];
         const attuale = cod === s.codice;
-        return html`<button type="button" class="row" disabled=${attuale} onClick=${() => vai(cod, chiudi)}>
+        return html`<button type="button" class=${'row' + (sc.archivio ? ' archivio' : '')} disabled=${attuale} onClick=${() => vai(cod, chiudi)}>
           <span class="pallino-tono" style=${`--tono:${coloreTono(sc.tono)}`}></span>
           <span class="row-main"><span class="row-title">${sc.nome}</span><span class="row-sub">${sc.sotto} · ${sc.righe.length} esercizi · ${durataStimata(sc)} min${attuale ? ' · quella di adesso' : ''}</span></span>
           ${!attuale && html`<${Icon} name="chevronRight" class="chev" size=${14} />`}

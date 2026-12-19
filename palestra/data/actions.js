@@ -6,7 +6,7 @@ import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
 import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
-import { attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
+import { CALENDARIO_BASE, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { totali } from '../core/nutrition.js';
 import { slug } from '../core/migrate.js';
@@ -77,8 +77,11 @@ export const recuperoSecondi = v => Math.round(((+v.recMin || 90) + (+v.recMax |
 
 /** Cosa fare oggi per un esercizio: nelle prime 3 settimane dopo una pausa la rampa dei carichi, poi la progressione normale. */
 function suggerimento(riga, nome, eq, sedute, n, scarico) {
+  const imp = S.impostazioni();
+  // ciclo nuovo che non viene da una pausa (es. Scheda 3): progressione normale da subito
+  if (imp.senzaRampa && imp.senzaRampa === imp.inizioProgramma) return suggerisci(riga, storico(sedute, nome, misuraVoce(riga)), eq, scarico);
   if (n <= 3 && !scarico) {
-    const inizio = S.impostazioni().inizioProgramma;
+    const inizio = imp.inizioProgramma;
     const prima = storico(sedute.filter(s => s.data && isoDay(new Date(s.data)) < inizio), nome, misuraVoce(riga));
     const rampa = rampaRientro(riga, prima, eq, n);
     if (rampa) return rampa;
@@ -662,6 +665,39 @@ export function schedaCSenzaDip() {
   const att = sessioneAttiva();
   const vi = att?.codice === 'C' ? att.voci.findIndex(v => v.ex === 'Dip alle parallele') : -1;
   if (vi >= 0 && !att.voci[vi].sets.some(x => x.fatto)) sostituisciEsercizio(att.id, vi, 'Panca presa stretta');
+  return true;
+}
+
+/** Lunedì della settimana 1 della Scheda 3: sabato 19/12/2026 è già settimana 1, la settimana 8 (1-7 febbraio) è di scarico. */
+export const INIZIO_SCHEDA3 = '2026-12-14';
+
+/**
+ * Una volta sola: la Scheda 3 diventa quella attiva. Cambia solo calendario, avambracci (giovedì) e inizio del ciclo;
+ * le schede vecchie restano in archivio con le tue modifiche, lo storico e i record non si toccano.
+ * Non parte su un telefono appena installato (impostazioni ancora iniziali): lì la Scheda 3 c'è già
+ * e così non sovrascrivo le impostazioni salvate online prima di averle ricevute.
+ */
+export function passaAScheda3() {
+  if (S.impostazioni().scheda3 || !S.getMeta('impostazioniToccate')) return false;
+  S.salvaImpostazioni(imp => {
+    imp.calendario = { ...CALENDARIO_BASE };
+    imp.avambracci = { ...imp.avambracci, attivo: true, giorno: 4 };
+    imp.inizioProgramma = INIZIO_SCHEDA3;
+    imp.senzaRampa = INIZIO_SCHEDA3;
+    imp.scheda3 = true;
+    return imp;
+  });
+  // un allenamento aperto oggi e non ancora iniziato prende i numeri del ciclo nuovo; uno già iniziato resta com'è
+  // (se era una seduta della scheda vecchia passa a quella nuova di oggi)
+  const att = sessioneAttiva();
+  if (att && !att.voci.some(v => v.sets.some(x => x.fatto))) {
+    const w = settimana(isoDay(new Date(att.data)));
+    modSessione(att.id, x => { x.settimana = w.n; x.ciclo = w.ciclo; x.scarico = w.scarico; });
+    const imp = S.impostazioni();
+    const oggi = sedutaPrevista(isoDay(new Date(att.data)));
+    const cod = att.codice && imp.schede[att.codice]?.archivio && oggi ? oggi : att.codice;
+    if (cod) cambiaScheda(att.id, cod);
+  }
   return true;
 }
 

@@ -9,7 +9,7 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { coloreTono } from './comuni.js';
-import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, sistemaSuperserie } from '../core/scheda.js';
+import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, schedeArchivio, SEDUTE_ATTIVE, sistemaSuperserie } from '../core/scheda.js';
 import { SceltaEsercizio, SceltaMisura, chiediMisura } from './scelta-esercizio.js';
 import { fmtRest, fmtSetsReps } from '../core/format.js';
 import { GIORNI, cap } from '../core/dates.js';
@@ -24,6 +24,7 @@ export function PaginaSchede({ apri }) {
   const imp = S.impostazioni();
   const opzioni = [
     ...ordineSchede(imp).filter(c => c !== 'F').map(c => ({ value: c, label: imp.schede[c].nome })),
+    ...schedeArchivio(imp).map(c => ({ value: c, label: `${imp.schede[c].nome} (archivio)` })),
     { value: 'riposo', label: 'Riposo' },
   ];
   const imposta = (d, v) => S.salvaImpostazioni(i => { i.calendario[d] = v === 'riposo' ? null : v; return i; });
@@ -31,7 +32,7 @@ export function PaginaSchede({ apri }) {
   const base = uguali(imp.calendario, CALENDARIO_BASE), alt = uguali(imp.calendario, CALENDARIO_ALT);
   const conteggio = {};
   for (let d = 1; d <= 7; d++) if (imp.calendario[d]) conteggio[imp.calendario[d]] = (conteggio[imp.calendario[d]] || 0) + 1;
-  const mancanti = ['A', 'B', 'G', 'C'].filter(c => !conteggio[c]).map(c => imp.schede[c].nome);
+  const mancanti = SEDUTE_ATTIVE.filter(c => !conteggio[c]).map(c => imp.schede[c].nome);
   const doppie = Object.entries(conteggio).filter(([, n]) => n > 1).map(([c]) => imp.schede[c]?.nome).filter(Boolean);
 
   return html`
@@ -51,7 +52,7 @@ export function PaginaSchede({ apri }) {
         doppie.length ? `${doppie.join(', ')} è in calendario più di una volta.` : null,
       ].filter(Boolean).join(' ')} Ogni seduta va fatta una volta a settimana.</span></span>
     </div>`}
-    <${SectionFoot}>Le quattro sedute, ognuna una volta a settimana, con un giorno di riposo tra due sedute uguali.<//>
+    <${SectionFoot}>Scheda 3: le quattro sedute, ognuna una volta a settimana. Gli avambracci (a casa) si accendono in Altro, il martedì o il giovedì.<//>
 
     <${SectionLabel}>Sedute<//>
     <${List}>
@@ -68,7 +69,23 @@ export function PaginaSchede({ apri }) {
         </button>`;
       })}
     <//>
-    <${SectionFoot}>Tocca una seduta per cambiare esercizi, serie, ripetizioni e recuperi. Le schede tue nascono salvando un allenamento libero.<//>`;
+    <${SectionFoot}>Tocca una seduta per cambiare esercizi, serie, ripetizioni e recuperi. Le schede tue nascono salvando un allenamento libero.<//>
+    ${schedeArchivio(imp).length > 0 && html`
+      <${SectionLabel}>Archivio: Scheda 2<//>
+      <${List}>
+        ${schedeArchivio(imp).map(cod => {
+          const sc = imp.schede[cod];
+          return html`<button type="button" key=${cod} class="row riga-scheda archivio" onClick=${() => { aptico(); apri('scheda', { cod }); }}>
+            <span class="pallino-tono" style=${`--tono:${coloreTono(sc.tono)}`} aria-hidden="true"></span>
+            <span class="row-main">
+              <span class="row-title">${sc.nome}</span>
+              <span class="row-sub">${sc.righe.length} esercizi · non in calendario</span>
+            </span>
+            <${Icon} name="chevronRight" class="chev" size=${14} />
+          </button>`;
+        })}
+      <//>
+      <${SectionFoot}>La scheda di prima, con le tue modifiche. Non è attiva, ma la puoi ancora scegliere per un allenamento in Cambia scheda.<//>`}`;
 }
 
 /* =====================================================================

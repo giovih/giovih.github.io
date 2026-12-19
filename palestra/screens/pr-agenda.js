@@ -14,10 +14,11 @@ import { useOggi, coloreTono } from './comuni.js';
 import { apriPesa } from './pr-corpo.js';
 import { apriSeduta } from './pr-allenamenti.js';
 import { datiAgenda, riassuntoMese, grigliaMese } from '../core/stats.js';
+import { siglaScheda, SCHEDE } from '../core/scheda.js';
 import { fmtKg1, fmtInt, fmtDelta, fmtMinutes, fmtLitri, plural } from '../core/format.js';
 import { parseDay, formatDayLong, cap, MESI, GIORNI_INIZIALI, daysBetween } from '../core/dates.js';
 
-const lettera = s => s.codice || (s.nome || '?')[0].toUpperCase();
+const lettera = s => (s.codice ? siglaScheda(s.codice, SCHEDE[s.codice] || { nome: s.nome, mia: !SCHEDE[s.codice] }) : (s.nome || '?')[0].toUpperCase());
 
 export function Agenda({ vai }) {
   const oggi = useOggi();

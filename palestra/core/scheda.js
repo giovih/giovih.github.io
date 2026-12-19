@@ -30,6 +30,7 @@ export const SIMILI = {
   'Trazioni': ['Lat machine presa larga', 'Pulldown alla macchina (due maniglie)', 'Lat machine presa stretta', 'Trazioni assistite'],
   'Lat machine presa larga': ['Pulldown alla macchina (due maniglie)', 'Lat machine presa stretta', 'Trazioni assistite', 'Pulley presa neutra'],
   'Pulldown alla macchina (due maniglie)': ['Lat machine presa larga', 'Lat machine presa stretta', 'Trazioni assistite'],
+  'Pullover ai cavi (braccia dritte)': ['Pulley presa neutra', 'Lat machine presa stretta'],
   'Rematore con bilanciere': ['Rematore manubrio', 'Rematore al cavo basso', 'Rematore alla macchina'],
   'Rematore al cavo basso': ['Rematore alla macchina', 'Rematore manubrio', 'Pulley presa neutra'],
   'Military press bilanciere': ['Military press manubri', 'Shoulder press macchina'],
@@ -62,6 +63,7 @@ export const CATALOGO = [
   ['Rematore manubrio', 'schiena', 'man'], ['Rematore alla macchina', 'schiena', 'mac'],
   ['Lat machine presa stretta', 'schiena', 'cav'], ['Trazioni assistite', 'schiena', 'mac'],
   ['Pulley presa neutra', 'schiena', 'cav'], ['Pulldown alla macchina (due maniglie)', 'schiena', 'mac'],
+  ['Pullover ai cavi (braccia dritte)', 'schiena', 'cav'],
   ['Military press manubri', 'spalle', 'man'], ['Military press bilanciere', 'spalle', 'bil'],
   ['Alzate laterali', 'spalle', 'man'], ['Shoulder press macchina', 'spalle', 'mac'],
   ['Alzate laterali ai cavi', 'spalle', 'cav'], ['Alzate laterali macchina', 'spalle', 'mac'],
@@ -93,10 +95,56 @@ const r = (ex, serie, min, max, recMin, recMax = recMin, ss = null, drop = false
  * Sedute. tono = colore tenue della seduta (vedi ui/design.css).
  * ss = stesso numero → superserie (due esercizi di fila, recupero a fine coppia).
  * drop = drop set sull'ultima serie dalla settimana 5 alla 7.
+ * archivio = scheda vecchia: non è più in calendario ma resta (con le tue modifiche) e la puoi ancora scegliere.
+ * Recuperi in secondi: per un intervallo (es. 2-3 min) il timer parte dalla media.
  */
 export const SCHEDE = {
+  // Scheda 3 (dal 19/12/2026): schiena, spalle e braccia due volte a settimana, petto due volte
+  L3: {
+    sigla: 'SB', nome: 'Schiena + bicipiti', sotto: 'Lunedì · Scheda 3', tono: 'teal', righe: [
+      r('Pulldown alla macchina (due maniglie)', 4, 8, 10, 120),
+      r('Rematore con bilanciere', 4, 6, 8, 120, 180),
+      r('Rematore alla macchina', 3, 10, 12, 90),
+      r('Pullover ai cavi (braccia dritte)', 3, 12, 15, 60, 90),
+      r('Curl EZ', 3, 8, 10, 90),
+      r('Curl a martello', 3, 10, 12, 90),
+    ],
+  },
+  M3: {
+    sigla: 'PS', nome: 'Petto + spalle + tricipiti', sotto: 'Mercoledì · Scheda 3', tono: 'ambra', righe: [
+      r('Panca inclinata manubri', 4, 8, 10, 120),
+      r('Military press manubri', 3, 8, 10, 120),
+      r('Croci ai cavi', 3, 12, 15, 60, 90),
+      r('Alzate laterali', 4, 12, 15, 60),
+      r('Pushdown ai cavi', 3, 10, 12, 90),
+    ],
+  },
+  V3: {
+    sigla: 'G', nome: 'Gambe', sotto: 'Venerdì · Scheda 3', tono: 'rosa', righe: [
+      r('Squat', 4, 6, 8, 180),
+      r('Stacco rumeno', 3, 8, 10, 120, 180),
+      r('Leg press', 3, 10, 12, 120),
+      r('Leg curl', 3, 10, 12, 90),
+      r('Calf raise in piedi', 4, 12, 15, 60),
+      r('Crunch ai cavi', 3, 12, 12, 60),
+    ],
+  },
+  S3: {
+    sigla: 'SP', nome: 'Schiena + petto + spalle', sotto: 'Sabato · Scheda 3', tono: 'lavanda', righe: [
+      r('Lat machine presa stretta', 3, 10, 12, 90),
+      r('Panca piana manubri', 3, 8, 10, 120),
+      r('Military press bilanciere', 3, 6, 8, 120, 180),
+      r('Alzate laterali', 4, 12, 15, 60),
+      r('Alzate posteriori (reverse pec deck)', 4, 15, 15, 60),
+      r('Croci ai cavi', 3, 12, 15, 60, 90),
+      r('Curl inclinato manubri', 3, 10, 12, 90),
+      r('Pushdown ai cavi', 3, 10, 12, 90),
+    ],
+  },
+  // Scheda 2 (fino al 18/12/2026): in archivio
   A: {
-    nome: 'Upper A', sotto: 'Forza petto e schiena', tono: 'ambra', righe: [
+    archivio: true,
+    nome: 'Upper A', sotto: 'Forza petto e schiena · Scheda 2', tono: 'ambra', righe: [
       r('Panca piana', 4, 6, 8, 120, 180),
       r('Rematore con bilanciere', 4, 6, 8, 120, 180),
       r('Military press manubri', 3, 8, 10, 120),
@@ -106,7 +154,8 @@ export const SCHEDE = {
     ],
   },
   B: {
-    nome: 'Upper B', sotto: 'Volume petto e schiena', tono: 'teal', righe: [
+    archivio: true,
+    nome: 'Upper B', sotto: 'Volume petto e schiena · Scheda 2', tono: 'teal', righe: [
       r('Panca inclinata manubri', 4, 8, 10, 120),
       r('Lat machine presa larga', 4, 8, 10, 120),
       r('Croci ai cavi', 3, 12, 15, 60, 90, null, true),
@@ -116,7 +165,8 @@ export const SCHEDE = {
     ],
   },
   G: {
-    nome: 'Gambe', sotto: 'Seduta compatta', tono: 'rosa', righe: [
+    archivio: true,
+    nome: 'Gambe', sotto: 'Seduta compatta · Scheda 2', tono: 'rosa', righe: [
       r('Squat', 4, 6, 8, 180),
       r('Stacco rumeno', 3, 8, 10, 120, 180),
       r('Leg press', 2, 10, 12, 120),
@@ -126,7 +176,8 @@ export const SCHEDE = {
     ],
   },
   C: {
-    nome: 'Upper C', sotto: 'Spalle e braccia', tono: 'lavanda', righe: [
+    archivio: true,
+    nome: 'Upper C', sotto: 'Spalle e braccia · Scheda 2', tono: 'lavanda', righe: [
       r('Military press bilanciere', 4, 6, 8, 120, 180),
       r('Alzate laterali', 4, 12, 15, 60, 60, null, true),
       r('Alzate posteriori (reverse pec deck)', 3, 15, 15, 60),
@@ -146,13 +197,26 @@ export const SCHEDE = {
 };
 
 /** Ordine in cui mostrare le sedute. */
-export const ORDINE_SCHEDE = ['A', 'B', 'G', 'C', 'F'];
+export const ORDINE_SCHEDE = ['L3', 'M3', 'V3', 'S3', 'F', 'A', 'B', 'G', 'C'];
 
-/** Tutte le sedute da mostrare: quelle fisse e poi quelle create da te. */
+/** Le sedute in uso: quelle fisse della scheda attiva, gli avambracci e poi quelle create da te (senza l'archivio). */
 export const ordineSchede = imp => [
-  ...ORDINE_SCHEDE.filter(c => imp?.schede?.[c]),
+  ...ORDINE_SCHEDE.filter(c => imp?.schede?.[c] && !imp.schede[c].archivio),
   ...Object.keys(imp?.schede || {}).filter(c => imp.schede[c]?.mia),
 ];
+
+/** Una o due lettere per la seduta (striscia della settimana, agenda). */
+export function siglaScheda(cod, sc) {
+  if (sc?.sigla) return sc.sigla;
+  if (cod && cod.length <= 2 && !sc?.mia) return cod;
+  return String(sc?.nome || cod || '?')[0].toUpperCase();
+}
+
+/** Le sedute delle schede vecchie (archivio): non sono in calendario ma si possono ancora scegliere. */
+export const schedeArchivio = imp => ORDINE_SCHEDE.filter(c => imp?.schede?.[c]?.archivio);
+
+/** Le sedute della scheda attiva che vanno in calendario (senza avambracci né schede tue). */
+export const SEDUTE_ATTIVE = ORDINE_SCHEDE.filter(c => !SCHEDE[c].archivio && !SCHEDE[c].facoltativa);
 
 /** Nuovo esercizio aggiunto a mano (durante l'allenamento o nella scheda). */
 /** Indice dell'esercizio collegato in superserie (prima il successivo), anche se la superserie è spenta. */
@@ -183,14 +247,22 @@ export function sistemaSuperserie(righe) {
 }
 
 /** Calendario: 1 = lunedì … 7 = domenica. null = riposo. */
-export const CALENDARIO_BASE = { 1: 'A', 2: null, 3: 'B', 4: null, 5: 'G', 6: 'C', 7: null };
-export const CALENDARIO_ALT = { 1: 'G', 2: null, 3: 'A', 4: null, 5: 'B', 6: null, 7: 'C' };
+export const CALENDARIO_BASE = { 1: 'L3', 2: null, 3: 'M3', 4: null, 5: 'V3', 6: 'S3', 7: null };
+export const CALENDARIO_ALT = { 1: 'L3', 2: null, 3: 'M3', 4: null, 5: 'V3', 6: null, 7: 'S3' };
+
+/** Note fisse su come segnare il peso di alcuni esercizi (mostrate durante l'allenamento). */
+export const NOTE_ESERCIZIO = {
+  'Pulldown alla macchina (due maniglie)': 'Segna il peso caricato sulla macchina, non l\'assistenza.',
+  'Rematore alla macchina': 'Petto appoggiato al cuscino.',
+  'Pullover ai cavi (braccia dritte)': 'Braccia dritte, porta la barra fino alle cosce.',
+};
 
 /** Regole di esecuzione, mostrate come promemoria durante l'allenamento. */
 export const REGOLE = [
   { icona: 'flame', titolo: 'Riscaldamento', testo: '5 minuti leggeri, poi 2 serie progressive del primo esercizio: metà peso per 8, poi il 75% per 4. Non contano e non vanno nel diario.' },
   { icona: 'gauge', titolo: 'Ripetizioni in canna', testo: 'Su squat, panca e stacco rumeno lascia sempre almeno 1 ripetizione in canna. Sugli isolamenti l\'ultima serie può arrivare a cedimento.' },
   { icona: 'timer', titolo: 'Tempo e ampiezza', testo: 'Discesa in 2-3 secondi, ampiezza completa. 1 secondo di pausa in basso su panca e squat; 1-2 secondi in allungamento su croci, stacco rumeno e curl inclinato.' },
+  { icona: 'dumbbell', titolo: 'Come segnare il peso', testo: 'Manubri: sempre il peso di un manubrio. Bilanciere: il totale con la sbarra. Pull-down: il peso caricato sulla macchina, non l\'assistenza.' },
   { icona: 'warning', titolo: 'Sicurezza', testo: 'Dolore acuto o articolare: fermati. Niente massimali a 1 ripetizione.' },
 ];
 

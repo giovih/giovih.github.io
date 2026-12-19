@@ -9,7 +9,7 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { useOggi, pref, setPref, coloreTono } from './comuni.js';
-import { GRUPPI, gruppoDi, attrezzoDi, ATTREZZI, misuraVoce } from '../core/scheda.js';
+import { GRUPPI, gruppoDi, attrezzoDi, ATTREZZI, misuraVoce, ordineSchede, schedeArchivio } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { puntiEsercizio, eserciziFatti, statistiche, serieFatte, serieMigliore, recordBattuti, forzaStimata } from '../core/progression.js';
 import { seriePerGruppo, giornoSeduta } from '../core/stats.js';
@@ -302,7 +302,7 @@ function SceltaEsercizio({ attuale, fatti, onScegli }) {
   const sedute = A.sessioni();
   const visti = new Set();
   const gruppi = [];
-  for (const cod of ['A', 'B', 'G', 'C', 'F']) {
+  for (const cod of [...ordineSchede(imp), ...schedeArchivio(imp)]) {
     const sc = imp.schede[cod];
     if (!sc) continue;
     const nomi = sc.righe.map(r => r.ex).filter(n => !visti.has(n) && fatti.includes(n));

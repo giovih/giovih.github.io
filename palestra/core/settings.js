@@ -17,7 +17,7 @@ export function impostazioniIniziali() {
     calendario: { ...CALENDARIO_BASE },
     schede: schedeIniziali(),
     // Seduta facoltativa per gli avambracci in un giorno di riposo (2 = martedì, 4 = giovedì).
-    avambracci: { attivo: false, giorno: 2 },
+    avambracci: { attivo: true, giorno: 4 },
     // Orario in cui vai in palestra: serve per i promemoria (pranzo prima, merenda dopo).
     palestra: { ora: '16:00', perGiorno: {} },
     obiettivi: { ...OBIETTIVI_BASE, baseKcalMin: OBIETTIVI_BASE.kcalMin, baseKcalMax: OBIETTIVI_BASE.kcalMax, ultimoAggiustamento: null },
@@ -40,6 +40,8 @@ export function impostazioniIniziali() {
     tema: 'auto', // auto | scuro | chiaro
     palette: 'classico', // classico | energia | oceano | viola | lime
     schedaCSenzaDip: false, // l'Upper C senza dip (panca presa stretta al loro posto) è già stato applicato
+    scheda3: false, // il passaggio alla Scheda 3 (calendario, avambracci il giovedì, nuovo ciclo) è già stato fatto
+    senzaRampa: null, // inizio di un ciclo che NON è un rientro dopo una pausa: niente carichi ridotti nelle prime settimane
     ripartenza: null, // data di una ripartenza del programma già applicata (es. dopo una pausa)
     stile: 'sport', // sport | ios | neon | brutale | vetro | atleta | giocoso
     pesoTraguardo: null, // peso a cui vuoi arrivare (previsione)

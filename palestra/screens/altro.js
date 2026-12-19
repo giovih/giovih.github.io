@@ -23,7 +23,7 @@ import { PALETTE, STILI } from '../core/settings.js';
 import { eVecchioStato } from '../core/migrate.js';
 import { parseDay, formatDayShort, isoDay, mondayOf } from '../core/dates.js';
 
-export const VERSIONE_APP = '2.30.0';
+export const VERSIONE_APP = '2.31.0';
 
 /** Le sotto-pagine: titolo e componente. */
 const PAGINE = {

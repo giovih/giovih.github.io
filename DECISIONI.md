@@ -338,3 +338,9 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   e annullava la notifica proprio quando doveva arrivare. Ora la annulla solo se l'app è davanti agli occhi (ha già suonato).
 - La notifica del recupero ha una fila sua (non aspetta la riprogrammazione dei promemoria) e una sola chiamata
   (stesso id = sostituisce la precedente). Quando esci dall'app con il timer in corso viene riconfermata.
+
+## 34. Errore "The database connection is closing" (2.29.2)
+- iOS a volte chiude il database interno (IndexedDB) quando l'app va in sottofondo; tornando, l'app usava ancora la
+  connessione chiusa e sincronizzazione e salvataggi fallivano. Ora data/idb.js se ne accorge, riapre e riprova.
+- Se un salvataggio fallisce lo stesso, i dati tornano in coda e si riprova dopo 1,5 secondi (prima si perdevano
+  dal telefono, restando solo in memoria fino alla chiusura dell'app).

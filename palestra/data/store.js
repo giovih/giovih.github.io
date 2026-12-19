@@ -52,7 +52,15 @@ export async function scriviOra() {
   if (!daScrivere.size) return;
   const lotto = [...daScrivere.values()].map(r => ({ ...r }));
   daScrivere = new Map();
-  try { await idb.scrivi('records', lotto); } catch (e) { console.error('Salvataggio non riuscito', e); }
+  try {
+    await idb.scrivi('records', lotto);
+  } catch (e) {
+    console.error('Salvataggio non riuscito, riprovo', e);
+    // niente va perso: rimetto in coda quello che non è stato scritto (se nel frattempo non è cambiato) e riprovo
+    for (const r of lotto) { const k = chiave(r.kind, r.id); if (!daScrivere.has(k)) daScrivere.set(k, r); }
+    clearTimeout(timerScrittura);
+    timerScrittura = setTimeout(scriviOra, 1500);
+  }
 }
 
 // iOS può chiudere l'app in qualsiasi momento: salvo appena va in background.

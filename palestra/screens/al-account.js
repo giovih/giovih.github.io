@@ -48,6 +48,13 @@ function Progetto({ apri, onFatto }) {
   const [url, setUrl] = useState(cfg.url);
   const [chiave, setChiave] = useState(cfg.chiave);
   const valido = url.trim().length > 6 && chiave.trim().length > 20;
+  // se incolli indirizzo e chiave insieme (copiati da "Collega il sito o un altro telefono") li separo da solo
+  const incolla = v => {
+    const pezzi = String(v).split(/\s+/).filter(Boolean);
+    const u = pezzi.find(x => /^https?:\/\//.test(x));
+    const k = pezzi.find(x => x !== u && x.length > 20);
+    if (pezzi.length > 1 && u && k) { setUrl(u); setChiave(k); } else setUrl(v);
+  };
   const salva = () => {
     C.salvaConfigurazione(url, chiave);
     aptico('successo');
@@ -63,7 +70,7 @@ function Progetto({ apri, onFatto }) {
       <label class="campo-diario">
         <span class="field-label">Indirizzo del progetto (Project URL)</span>
         <input class="field" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
-          placeholder="https://abcdefgh.supabase.co" value=${url} onInput=${e => setUrl(e.currentTarget.value)} />
+          placeholder="https://abcdefgh.supabase.co" value=${url} onInput=${e => incolla(e.currentTarget.value)} />
       </label>
       <label class="campo-diario mt-12">
         <span class="field-label">Chiave pubblica (anon o publishable)</span>
@@ -136,6 +143,15 @@ function Collegato({ cloud, sync, apri }) {
     setLavoro(true);
     try { await SY.sincronizzaOra(); aptico('successo'); } catch (e) { toast(e.message || 'Non riesco a sincronizzare', 'info'); } finally { setLavoro(false); }
   };
+  // indirizzo + chiave pubblica (non è segreta: è quella "publishable"); sull'altro dispositivo si incolla nel primo campo
+  const copiaProgetto = async () => {
+    const cfg = C.configurazione();
+    try {
+      await navigator.clipboard.writeText(`${cfg.url} ${cfg.chiave}`);
+      aptico('successo');
+      toast('Copiato: sull\'altro dispositivo incollalo in Indirizzo del progetto, poi accedi con la stessa email', 'checkCircle');
+    } catch { toast('Non riesco a copiare', 'info'); }
+  };
   const esci = async () => { await C.esci(); aptico(); toast('Sei uscito: i dati restano su questo telefono', 'cloud'); };
   return html`
     <${List}>
@@ -147,6 +163,7 @@ function Collegato({ cloud, sync, apri }) {
     <//>
     <${SectionFoot}>La sincronizzazione è automatica: quando c'è rete l'app manda le modifiche e riceve quelle degli altri dispositivi.<//>
     <${List}>
+      <${ListRow} icon="copy" tile="#34c759" title="Collega il sito o un altro telefono" sub="Copia indirizzo e chiave pubblica del progetto" chevron onClick=${copiaProgetto} />
       <${ListRow} icon="bell" tile="#ff3b30" title="Notifiche" chevron onClick=${() => apri('notifiche')} />
       <${ListRow} icon="sliders" tile="#5856d6" title="Aggiorna il server" sub="Se ti chiedo di aggiornare la funzione delle notifiche" chevron onClick=${() => apri('prepara')} />
     <//>

@@ -20,6 +20,7 @@ import { apriUnoRM } from './strumenti.js';
 import { PaginaObiettivi, PaginaBlocco, PaginaPrivacy, PaginaCrediti } from './al-varie.js';
 import { fmtInt } from '../core/format.js';
 import { PALETTE, STILI } from '../core/settings.js';
+import { eVecchioStato } from '../core/migrate.js';
 import { parseDay, formatDayShort, isoDay, mondayOf } from '../core/dates.js';
 
 export const VERSIONE_APP = '2.30.0';
@@ -191,8 +192,8 @@ function Radice({ apri, vai }) {
 
     <${SectionLabel}>Dati<//>
     <${List}>
-      <${ListRow} icon="download" tile="#007aff" title="Esporta backup" sub="Un file con tutti i dati, da tenere al sicuro" chevron onClick=${apriEsporta} />
-      <${ListRow} icon="doc" tile="#8e8e93" title="Importa backup" sub="Anche quello della versione precedente" chevron onClick=${importa} />
+      <${ListRow} icon="download" tile="#007aff" title="Esporta dati" sub="Un file o un testo da copiare, con tutti i dati" chevron onClick=${apriEsporta} />
+      <${ListRow} icon="doc" tile="#34c759" title="Importa dati" sub="Unisce i dati a quelli di qui: non cancella e non duplica" chevron onClick=${apriImporta} />
       <${ListRow} icon="clockBack" tile="#8e8e93" title="Versione precedente" sub="La vecchia app, se ti serve qualcosa" chevron
         onClick=${() => { location.href = new URL('v1/', location.href).href; }} />
     <//>
@@ -217,13 +218,22 @@ function Radice({ apri, vai }) {
 /* ---------- backup ---------- */
 
 function apriEsporta() {
-  apriFoglio(chiudi => html`<${Esporta} chiudi=${chiudi} />`, { titolo: 'Esporta backup' });
+  apriFoglio(chiudi => html`<${Esporta} chiudi=${chiudi} />`, { titolo: 'Esporta dati', alto: true });
 }
 
 function Esporta({ chiudi }) {
   const [conFoto, setConFoto] = useState(true);
   const [lavoro, setLavoro] = useState(false);
   const nFoto = A.foto().length;
+  const [testo, setTesto] = useState(null);
+  const [mostra, setMostra] = useState(false);
+  // il testo lo preparo subito (senza foto): su iPhone la copia deve partire direttamente dal tocco
+  useEffect(() => { S.creaBackup(false).then(b => setTesto(JSON.stringify(b))).catch(() => setTesto('')); }, []);
+  const copiaTesto = async () => {
+    if (!testo) return;
+    try { await navigator.clipboard.writeText(testo); aptico('successo'); toast('Dati copiati: incollali in Importa dati', 'checkCircle'); }
+    catch { setMostra(true); toast('Tieni premuto sul testo e scegli Copia', 'info'); }
+  };
   const esporta = async () => {
     setLavoro(true);
     try {
@@ -235,26 +245,71 @@ function Esporta({ chiudi }) {
     } finally { setLavoro(false); }
   };
   return html`<div>
-    <p class="t-sub secondary">Il file contiene allenamenti, cibo, peso, diario e impostazioni. Salvalo in File o mandalo a te stesso:
-      con "Importa backup" torna tutto com'era, anche su un altro telefono.</p>
+    <p class="t-sub secondary">Allenamenti, cibo, peso, diario e impostazioni. Per passarli all'app (o a un altro telefono) apri lì
+      Altro, Importa dati: si uniscono a quelli che ci sono già, senza cancellare niente e senza doppioni.</p>
     <div class="list mt-16">
       <${RigaInterruttore} title="Includi le foto" sub=${nFoto ? `${nFoto} ${nFoto === 1 ? 'foto' : 'foto'}: il file diventa più grande` : 'Nessuna foto salvata'}
         checked=${conFoto && nFoto > 0} disabled=${!nFoto} onChange=${setConFoto} />
     </div>
-    <div class="mt-24"><${Button} block icon="share" disabled=${lavoro} onClick=${esporta}>${lavoro ? 'Preparo il file…' : 'Esporta'}<//></div>
+    <div class="mt-24"><${Button} block icon="share" disabled=${lavoro} onClick=${esporta}>${lavoro ? 'Preparo il file…' : 'Salva come file'}<//></div>
+    <div class="mt-12"><${Button} kind="tinted" block icon="copy" disabled=${!testo} onClick=${copiaTesto}>${testo == null ? 'Preparo il testo…' : 'Copia come testo (senza foto)'}<//></div>
+    ${mostra && testo && html`<textarea class="field testo-dati mt-12" readonly value=${testo} onFocus=${e => e.currentTarget.select()} aria-label="Dati da copiare"></textarea>`}
   </div>`;
 }
 
-async function importa() {
-  const f = await scegliFile({ accept: '.json,application/json' });
-  if (!f) return;
-  try {
-    const r = await S.importaFile(await f.text());
-    aptico('successo');
-    toast(r.tipo === 'vecchio' ? 'Dati della versione precedente importati' : `Backup importato: ${r.n} elementi`, 'checkCircle');
-  } catch (e) {
-    toast(e instanceof SyntaxError ? 'Il file non è un backup valido' : (e.message || 'Il file non è un backup valido'), 'info');
-  }
+function apriImporta() {
+  apriFoglio(chiudi => html`<${Importa} chiudi=${chiudi} />`, { titolo: 'Importa dati', alto: true });
+}
+
+/** Testo del risultato dell'unione, es. "Aggiunto 1 allenamento e 14 altri dati. 3 erano già qui." */
+function testoUnione(r) {
+  const altri = r.n - r.allenamenti;
+  const parti = [];
+  if (r.allenamenti) parti.push(r.allenamenti === 1 ? '1 allenamento' : `${r.allenamenti} allenamenti`);
+  if (altri) parti.push(altri === 1 ? '1 altro dato' : `${altri} altri dati`);
+  if (r.foto) parti.push(r.foto === 1 ? '1 foto' : `${r.foto} foto`);
+  const gia = r.saltati.doppioni + r.saltati.gia;
+  return [
+    parti.length ? `Aggiunti ${parti.join(', ')}.` : 'Niente di nuovo da aggiungere.',
+    gia ? `${gia} ${gia === 1 ? 'era già qui' : 'erano già qui'} e non li ho duplicati.` : '',
+    r.saltati.aperti ? `${r.saltati.aperti === 1 ? 'Un allenamento era ancora aperto' : `${r.saltati.aperti} allenamenti erano ancora aperti`}: finiscilo sull'altro dispositivo ed esporta di nuovo.` : '',
+    'Le impostazioni sono rimaste quelle di qui.',
+  ].filter(Boolean).join(' ');
+}
+
+function Importa({ chiudi }) {
+  const [testo, setTesto] = useState('');
+  const [lavoro, setLavoro] = useState(false);
+  const [esito, setEsito] = useState(null);
+  const unisci = async contenuto => {
+    setLavoro(true);
+    try {
+      const x = JSON.parse(String(contenuto || '').trim());
+      if (eVecchioStato(x)) { const n = await S.importaVecchio(x, []); setEsito({ ok: true, testo: `Dati della versione precedente importati (${n}).` }); }
+      else { const r = await S.unisciBackup(S.leggiBackup(JSON.stringify(x))); setEsito({ ok: true, testo: testoUnione(r) }); }
+      aptico('successo');
+    } catch (e) {
+      setEsito({ ok: false, testo: e instanceof SyntaxError ? 'Il testo o il file non sono dati dell\'app: copia tutto il testo da "Esporta dati".' : (e.message || 'Non sono riuscito a importare i dati.') });
+    } finally { setLavoro(false); }
+  };
+  const daFile = async () => {
+    const f = await scegliFile({ accept: '.json,application/json,text/plain' });
+    if (f) unisci(await f.text());
+  };
+  return html`<div>
+    <p class="t-sub secondary">I dati esportati dal sito (o da un altro telefono) si aggiungono a quelli di qui. Non cancella niente:
+      gli allenamenti e i cibi che ci sono già non vengono duplicati e le impostazioni restano quelle di qui.</p>
+    ${esito && html`<div class=${'callout mt-16' + (esito.ok ? '' : ' warning')} role="status">
+      <span class="co-icon"><${Icon} name=${esito.ok ? 'checkCircle' : 'warning'} /></span>
+      <span class="grow"><span class="co-text">${esito.testo}</span></span>
+    </div>`}
+    <div class="mt-16"><${Button} block icon="doc" disabled=${lavoro} onClick=${daFile}>Scegli il file<//></div>
+    <div class="section-label">Oppure incolla il testo</div>
+    <textarea class="field testo-dati" placeholder="Incolla qui il testo copiato con Esporta dati" value=${testo}
+      onInput=${e => setTesto(e.currentTarget.value)} aria-label="Testo dei dati da importare"></textarea>
+    <div class="mt-12"><${Button} kind="tinted" block disabled=${lavoro || !testo.trim()} onClick=${() => unisci(testo)}>${lavoro ? 'Unisco…' : 'Unisci i dati'}<//></div>
+    ${esito?.ok && html`<div class="mt-12"><${Button} kind="secondary" block onClick=${chiudi}>Fatto<//></div>`}
+  </div>`;
 }
 
 /* ---------- cancella tutto ---------- */

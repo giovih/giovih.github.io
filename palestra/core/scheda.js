@@ -14,7 +14,7 @@ export const GRUPPI = {
  */
 export const ATTREZZI = {
   bil: { nome: 'Bilanciere', peso: 'kg totali', passo: 2.5, arrot: 2.5, consiglio: '+2,5 kg (1,25 per lato)' },
-  man: { nome: 'Manubri', peso: 'kg per manubrio', passo: 2, arrot: 1, consiglio: '+1-2 kg per manubrio' },
+  man: { nome: 'Manubri', peso: 'kg per manubrio', passo: 1, arrot: 1, consiglio: '+1 kg per manubrio (+2 se non c\'è la via di mezzo)' },
   mac: { nome: 'Macchina', peso: 'kg', passo: 2.5, arrot: 2.5, consiglio: '+1 tacca' },
   cav: { nome: 'Cavi', peso: 'kg', passo: 2.5, arrot: 2.5, consiglio: '+1 tacca' },
   cl: { nome: 'Corpo libero', peso: 'kg di zavorra', passo: 2.5, arrot: 1.25, consiglio: 'aggiungi 1-2,5 kg di zavorra' },
@@ -302,4 +302,35 @@ export function durataStimata(scheda) {
     if (!conPrecedente) sec += 90; // preparare l'attrezzo
   });
   return Math.round(sec / 60 / 5) * 5;
+}
+
+/**
+ * La riga "sua" di un esercizio: prima nella seduta indicata, poi nelle sedute in uso, poi nell'archivio.
+ * Serve per usare sempre l'intervallo di ripetizioni dell'esercizio (es. Military press manubri 8-10),
+ * anche quando l'hai messo al posto di un altro o aggiunto durante l'allenamento.
+ */
+export function rigaPropria(imp, ex, misura = 'reps', cod = null) {
+  const codici = [cod, ...ordineSchede(imp), ...schedeArchivio(imp)].filter(Boolean);
+  for (const c of codici) {
+    const r = imp?.schede?.[c]?.righe?.find(x => x.ex === ex && misuraVoce(x) === misura);
+    if (r) return r;
+  }
+  return null;
+}
+
+/** Tempi tra cui scegliere il recupero (secondi). */
+export const TEMPI_RECUPERO = [30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
+
+/**
+ * Recupero da usare per una riga della scheda (o un esercizio aggiunto):
+ * 1) quello cambiato da te nella scheda per quella riga; 2) quello scelto per l'esercizio durante l'allenamento;
+ * 3) il recupero uguale per tutti (Altro, Scheda e calendario); 4) quello della scheda.
+ */
+export function recuperoDi(riga, imp) {
+  const mio = +imp?.recuperi?.[riga?.ex];
+  if (riga?.recMio) return { recMin: riga.recMin, recMax: riga.recMax };
+  if (mio > 0) return { recMin: mio, recMax: mio };
+  const base = +imp?.recuperoBase;
+  if (base > 0) return { recMin: base, recMax: base };
+  return { recMin: riga?.recMin ?? 90, recMax: riga?.recMax ?? riga?.recMin ?? 90 };
 }

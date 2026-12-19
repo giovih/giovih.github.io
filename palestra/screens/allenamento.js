@@ -12,7 +12,7 @@ import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
 import { useOra, coloreTono } from './comuni.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisura } from '../core/format.js';
-import { ATTREZZI, GRUPPI, REGOLE, NOTE_ESERCIZIO, simili, ordineSchede, schedeArchivio, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
+import { ATTREZZI, GRUPPI, REGOLE, NOTE_ESERCIZIO, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 import { festeggia } from '../ui/festa.js';
@@ -64,6 +64,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
   const menu = () => apriMenu(btnMenu.current, [
     ...(v.sets.every(x => x.fatto) ? [] : [{ label: 'Sostituisci esercizio', icona: 'swap', azione: () => apriSostituzione(s, vi) }]),
     { label: v.nota ? 'Modifica nota' : 'Aggiungi nota', icona: 'pencil', azione: () => apriNota(s, vi) },
+    { label: 'Tempo di recupero', icona: 'timer', azione: () => apriRecupero(s.id, v.ex, A.recuperoSecondi(v)) },
     { label: 'Aggiungi serie', icona: 'plus', azione: () => A.aggiungiSerie(s.id, vi) },
     ...(v.sets.length > 1 && !v.sets.at(-1).fatto ? [{ label: 'Togli l\'ultima serie', icona: 'minus', azione: () => A.rimuoviSerie(s.id, vi) }] : []),
     '-',
@@ -87,7 +88,8 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
         <div class="ex-meta">
           <span class="num">${fmtSetsReps(v.sets.length, v.min, v.max, misura)}</span>
           <span aria-hidden="true">·</span>
-          <span>${conSucc ? 'senza pausa' : 'recupero ' + fmtRest(v.recMin, v.recMax)}</span>
+          ${conSucc ? html`<span>senza pausa</span>` : html`<button type="button" class="ex-rec" onClick=${() => { chiudiTastierino(); aptico(); apriRecupero(s.id, v.ex, A.recuperoSecondi(v)); }}
+            aria-label=${`Recupero ${fmtRest(v.recMin, v.recMax)}: cambialo`}><${Icon} name="timer" size=${12} />recupero ${fmtRest(v.recMin, v.recMax)}</button>`}
           ${v.eq === 'man' && html`<${Chip} tono=${s.tono}>kg per manubrio<//>`}
           ${v.eq === 'cl' && html`<${Chip}>kg di zavorra<//>`}
           ${conSucc && html`<${Chip} tono=${s.tono} icon="link">Superserie<//>`}
@@ -287,6 +289,42 @@ function conferma({ titolo, testo, ok, okKind = 'primary', annulla = 'Continua a
    Barra del recupero
    ===================================================================== */
 
+/** −15 / +15 dal timer: cambia il recupero in corso e lo salva per quell'esercizio (vale anche le volte dopo). */
+function cambiaDalTimer(st, delta) {
+  R.aggiungi(delta);
+  if (st.ex) A.impostaRecupero(st.sessione, st.ex, Math.max(15, st.totale + delta));
+}
+
+/** Foglio per scegliere il recupero di un esercizio (dall'esercizio o dal timer in corso). */
+function apriRecupero(sessioneId, ex, attuale, dalTimer = false) {
+  apriFoglio(chiudi => html`<${SceltaRecupero} sessioneId=${sessioneId} ex=${ex} attuale=${attuale} dalTimer=${dalTimer} chiudi=${chiudi} />`,
+    { titolo: 'Tempo di recupero' });
+}
+
+function SceltaRecupero({ sessioneId, ex, attuale, dalTimer, chiudi }) {
+  const [sec, setSec] = useState(Math.max(15, Math.round((+attuale || 90) / 5) * 5));
+  const salva = v => {
+    const x = A.impostaRecupero(sessioneId, ex, v);
+    if (!x) return;
+    const st = R.statoRecupero();
+    if (st.fine && st.ex === ex) R.imposta(x); // il timer che sta andando prende subito il tempo nuovo
+    aptico('successo'); chiudi();
+    toast(`Recupero di ${ex}: ${fmtRest(x, x)}`, 'timer');
+  };
+  return html`<div class="col gap-12">
+    <p class="t-sub secondary" style="margin:0 4px">${ex}. ${dalTimer ? 'Vale per il timer di adesso e ' : 'Vale da adesso e '}resta salvato per le volte dopo, in tutte le schede.</p>
+    <div class="rec-stepper card">
+      <button type="button" class="icon-btn" onClick=${() => { aptico(); setSec(x => Math.max(15, x - 15)); }} aria-label="Togli 15 secondi"><${Icon} name="minus" /></button>
+      <div class="grow center"><div class="t-title1 num">${fmtDuration(sec)}</div><div class="t-cap secondary">minuti : secondi</div></div>
+      <button type="button" class="icon-btn" onClick=${() => { aptico(); setSec(x => Math.min(600, x + 15)); }} aria-label="Aggiungi 15 secondi"><${Icon} name="plus" /></button>
+    </div>
+    <div class="rec-griglia">
+      ${TEMPI_RECUPERO.map(t => html`<button type="button" class=${'scelta' + (t === sec ? ' on' : '')} onClick=${() => { aptico(); setSec(t); }}>${fmtRest(t, t)}</button>`)}
+    </div>
+    <${Button} block onClick=${() => salva(sec)}>Salva<//>
+  </div>`;
+}
+
 function BarraRecupero({ sessioneId }) {
   const [st, setSt] = useState(R.statoRecupero());
   const [finito, setFinito] = useState(false);
@@ -316,10 +354,11 @@ function BarraRecupero({ sessioneId }) {
     : html`
       <div class="grow" style="min-width:0">
         <div class="rb-label"><b>Recupero</b>${st.prossimo ? ` · poi ${st.prossimo}` : ''}</div>
-        <div class="rb-time" aria-label=${`Recupero: mancano ${rest} secondi`}>${fmtDuration(rest)}</div>
+        <button type="button" class="rb-time" onClick=${() => { aptico(); if (st.ex) apriRecupero(st.sessione, st.ex, st.totale, true); }}
+          aria-label=${`Recupero: mancano ${rest} secondi. Tocca per scegliere il tempo`}>${fmtDuration(rest)}</button>
       </div>
-      <button type="button" class="rb-btn" onClick=${() => { aptico(); R.aggiungi(-15); }} aria-label="Togli 15 secondi">−15</button>
-      <button type="button" class="rb-btn" onClick=${() => { aptico(); R.aggiungi(15); }} aria-label="Aggiungi 15 secondi">+15</button>
+      <button type="button" class="rb-btn" onClick=${() => { aptico(); cambiaDalTimer(st, -15); }} aria-label="Togli 15 secondi">−15</button>
+      <button type="button" class="rb-btn" onClick=${() => { aptico(); cambiaDalTimer(st, 15); }} aria-label="Aggiungi 15 secondi">+15</button>
       <button type="button" class="rb-btn skip" onClick=${() => { aptico(); R.salta(); }}>Salta</button>
       <span class="rb-line" style=${`transform:scaleX(${quota})`}></span>`}
   </div>`;
@@ -451,7 +490,7 @@ function Riepilogo({ r, onFatto, conIntestazione }) {
           ${p.tipo === 'sali' && html`<${Icon} name="arrowUp" size=${12} />`}${p.msg}
         </span>
       </span>
-      <span class="prossima-val num">${p.kg != null ? `${fmtNum(p.kg)} kg` : ''}<small>${p.reps.length} × ${p.reps[0]}${p.misura === 'sec' ? ' s' : ''}</small></span>
+      <span class="prossima-val num">${p.kg != null ? `${fmtNum(p.kg)} kg` : ''}<small>${p.reps.every(x => x === p.reps[0]) ? `${p.reps.length} × ${p.reps[0]}` : p.reps.join('/')}${p.misura === 'sec' ? ' s' : ''}</small></span>
     </div>`)}</div>
     ${conIntestazione && s.libero && html`<div class="mt-24">${salvata
       ? html`<div class="callout"><span class="co-icon"><${Icon} name="checkCircle" /></span><span class="grow"><span class="co-text">Salvata come scheda: la trovi in Cambia scheda.</span></span></div>`
@@ -496,7 +535,7 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
         aptico('successo');
         const rec = A.recordSerie(s.id, vi, si);
         if (rec) setTimeout(() => festeggia('Nuovo record', `${rec.ex} · ${dettaglioRecord(rec)}`), 300);
-        if (r.recupero) R.avvia(r.recupero, r.prossimo, s.id);
+        if (r.recupero) R.avvia(r.recupero, r.prossimo, s.id, r.ex);
         else if (r.prossimo) { R.salta(); toast(`Subito: ${r.prossimo}`, 'link'); }
       } else aptico();
       return;

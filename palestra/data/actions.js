@@ -6,7 +6,7 @@ import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
 import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
-import { CALENDARIO_BASE, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
+import { CALENDARIO_BASE, rigaPropria, recuperoDi, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { totali } from '../core/nutrition.js';
 import { slug } from '../core/migrate.js';
@@ -94,7 +94,7 @@ function suggerimento(riga, nome, eq, sedute, n, scarico) {
 function creaVoce(r0, sedute, w, pers) {
   // la misura (ripetizioni o secondi) viene dalla riga: se manca sono ripetizioni, come prima (le schede vecchie non cambiano)
   const misura = misuraVoce(r0);
-  const r = { ...r0, misura };
+  const r = { ...r0, misura, ...recuperoDi(r0, S.impostazioni()) };
   const eq = attrezzoDi(r.ex, pers);
   const sug = suggerimento(r, r.ex, eq, sedute, w.n, w.scarico);
   return {
@@ -175,7 +175,28 @@ export function spuntaSerie(id, vi, si) {
   if (inSuperserie(s.voci, vi, -1) && restanti) prossimo = s.voci[vi - 1].ex;
   else if (restanti) prossimo = v.ex;
   else prossimo = s.voci.slice(vi + 1).find(w => w.sets.some(y => !y.fatto))?.ex || null;
-  return { fatto: true, recupero: recuperoSecondi(v), prossimo, serveKg: false };
+  return { fatto: true, recupero: recuperoSecondi(v), prossimo, serveKg: false, ex: v.ex };
+}
+
+/**
+ * Cambia il recupero di un esercizio (secondi): vale subito nell'allenamento e resta salvato per le volte dopo
+ * (in tutte le schede dove c'è quell'esercizio).
+ */
+export function impostaRecupero(id, ex, secondi) {
+  const sec = Math.max(15, Math.min(600, Math.round(+secondi / 5) * 5));
+  if (!ex || !(sec > 0)) return null;
+  if (id) modSessione(id, s => { for (const v of s.voci) if (v.ex === ex) { v.recMin = sec; v.recMax = sec; } });
+  S.salvaImpostazioni(imp => {
+    imp.recuperi = { ...(imp.recuperi || {}), [ex]: sec };
+    for (const sc of Object.values(imp.schede)) for (const r of sc.righe) if (r.ex === ex) delete r.recMio;
+    return imp;
+  });
+  return sec;
+}
+
+/** Torna al recupero della scheda per un esercizio (toglie quello scelto da te). */
+export function togliRecuperoMio(ex) {
+  S.salvaImpostazioni(imp => { if (imp.recuperi) delete imp.recuperi[ex]; return imp; });
 }
 
 /**
@@ -236,7 +257,11 @@ export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {
     const n = s.settimana || settimana().n;
     // se cambia la misura (es. da ripetizioni a secondi) cambio anche l'intervallo
     const misura = misuraDi(nome, pers);
-    const base = misura === misuraVoce(v) ? { min: v.min, max: v.max } : { min: rigaNuova(misura).min, max: rigaNuova(misura).max };
+    // l'intervallo di ripetizioni e il recupero sono quelli dell'esercizio nuovo (es. Military press manubri 8-10), se è in una scheda
+    const propria = rigaPropria(S.impostazioni(), nome, misura, s.codice);
+    const base = propria ? { min: propria.min, max: propria.max }
+      : misura === misuraVoce(v) ? { min: v.min, max: v.max } : { min: rigaNuova(misura).min, max: rigaNuova(misura).max };
+    Object.assign(base, recuperoDi(propria || { ex: nome, recMin: v.recMin, recMax: v.recMax }, S.impostazioni()));
     const sug = suggerimento({ serie: resto, ...base, misura }, nome, eq, sedute, n, s.scarico);
     const nuova = { ...structuredClone(v), ex: nome, eq, gruppo: gruppoDi(nome, pers), serie: resto, nota: '', pulita: true, ...base, misura,
       sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo,
@@ -403,7 +428,8 @@ export function riepilogo(s) {
   const fatti = s.voci.filter(v => serieFatte(v).length);
   const prossima = (fatti.length ? fatti : (sc?.righe || s.voci)).map(v => {
     const misura = misuraVoce(v);
-    const r = sc?.righe.find(x => x.ex === v.ex && misuraVoce(x) === misura) || v;
+    // l'intervallo dell'esercizio nella sua scheda (non quello dell'esercizio che ha sostituito)
+    const r = rigaPropria(imp, v.ex, misura, s.codice) || v;
     const eq = attrezzoDi(v.ex, pers);
     const sug = suggerimento({ serie: r.serie, min: r.min, max: r.max, misura }, v.ex, eq, sedute.filter(x => x.data <= s.data), s.settimana || settimana().n, false);
     const oggi = serieFatte(v);

@@ -86,7 +86,8 @@ test('+1 ripetizione a parità di peso', () => {
 
 test('massimo in tutte le serie: si sale di peso secondo l\'attrezzo', () => {
   assert.equal(suggerisci(riga, [h(40, [8, 8, 8, 8])], 'bil').kg, 42.5);
-  assert.equal(suggerisci(riga, [h(14, [8, 8, 8, 8])], 'man').kg, 16);
+  assert.equal(suggerisci(riga, [h(14, [8, 8, 8, 8])], 'man').kg, 15); // manubri: +1 kg per manubrio
+  assert.match(suggerisci(riga, [h(14, [8, 8, 8, 8])], 'man').msg, /15 kg per manubrio \(se non ci sono, 16 kg\)/);
   assert.equal(suggerisci(riga, [h(30, [8, 8, 8, 8])], 'cav').kg, 32.5);
   const s = suggerisci(riga, [h(40, [8, 8, 8, 8])], 'bil');
   assert.deepEqual(s.reps, [6, 6, 6, 6]);

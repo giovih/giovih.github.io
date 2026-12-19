@@ -792,3 +792,12 @@ i.disco-10 { background: #30a46c; } i.disco-5 { background: #f2f2f2; } i.disco-2
 /* Schede in archivio (Scheda 2): più tenui, ma si possono ancora scegliere */
 .row.archivio .pallino-tono { opacity: .45; }
 .row.archivio .row-title { color: var(--label-2); }
+
+/* Recupero modificabile: dall'esercizio e dal timer */
+.ex-rec { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; margin: -2px 0; border-radius: 10px; background: var(--fill-3, var(--fill-2)); color: inherit; font: inherit; }
+.ex-rec:active { background: var(--fill-2); }
+.rest-bar button.rb-time { color: inherit; text-align: left; padding: 0; background: none; }
+.rec-stepper { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.rec-griglia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rec-griglia .scelta { padding: 0 4px; }
+.testo-dati { width: 100%; min-height: 110px; resize: vertical; font-family: ui-monospace, Menlo, monospace; font-size: 0.75rem; padding: 10px 12px; }

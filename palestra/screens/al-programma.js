@@ -9,7 +9,7 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { coloreTono } from './comuni.js';
-import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, schedeArchivio, SEDUTE_ATTIVE, sistemaSuperserie } from '../core/scheda.js';
+import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, schedeArchivio, SEDUTE_ATTIVE, sistemaSuperserie, recuperoDi, TEMPI_RECUPERO } from '../core/scheda.js';
 import { SceltaEsercizio, SceltaMisura, chiediMisura } from './scelta-esercizio.js';
 import { fmtRest, fmtSetsReps } from '../core/format.js';
 import { GIORNI, cap } from '../core/dates.js';
@@ -54,6 +54,14 @@ export function PaginaSchede({ apri }) {
     </div>`}
     <${SectionFoot}>Scheda 3: le quattro sedute, ognuna una volta a settimana. Gli avambracci (a casa) si accendono in Altro, il martedì o il giovedì.<//>
 
+    <${SectionLabel}>Recupero<//>
+    <${List}>
+      <${RigaScelta} title="Recupero per tutti gli esercizi" value=${imp.recuperoBase || 0}
+        options=${[{ value: 0, label: 'Come da scheda' }, ...TEMPI_RECUPERO.map(x => ({ value: x, label: fmtRec(x) }))]}
+        onChange=${v => { aptico(); S.salvaImpostazioni(i => ({ ...i, recuperoBase: +v > 0 ? +v : null })); }} />
+    <//>
+    <${SectionFoot}>Vale per gli esercizi a cui non hai cambiato il recupero. Quello di un singolo esercizio lo cambi toccandolo nella seduta qui sotto, oppure durante l'allenamento.<//>
+
     <${SectionLabel}>Sedute<//>
     <${List}>
       ${ordineSchede(imp).map(cod => {
@@ -92,7 +100,7 @@ export function PaginaSchede({ apri }) {
    Una scheda
    ===================================================================== */
 
-const RECUPERI = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
+const RECUPERI = TEMPI_RECUPERO;
 const fmtRec = s => (s >= 120 ? (s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`) : `${s} s`);
 
 export function PaginaScheda({ voce, indietro }) {
@@ -136,7 +144,7 @@ export function PaginaScheda({ voce, indietro }) {
           <span class="re-n num">${i + 1}</span>
           <span class="row-main">
             <span class="row-title">${r.ex}</span>
-            <span class="row-sub num">${fmtSetsReps(r.serie, r.min, r.max, misuraVoce(r))} · recupero ${fmtRest(r.recMin, r.recMax)}${gruppoDi(r.ex, pers) ? ` · ${GRUPPI[gruppoDi(r.ex, pers)].toLowerCase()}` : ''}</span>
+            <span class="row-sub num">${fmtSetsReps(r.serie, r.min, r.max, misuraVoce(r))} · recupero ${(q => fmtRest(q.recMin, q.recMax))(recuperoDi(r, imp))}${gruppoDi(r.ex, pers) ? ` · ${GRUPPI[gruppoDi(r.ex, pers)].toLowerCase()}` : ''}</span>
           </span>
           ${(conSucc || conPrec) && html`<${Chip} kind="accent">SS<//>`}
           ${r.drop && html`<${Chip}>Drop<//>`}
@@ -225,6 +233,14 @@ function EditorRiga({ cod, indice, chiudi }) {
   const sec = misura === 'sec';
 
   const opzRec = RECUPERI.map(s => ({ value: s, label: fmtRec(s) }));
+  const eff = recuperoDi(r, imp);
+  const mioEx = +imp.recuperi?.[r.ex] > 0;
+  const setRec = patch => set({ recMin: eff.recMin, recMax: eff.recMax, ...patch, recMio: true });
+  const tornaScheda = () => {
+    aptico();
+    S.salvaImpostazioni(x => { if (x.recuperi) delete x.recuperi[r.ex]; delete x.schede[cod].righe[i].recMio; return x; });
+    toast('Recupero della scheda', 'reset');
+  };
   return html`<div class="editor-riga">
     <button type="button" class="card er-nome" onClick=${() => { aptico(); cambia(); }}>
       <span class="grow">
@@ -249,9 +265,14 @@ function EditorRiga({ cod, indice, chiudi }) {
       : 'Si parte dal numero più basso e si sale di una ripetizione a settimana; arrivato in cima in tutte le serie, più peso.'}<//>
     <${SectionLabel}>Recupero<//>
     <div class="list">
-      <${RigaScelta} title="Da" value=${r.recMin} options=${opzRec} onChange=${v => set({ recMin: v, recMax: Math.max(v, r.recMax) })} />
-      <${RigaScelta} title="A" value=${r.recMax} options=${opzRec.filter(o => o.value >= r.recMin)} onChange=${v => set({ recMax: v })} />
+      <${RigaScelta} title="Da" value=${eff.recMin} options=${opzRec} onChange=${v => setRec({ recMin: v, recMax: Math.max(v, eff.recMax) })} />
+      <${RigaScelta} title="A" value=${eff.recMax} options=${opzRec.filter(o => o.value >= eff.recMin)} onChange=${v => setRec({ recMax: v })} />
     </div>
+    <${SectionFoot}>${r.recMio ? 'Recupero scelto da te per questo esercizio della scheda.'
+      : mioEx ? 'Recupero scelto da te durante l\'allenamento: vale in tutte le schede.'
+      : imp.recuperoBase ? 'È il recupero uguale per tutti (Scheda e calendario).'
+      : 'Se ci sono due tempi, il timer parte da quello in mezzo.'}
+      ${(r.recMio || mioEx) && html` <button type="button" class="btn btn-plain btn-small" onClick=${tornaScheda}>Torna a quello della scheda</button>`}<//>
     <div class="list mt-16">
       <${RigaInterruttore} title="Superserie con il successivo" sub=${succ ? succ.ex : 'È l\'ultimo esercizio'}
         checked=${conSucc} disabled=${!succ} onChange=${superserie} />

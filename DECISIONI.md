@@ -352,3 +352,19 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Esercizi della Scheda 3 con lo stesso nome del catalogo (così storico e record restano collegati). Nuovo: "Pullover ai cavi (braccia dritte)" (schiena, cavi). "Pull-down con le due maniglie" = "Pulldown alla macchina (due maniglie)", peso caricato sulla macchina (nota fissa durante l'allenamento).
 - Passaggio una volta sola (`passaAScheda3`, flag `scheda3`): calendario, avambracci giovedì, nuovo ciclo da lunedì 14/12 (oggi settimana 1, settimana 8 = scarico) senza la rampa del rientro (`senzaRampa`). Un allenamento aperto e non iniziato passa alla seduta nuova di oggi. Non parte su un telefono appena installato prima di ricevere le impostazioni online.
 - Progressione: quella di sempre (minimo, +1 ripetizione, al massimo in tutte le serie si sale di peso; settimana 8 metà serie e -10%).
+
+## 36. Consigli giusti, recupero modificabile, unire i dati del sito (2.31.0)
+
+- Peso di riferimento = peso usato nella maggior parte delle serie (a parità il più alto), non quello della prima serie.
+  Le serie più leggere (es. 40 × 8 prima di 45 × 10, 45 × 9) non contano per salire o aggiungere ripetizioni.
+- Riepilogo: ogni serie con il suo peso ("40 kg × 8, 45 kg × 10, 45 kg × 9").
+- Intervallo di ripetizioni: sempre quello dell'esercizio nella sua scheda (`rigaPropria`), anche se ha sostituito un altro
+  esercizio. Si sale di peso solo con il massimo dell'intervallo in tutte le serie.
+- Manubri: +1 kg per manubrio (il messaggio dice anche +2 kg se non c'è la via di mezzo).
+- Recupero: si cambia toccando "recupero" sull'esercizio, dal menu, o dal timer (−15/+15 e tocco sul tempo). Resta salvato
+  per l'esercizio (`impostazioni.recuperi`). In Scheda e calendario: recupero uguale per tutti (`recuperoBase`) e quello di
+  ogni riga (`recMio`). Ordine: riga cambiata nella scheda > esercizio cambiato in allenamento > uguale per tutti > scheda.
+- Esporta dati (file o testo) e Importa dati: unisce senza cancellare; per lo stesso record vince il più recente; allenamenti
+  e cibi con la stessa impronta non si duplicano; allenamenti ancora aperti e impostazioni non si portano.
+- Dopo ogni ricezione dal server gli allenamenti doppi (stessa impronta, id diversi) restano una volta sola (resta l'id più piccolo).
+- Salvataggio online: "Collega il sito o un altro telefono" copia indirizzo e chiave pubblica; incollati nel primo campo si separano da soli.

@@ -58,6 +58,8 @@ async function giro() {
     }
     imposta({ fase: 'ricezione', errore: null });
     await ricevi(primo || !S.getMeta('syncCursore'));
+    // lo stesso allenamento registrato su due dispositivi (con id diversi) resta una volta sola
+    S.togliSessioniDoppie();
     if (!S.getMeta('statoV1Controllato')) await recuperaVersionePrecedente(uid);
     imposta({ fase: 'invio' });
     await invia();

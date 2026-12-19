@@ -6,6 +6,7 @@ import { applicaRemoti, prossimoUpdated, segnaInviati } from '../core/sync-merge
 import { normalizzaImpostazioni, impostazioniIniziali } from '../core/settings.js';
 import { daVecchioStato, pesiIniziali, eVecchioStato, eBackupNuovo } from '../core/migrate.js';
 import { isoDay } from '../core/dates.js';
+import { pianoUnione, sessioniDoppie } from '../core/unisci.js';
 
 const recs = new Map();        // "kind/id" → { kind, id, data, updated, deleted, dirty }
 const cache = new Map();       // kind → lista già pronta
@@ -271,6 +272,48 @@ export async function importaBackup(B) {
   await scriviOra();
   notifica();
   return n;
+}
+
+/**
+ * Unisce un backup (es. esportato dal sito) ai dati di qui: aggiunge quello che manca, per lo stesso record
+ * tiene il più recente, salta gli allenamenti e i cibi già presenti (anche con un id diverso) e quelli
+ * ancora aperti. Le impostazioni restano quelle di qui. Non cancella mai niente.
+ */
+export async function unisciBackup(B, opz = {}) {
+  await scriviOra();
+  const piano = pianoUnione([...recs.values()], B.records || [], opz);
+  for (const r of piano.prendi) {
+    const k = chiave(r.kind, r.id);
+    const rec = { kind: r.kind, id: String(r.id), data: r.data, updated: prossimoUpdated(recs.get(k)?.updated), deleted: false, dirty: true };
+    recs.set(k, rec);
+    cache.delete(r.kind);
+    accoda(rec);
+  }
+  let foto = 0;
+  for (const b of B.foto || []) {
+    try {
+      if (await idb.leggi('blobs', b.key)) continue; // la foto c'è già
+      await idb.scrivi('blobs', [{ key: b.key, blob: dataUrlInBlob(b.dataUrl), caricato: false }]);
+      foto++;
+    } catch (e) { console.error(e); }
+  }
+  await scriviOra();
+  notifica();
+  return { n: piano.prendi.length, allenamenti: piano.allenamenti, foto, saltati: piano.saltati };
+}
+
+/** Toglie gli allenamenti registrati due volte (stessa impronta): restano come "cancellati" e si sincronizza. */
+export function togliSessioniDoppie() {
+  const via = sessioniDoppie(lista('sessione'));
+  for (const id of via) elimina('sessione', id);
+  return via.length;
+}
+
+/** Riconosce un testo o un file di backup (per "Importa dati"). */
+export function leggiBackup(testo) {
+  const x = JSON.parse(String(testo || '').trim());
+  if (eBackupNuovo(x)) return x;
+  throw new Error('Non sono dati dell\'app: esportali con "Esporta dati" dal sito.');
 }
 
 /** Riconosce e importa un file di backup (versione precedente o nuova). */

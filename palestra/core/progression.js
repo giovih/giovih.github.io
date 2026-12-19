@@ -54,8 +54,29 @@ export function ultimaVolta(sessioni, nome, esclusoId = null, misura = 'reps') {
   return null;
 }
 
-const totaleRip = h => h.sets.reduce((t, x) => t + x.reps, 0);
-const kgTop = h => h.sets[0]?.kg ?? 0;
+/**
+ * Peso di lavoro di una seduta: il peso usato nella maggior parte delle serie (a parità, il più alto).
+ * Es. 40 × 8, 45 × 10, 45 × 9 → 45 kg (la prima serie più leggera non conta come riferimento).
+ */
+export function pesoLavoro(sets) {
+  const conta = new Map();
+  for (const x of sets || []) { const kg = +x.kg || 0; conta.set(kg, (conta.get(kg) || 0) + 1); }
+  let top = 0, n = 0;
+  for (const [kg, c] of conta) if (c > n || (c === n && kg > top)) { top = kg; n = c; }
+  return top;
+}
+/** Serie fatte al peso di lavoro (o più): sono quelle che decidono la progressione. */
+export const serieLavoro = sets => { const kg = pesoLavoro(sets); return (sets || []).filter(x => (+x.kg || 0) >= kg); };
+
+const totaleRip = h => serieLavoro(h.sets).reduce((t, x) => t + x.reps, 0);
+const kgTop = h => pesoLavoro(h.sets);
+
+/** Testo del passo per salire di peso (manubri: +1 kg per manubrio, +2 solo se non c'è la via di mezzo). */
+function testoSali(kg, eq, A) {
+  const nuovo = kg + A.passo;
+  if (eq === 'man') return `${fmtNum(nuovo)} kg per manubrio (se non ci sono, ${fmtNum(kg + 2)} kg)`;
+  return `${fmtNum(nuovo)} kg${kg === 0 ? ' di zavorra' : ''}`;
+}
 
 /**
  * Cosa fare oggi per un esercizio.
@@ -78,7 +99,8 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
   const ult = hist[0];
   if (ult) {
     const kg = kgTop(ult);
-    const massimo = ult.sets.length >= serie && ult.sets.every(x => x.reps >= riga.max);
+    const lavoro = serieLavoro(ult.sets);
+    const massimo = lavoro.length >= serie && lavoro.every(x => x.reps >= riga.max);
     const tuttoMax = massimo && ult.pulita;
     const fermo = hist.length >= 3
       && hist.slice(0, 3).every(h => kgTop(h) === kg)
@@ -88,8 +110,8 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
       out.kg = kg + A.passo;
       out.tipo = 'sali';
       out.msg = sec
-        ? `Hai tenuto ${riga.max} secondi in tutte le serie: sali di peso, la prossima volta ${fmtNum(out.kg)} kg${kg === 0 ? ' di zavorra' : ''} e riparti da ${riga.min} secondi.`
-        : `Hai fatto ${riga.max} in tutte le serie: sali di peso, la prossima volta ${fmtNum(out.kg)} kg${kg === 0 ? ' di zavorra' : ''} e riparti da ${riga.min}.`;
+        ? `Hai tenuto ${riga.max} secondi in tutte le serie: sali di peso, la prossima volta ${testoSali(kg, eq, A)} e riparti da ${riga.min} secondi.`
+        : `Hai fatto ${riga.max} in tutte le serie: sali di peso, la prossima volta ${testoSali(kg, eq, A)} e riparti da ${riga.min}.`;
     } else if (fermo && kg > 0) {
       out.kg = Math.max(0, Math.min(kg - A.arrot, arrotonda(kg * 0.9, A.arrot)));
       out.tipo = 'fermo';
@@ -97,7 +119,7 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
     } else {
       out.kg = kg;
       out.reps = out.reps.map((_, i) => {
-        const prec = (ult.sets[i] ?? ult.sets[ult.sets.length - 1]).reps;
+        const prec = (lavoro[i] ?? lavoro[lavoro.length - 1]).reps;
         return Math.max(riga.min, Math.min(prec + passoRip, riga.max));
       });
       const migliorato = hist.length < 2 || totaleRip(hist[0]) > totaleRip(hist[1]);
@@ -126,13 +148,9 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
  */
 export function confronto(oggi, prima, misura = 'reps') {
   const sec = misura === 'sec';
-  const top = sets => Math.max(0, ...sets.map(x => +x.kg || 0));
-  const rip = sets => sets.reduce((t, x) => t + (+x.reps || 0), 0);
-  const descr = sets => {
-    const kg = top(sets);
-    const reps = sets.map(x => x.reps).join('/') + (sec ? ' s' : '');
-    return kg > 0 ? `${fmtNum(kg)} kg × ${reps}` : sec ? reps : `${reps} ripetizioni`;
-  };
+  const top = sets => pesoLavoro(sets);
+  const rip = sets => serieLavoro(sets).reduce((t, x) => t + (+x.reps || 0), 0);
+  const descr = sets => descriviSerie(sets, sec);
   if (!prima?.length) return { primaVolta: true, dKg: 0, dReps: 0, oggi: descr(oggi), prima: null, testo: `Prima volta: ${descr(oggi)}` };
   const dKg = Math.round((top(oggi) - top(prima)) * 10) / 10;
   const dReps = rip(oggi) - rip(prima);
@@ -141,6 +159,21 @@ export function confronto(oggi, prima, misura = 'reps') {
   if (dReps) parti.push(`${dReps > 0 ? '+' : '−'}${Math.abs(dReps)} ${sec ? (Math.abs(dReps) === 1 ? 'secondo' : 'secondi') : Math.abs(dReps) === 1 ? 'ripetizione' : 'ripetizioni'}`);
   const esito = parti.length ? parti.join(', ') : 'uguale alla volta prima';
   return { primaVolta: false, dKg, dReps, oggi: descr(oggi), prima: descr(prima), testo: `Oggi ${descr(oggi)} · prima ${descr(prima)} · ${esito}` };
+}
+
+/**
+ * Le serie come le hai fatte, ognuna con il suo peso: "45 kg × 10/10/9" se il peso è sempre lo stesso,
+ * altrimenti "40 kg × 8, 45 kg × 10, 45 kg × 9".
+ */
+export function descriviSerie(sets, sec = false) {
+  const u = sec ? ' s' : '';
+  if (!sets?.length) return '';
+  const kgs = sets.map(x => +x.kg || 0);
+  if (kgs.every(k => k === kgs[0])) {
+    const reps = sets.map(x => x.reps).join('/') + u;
+    return kgs[0] > 0 ? `${fmtNum(kgs[0])} kg × ${reps}` : sec ? reps : `${reps} ripetizioni`;
+  }
+  return sets.map(x => (+x.kg > 0 ? `${fmtNum(+x.kg)} kg × ${x.reps}${u}` : `${x.reps}${u || ' rip.'}`)).join(', ');
 }
 
 /** Dopo una pausa: quanta parte del carico di prima si usa nelle prime 3 settimane (1: 70%, 2: 85-90%, 3: 100%). */
@@ -167,7 +200,7 @@ export function rampaRientro(riga, histPrima, eq, n) {
   const reps = n === 3
     ? (normale.tipo === 'sali' ? Array(serie).fill(riga.min) : normale.reps)
     : Array.from({ length: serie }, (_, i) => {
-      const prec = (hist[0].sets[i] ?? hist[0].sets[hist[0].sets.length - 1]).reps;
+      const lav = serieLavoro(hist[0].sets); const prec = (lav[i] ?? lav[lav.length - 1]).reps;
       return Math.max(riga.min, Math.min(prec, riga.max));
     });
   const msg = n === 3

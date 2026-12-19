@@ -44,6 +44,8 @@ export function impostazioniIniziali() {
     senzaRampa: null, // inizio di un ciclo che NON è un rientro dopo una pausa: niente carichi ridotti nelle prime settimane
     ripartenza: null, // data di una ripartenza del programma già applicata (es. dopo una pausa)
     stile: 'sport', // sport | ios | neon | brutale | vetro | atleta | giocoso
+    recuperoBase: null, // recupero uguale per tutti gli esercizi (secondi); null = quello di ogni esercizio
+    recuperi: {}, // recupero scelto per un esercizio durante l'allenamento: { nome: secondi }
     pesoTraguardo: null, // peso a cui vuoi arrivare (previsione)
     dischi: { bilanciere: 20, disponibili: [...DISCHI_STANDARD] }, // calcolatore dei dischi
   };
@@ -86,6 +88,9 @@ export function normalizzaImpostazioni(salvate) {
     if (c != null && !schede[c]) s.calendario[d] = null;
   }
   if (![2, 4].includes(+s.avambracci.giorno)) s.avambracci.giorno = 2;
+  if (!isObj(s.recuperi)) s.recuperi = {};
+  for (const [k, v] of Object.entries(s.recuperi)) if (!(+v > 0)) delete s.recuperi[k];
+  if (!(+s.recuperoBase > 0)) s.recuperoBase = null;
   if (!['auto', 'scuro', 'chiaro'].includes(s.tema)) s.tema = 'auto';
   if (!PALETTE.some(p => p.id === s.palette)) s.palette = 'classico';
   if (!STILI.some(x => x.id === s.stile)) s.stile = 'sport';

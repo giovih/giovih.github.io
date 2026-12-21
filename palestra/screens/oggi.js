@@ -7,7 +7,7 @@ import { Page, Card, Button, ProgressRing, Bar, Callout, Chip, IconButton, Secti
 import { Icon } from '../ui/icons.js';
 import { apriFoglio } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
-import { useOggi, useOra, coloreTono } from './comuni.js';
+import { useOggi, useOra, coloreTono, NomeEx } from './comuni.js';
 import { parseDay, weekdayIt, mondayOf, addDays, isoDay, GIORNI, GIORNI_INIZIALI, MESI, cap } from '../core/dates.js';
 import { fmtInt, fmtLitri, fmtSetsReps, fmtDuration, fmtMinutes } from '../core/format.js';
 import { durataStimata, ordineSchede, schedeArchivio, siglaScheda } from '../core/scheda.js';
@@ -62,7 +62,7 @@ function Settimana({ oggi, imp, w }) {
 
 function righeAnteprima(sc) {
   return sc.righe.slice(0, 4).map((r, i) => html`<div class="anteprima-riga">
-    <span class="ellipsis">${r.ex}</span>
+    <span class="ellipsis"><${NomeEx} nome=${r.ex} /></span>
     ${r.ss != null && (sc.righe[i + 1]?.ss === r.ss || sc.righe[i - 1]?.ss === r.ss) && html`<${Chip} tono=${sc.tono}>SS<//>`}
     <span class="spacer"></span>
     <span class="secondary num">${fmtSetsReps(r.serie, r.min, r.max)}</span>

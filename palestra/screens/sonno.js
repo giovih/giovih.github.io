@@ -4,7 +4,7 @@
 import { html, useState } from '../lib/preact.js';
 import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
-import { Card, Button, IconButton } from '../ui/kit.js';
+import { Card, Button, IconButton, EmptyState } from '../ui/kit.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
@@ -66,6 +66,13 @@ export function SezioneSonno({ oggi }) {
   const segnati = valori.filter(v => v.h != null);
   const media = segnati.length ? segnati.reduce((t, v) => t + v.h, 0) / segnati.length : null;
   const max = Math.max(11, ...segnati.map(v => v.h));
+  if (!segnati.length) {
+    return html`
+      <div class="section-title"><h2>Sonno</h2></div>
+      <${Card}><${EmptyState} compatto icon="moonZ" title="Quanto dormi?"
+        text="A 15 anni servono 8-10 ore: è mentre dormi che i muscoli crescono."
+        action="Segna stanotte" actionIcon="plus" onAction=${() => apriSonno(oggi)} /><//>`;
+  }
   return html`
     <div class="section-title"><h2>Sonno</h2></div>
     <${Card} class="sonno-card">

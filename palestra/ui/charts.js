@@ -84,7 +84,7 @@ function fasciaIn(banda, g) {
  */
 export function GraficoTempo({
   punti = [], dominio, banda = null, fmtY = v => String(v), fumetto, etichetta,
-  altezza = 196, minSpan = 1, area = false, daZero = false, legenda = null, fondo = 'var(--card)',
+  altezza = 196, minSpan = 1, maxTicks = 4, area = false, daZero = false, legenda = null, fondo = 'var(--card)',
   colore = 'var(--accent)', vuoto = 'Ancora nessun dato',
 }) {
   const box = useRef(null);
@@ -124,7 +124,7 @@ export function GraficoTempo({
   const valori = visibili.map(q => q.y);
   if (!valori.length && perLinea.length) valori.push(...perLinea.map(q => q.y));
   if (fascia) valori.push(fascia.v0.min, fascia.v0.max, fascia.v1.min, fascia.v1.max);
-  const sc = scalaY(valori, { minSpan, maxTicks: 4, daZero });
+  const sc = scalaY(valori, { minSpan, maxTicks, daZero });
 
   const padR = 38, L = 2, T = 12, H = altezza, B = H - 24;
   const R = Math.max(L + 40, W - padR);
@@ -255,6 +255,7 @@ export function BarreOrizzontali({ righe, fascia = null, max, etichetta, fmt = v
     ${righe.map(r => html`<div class="hb-row" role="row" key=${r.chiave}>
       <span class="hb-lab ellipsis" role="rowheader">${r.etichetta}</span>
       <span class="hb-track" aria-hidden="true">
+        ${r.previsto > 0 && html`<i class="hb-prev" style=${`width:${pc(r.valore + r.previsto)}`}></i>`}
         ${r.valore > 0 && html`<i style=${`width:${pc(r.valore)}`}></i>`}
       </span>
       <span class=${'hb-val num' + (r.valore ? '' : ' zero')} role="cell">${fmt(r.valore)}</span>

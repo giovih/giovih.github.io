@@ -36,7 +36,7 @@ export function DisegnoBilanciere({ perLato, piccolo }) {
       return html`<rect class=${classeDisco(d)} x=${x0.toFixed(1)} y=${(cy - h / 2).toFixed(1)} width=${w.toFixed(1)} height=${h} rx=${Math.min(3, w / 2).toFixed(1)} />`;
     });
   };
-  return html`<svg class=${'bil-svg' + (piccolo ? ' piccolo' : '')} viewBox="0 0 ${W} ${H}" aria-hidden="true">
+  return html`<svg class=${'bil-svg' + (piccolo ? ' piccolo' : '')} viewBox=${piccolo ? `${W - colX - 26} 8 104 104` : `0 0 ${W} ${H}`} aria-hidden="true">
     <rect class="bil-barra" x="2" y=${cy - 3} width=${W - 4} height="6" rx="3" />
     <rect class="bil-presa" x=${colX + 8} y=${cy - 2.5} width=${W - 2 * colX - 16} height="5" rx="2.5" />
     <rect class="bil-collare" x=${colX - 0} y=${cy - 9} width="6" height="18" rx="2" />

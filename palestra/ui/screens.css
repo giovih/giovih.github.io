@@ -276,7 +276,8 @@ button.card { display: block; width: 100%; text-align: left; color: inherit; }
 .anno-card .row-flex { gap: 6px; }
 .anno-fila { display: flex; align-items: center; gap: 3px; color: var(--tono-ambra); font-weight: 700; font-size: 1.12rem; margin-right: 4px; }
 .anno-griglia { display: block; width: 100%; height: auto; margin-top: 12px; }
-.anno-griglia text { font-size: 5.2px; fill: var(--label-2); }
+.anno-griglia + .anno-griglia { margin-top: 8px; }
+.anno-griglia text { font-size: 9.5px; fill: var(--label-2); }
 .anno-griglia circle.riposo { fill: var(--label-4); }
 .anno-griglia circle.futuro { fill: none; stroke: var(--label-4); stroke-width: 0.5; }
 .anno-griglia circle.fatto { fill: var(--accent); }
@@ -653,7 +654,7 @@ pre.dati-coach { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; back
 
 /* ---------- calcolatore dei dischi ---------- */
 .bil-svg { display: block; width: 100%; height: auto; }
-.bil-svg.piccolo { width: 96px; flex: none; }
+.bil-svg.piccolo { width: 44px; flex: none; }
 .bil-barra { fill: color-mix(in srgb, var(--label) 38%, var(--card)); }
 .bil-presa { fill: color-mix(in srgb, var(--label) 52%, var(--card)); }
 .bil-collare { fill: color-mix(in srgb, var(--label) 62%, var(--card)); }
@@ -761,11 +762,6 @@ i.disco-10 { background: #30a46c; } i.disco-5 { background: #f2f2f2; } i.disco-2
 .fg-velo { display: flex; flex-direction: column; gap: 4px; }
 .fg-velo input { width: 100%; accent-color: var(--accent); }
 
-/* esercizio occupato */
-.ex-occupato { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-top: 3px; padding: 5px 9px; border: 0; border-radius: 999px;
-  background: color-mix(in srgb, var(--label) 7%, transparent); color: var(--label-2); font: inherit; font-size: .75rem; font-weight: 600; }
-.ex-occupato:active { opacity: .6; }
-
 /* festa per il record */
 .festa { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(0,0,0,.35);
   animation: festa-entra .25s ease-out; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
@@ -794,10 +790,43 @@ i.disco-10 { background: #30a46c; } i.disco-5 { background: #f2f2f2; } i.disco-2
 .row.archivio .row-title { color: var(--label-2); }
 
 /* Recupero modificabile: dall'esercizio e dal timer */
-.ex-rec { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; margin: -2px 0; border-radius: 10px; background: var(--fill-3, var(--fill-2)); color: inherit; font: inherit; }
+.ex-rec { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 14px; font-weight: 500; background: var(--fill-3, var(--fill-2)); color: inherit; font: inherit; }
+.ex-rec::after { content: ''; position: absolute; inset: -8px -2px; }
 .ex-rec:active { background: var(--fill-2); }
 .rest-bar button.rb-time { color: inherit; text-align: left; padding: 0; background: none; }
 .rec-stepper { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
 .rec-griglia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .rec-griglia .scelta { padding: 0 4px; }
 .testo-dati { width: 100%; min-height: 110px; resize: vertical; font-family: ui-monospace, Menlo, monospace; font-size: 0.75rem; padding: 10px 12px; }
+
+/* Nome dell'esercizio: il dettaglio tra parentesi è più tenue; spunta quando è finito */
+.ex-par { font-size: 0.8em; font-weight: 500; color: var(--label-2); letter-spacing: 0; }
+.ex-ok { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 8px; border-radius: 50%; vertical-align: 1px;
+  background: var(--accent-fill); color: var(--on-accent); }
+
+/* Cibo: strumenti in griglia sotto i pasti */
+.strumenti-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.card.strumento { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; padding: 12px; text-align: left; color: var(--label);
+  transition: transform 0.25s var(--spring); }
+.card.strumento:active { transform: scale(0.96); }
+.str-icona { width: 36px; height: 36px; margin-bottom: 8px; border-radius: 10px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--tinta) 16%, transparent); color: var(--tinta); }
+.str-nome { font-size: 0.882rem; font-weight: 600; line-height: 1.2; }
+.str-sotto { font-size: 0.706rem; line-height: 1.3; color: var(--label-2); }
+.pasti > .card { margin-top: 0; }
+.pasto-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.pasto-quando { padding: 2px 8px; border-radius: 9px; font-size: 0.647rem; font-weight: 600; letter-spacing: 0; background: var(--accent-softer); color: var(--accent); }
+.row.copia.piccola { min-height: 42px; padding-top: 8px; padding-bottom: 8px; }
+.row.copia.piccola .row-title { font-size: 0.882rem; }
+
+/* legenda delle serie: fatte e in programma */
+.ch-chiave.fatte, .ch-chiave.inarrivo { width: 14px; height: 10px; border-radius: 3px; }
+.ch-chiave.fatte { background: var(--accent); }
+.ch-chiave.inarrivo { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* telefoni molto stretti */
+@media (max-width: 345px) {
+  .pasto-anelli { display: none; }
+  .sets-head, .set-row { grid-template-columns: 1.6rem minmax(0, 1fr) 3.4rem 2.9rem 2.6rem; gap: 4px; }
+  .set-row .sr-prev { font-size: 0.72rem; }
+}

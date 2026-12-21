@@ -22,39 +22,32 @@ const giornoBreve = g => formatDayShort(parseDay(g));
    Riquadro nella scheda Cibo
    ===================================================================== */
 
-export function RiquadroPiano({ giorno, oggi, onGiorno }) {
+/** Avviso nei giorni futuri: quello che aggiungi è un piano. */
+export function AvvisoPiano() {
+  return html`<div class="list piano-card mt-12"><div class="row piano-avviso"><${Icon} name="calendar" size=${18} class="accent" />
+    <span class="row-main"><span class="row-title">Stai pianificando</span>
+    <span class="row-sub">Quello che aggiungi qui lo trovi nel diario di quel giorno.</span></span></div></div>`;
+}
+
+/** Gli strumenti del cibo in una griglia compatta, sotto i pasti. */
+export function StrumentiCibo({ giorno, oggi, onGiorno }) {
   const nRic = A.ricette().length;
   const daComprare = A.spesa(oggi).filter(v => !v.fatto).length;
-  const futuro = giorno > oggi;
-  return html`<div class="list piano-card mt-12">
-    ${futuro
-      ? html`<div class="row piano-avviso"><${Icon} name="calendar" size=${18} class="accent" />
-          <span class="row-main"><span class="row-title">Stai pianificando</span>
-          <span class="row-sub">Quello che aggiungi qui lo trovi nel diario di quel giorno.</span></span></div>`
-      : html`<button type="button" class="row" onClick=${() => { aptico(); onGiorno(addDaysIso(oggi, 1)); }}>
-          <span class="row-icon" style="--tile:var(--tono-teal)"><${Icon} name="calendar" /></span>
-          <span class="row-main"><span class="row-title">Pianifica domani</span><span class="row-sub">Scegli prima cosa mangerai, anche per i prossimi giorni</span></span>
-          <${Icon} name="chevronRight" class="chev" size=${14} /></button>`}
-    <button type="button" class="row" onClick=${() => { aptico(); apriRicette(); }}>
-      <span class="row-icon" style="--tile:var(--tono-ambra)"><${Icon} name="book" /></span>
-      <span class="row-main"><span class="row-title">Le mie ricette</span><span class="row-sub">${nRic ? plural(nRic, 'ricetta', 'ricette') : 'Crea un piatto con più ingredienti'}</span></span>
-      <${Icon} name="chevronRight" class="chev" size=${14} /></button>
-    <button type="button" class="row" onClick=${() => { aptico(); apriSpesa(); }}>
-      <span class="row-icon" style="--tile:var(--tono-lavanda)"><${Icon} name="bag" /></span>
-      <span class="row-main"><span class="row-title">Lista della spesa</span><span class="row-sub">${daComprare ? `${plural(daComprare, 'cosa', 'cose')} da comprare` : 'Si crea dai pasti pianificati'}</span></span>
-      <${Icon} name="chevronRight" class="chev" size=${14} /></button>
-    <button type="button" class="row" onClick=${() => { aptico(); apriFuoriCasa(giorno); }}>
-      <span class="row-icon" style="--tile:var(--tono-rosa)"><${Icon} name="cup" /></span>
-      <span class="row-main"><span class="row-title">Mangio fuori</span><span class="row-sub">Bar, supermercato, fast food: calorie già pronte</span></span>
-      <${Icon} name="chevronRight" class="chev" size=${14} /></button>
-    <button type="button" class="row" onClick=${() => { aptico(); apriCucina(); }}>
-      <span class="row-icon" style="--tile:var(--tono-teal)"><${Icon} name="forkKnife" /></span>
-      <span class="row-main"><span class="row-title">Cucina in anticipo</span><span class="row-sub">Cosa preparare in una volta per la settimana</span></span>
-      <${Icon} name="chevronRight" class="chev" size=${14} /></button>
-    <button type="button" class="row" onClick=${() => { aptico(); apriCosti(); }}>
-      <span class="row-icon" style="--tile:#8e8e93"><${Icon} name="chart" /></span>
-      <span class="row-main"><span class="row-title">Quanto spendi</span><span class="row-sub">Costo al giorno e proteine che costano meno</span></span>
-      <${Icon} name="chevronRight" class="chev" size=${14} /></button>
+  const domani = () => { onGiorno(addDaysIso(oggi, 1)); document.getElementById('pagina-cibo')?.scrollTo({ top: 0 }); };
+  const voci = [
+    ...(giorno > oggi ? [] : [{ nome: 'Pianifica domani', sotto: 'Scegli prima', icona: 'calendar', tinta: 'var(--tono-teal)', apri: domani }]),
+    { nome: 'Ricette', sotto: nRic ? plural(nRic, 'ricetta', 'ricette') : 'Crea un piatto', icona: 'book', tinta: 'var(--tono-ambra)', apri: apriRicette },
+    { nome: 'Spesa', sotto: daComprare ? `${daComprare} da comprare` : 'Dai pasti pianificati', icona: 'bag', tinta: 'var(--tono-lavanda)', apri: apriSpesa },
+    { nome: 'Mangio fuori', sotto: 'Bar, fast food', icona: 'cup', tinta: 'var(--tono-rosa)', apri: () => apriFuoriCasa(giorno) },
+    { nome: 'Cucina in anticipo', sotto: 'Per la settimana', icona: 'forkKnife', tinta: 'var(--accent)', apri: apriCucina },
+    { nome: 'Quanto spendi', sotto: 'Costo al giorno', icona: 'chart', tinta: 'var(--tono-sabbia)', apri: apriCosti },
+  ];
+  return html`<div class="strumenti-griglia">
+    ${voci.map(v => html`<button type="button" key=${v.nome} class="card strumento" style=${`--tinta:${v.tinta}`} onClick=${() => { aptico(); v.apri(); }}>
+      <span class="str-icona"><${Icon} name=${v.icona} size=${19} /></span>
+      <span class="str-nome">${v.nome}</span>
+      <span class="str-sotto">${v.sotto}</span>
+    </button>`)}
   </div>`;
 }
 

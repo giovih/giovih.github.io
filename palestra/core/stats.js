@@ -30,6 +30,30 @@ export function seriePerGruppo(sessioni, da, a, gruppoDi = () => 'altro') {
 }
 
 /**
+ * Serie ancora in programma da oggi a domenica, per gruppo muscolare.
+ * Una seduta già fatta in settimana (anche in un altro giorno) non conta più; oggi conta se non ti sei ancora allenato.
+ * @param {(g:string) => string|null} sedutaDi  codice della seduta prevista in un giorno
+ * @returns {Record<string, number>}
+ */
+export function serieInProgramma({ sessioni, schede, sedutaDi, da, oggi, a, gruppoDi, scarico = false }) {
+  const fatte = sedutePassate(sessioni).filter(s => giornoSeduta(s) >= da && giornoSeduta(s) <= a);
+  const codici = new Set(fatte.map(s => s.codice).filter(Boolean));
+  const out = {};
+  for (let g = oggi > da ? oggi : da; g <= a; g = addDaysIso(g, 1)) {
+    if (g === oggi && fatte.some(s => giornoSeduta(s) === oggi)) continue;
+    const cod = sedutaDi(g);
+    if (!cod || codici.has(cod)) continue;
+    codici.add(cod);
+    for (const r of schede?.[cod]?.righe || []) {
+      const gr = r.gruppo || gruppoDi(r.ex);
+      const n = +r.serie || 0;
+      if (gr) out[gr] = (out[gr] || 0) + (scarico ? Math.ceil(n / 2) : n);
+    }
+  }
+  return out;
+}
+
+/**
  * Serie migliore di un esercizio negli ultimi `giorni` giorni (se non c'è, la migliore di sempre).
  * @returns {{kg:number, reps:number, data:string}|null}
  */

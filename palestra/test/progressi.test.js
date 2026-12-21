@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { forzaStimata, puntiEsercizio } from '../core/progression.js';
 import { ancoraObiettivo, lineaObiettivo, ritmoPeso, pesoAtteso } from '../core/nutrition.js';
-import { seriePerGruppo, migliorePeriodo, datiAgenda, riassuntoMese, grigliaMese, scalaY, ticksGiorni } from '../core/stats.js';
+import { serieInProgramma, seriePerGruppo, migliorePeriodo, datiAgenda, riassuntoMese, grigliaMese, scalaY, ticksGiorni } from '../core/stats.js';
 import { impostazioniIniziali } from '../core/settings.js';
 import { monthDays } from '../core/dates.js';
 
@@ -208,4 +208,17 @@ test('il ciclo riparte dalla settimana 1 dal 23/11/2026', async () => {
   assert.equal(settimanaProgramma('2026-11-23', '2026-12-07').n, 3);
   assert.equal(settimanaProgramma('2026-11-23', '2026-12-14').n, 4);
   assert.equal(settimanaProgramma('2026-11-23', '2026-11-23').scarico, false);
+});
+
+test('serie in programma: conta le sedute che restano, non quelle già fatte', () => {
+  const schede = { X: { righe: [{ ex: 'Panca piana', serie: 4 }, { ex: 'Croci', serie: 3 }] }, Y: { righe: [{ ex: 'Squat', serie: 5 }] } };
+  const cal = { '2026-12-21': 'X', '2026-12-23': 'Y', '2026-12-26': 'X' };
+  const base = { schede, sedutaDi: g => cal[g] || null, da: '2026-12-21', oggi: '2026-12-21', a: '2026-12-27', gruppoDi: n => (n === 'Squat' ? 'quadricipiti' : 'petto') };
+  // la stessa seduta due volte in calendario si conta una volta sola
+  assert.deepEqual(serieInProgramma({ ...base, sessioni: [] }), { petto: 7, quadricipiti: 5 });
+  assert.deepEqual(serieInProgramma({ ...base, sessioni: [], scarico: true }), { petto: 4, quadricipiti: 3 });
+  // Y fatta in anticipo il lunedì: oggi non conta più e mercoledì nemmeno, resta X di sabato
+  const fatta = { data: '2026-12-21T16:00:00', fine: '2026-12-21T17:00:00', codice: 'Y', nome: 'Y', voci: [{ ex: 'Squat', sets: [{ kg: 50, reps: 8, fatto: true }] }] };
+  assert.deepEqual(serieInProgramma({ ...base, sessioni: [fatta] }), { petto: 7 });
+  assert.deepEqual(serieInProgramma({ ...base, oggi: '2026-12-27', sessioni: [fatta] }), {});
 });

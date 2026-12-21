@@ -10,7 +10,7 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, apriMenu, toast } from '../ui/overlay.js';
 import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
-import { useOra, coloreTono } from './comuni.js';
+import { useOra, coloreTono, NomeEx } from './comuni.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisura } from '../core/format.js';
 import { ATTREZZI, GRUPPI, REGOLE, NOTE_ESERCIZIO, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { ultimaVolta, statistiche } from '../core/progression.js';
@@ -26,8 +26,8 @@ const ICONA_TIPO = { rampa: 'arrowUpRight', sali: 'arrowUpRight', aggiungi: 'plu
    Riga di una serie
    ===================================================================== */
 
-export function SetRow({ numero, prec, kg, reps, kgSugg, repsSugg, fatto, focus, onKg, onReps, onCheck, onPrec, etichetta, unitaKg, misura = 'reps' }) {
-  return html`<div class=${'set-row' + (fatto ? ' done' : '')} role="group" aria-label=${etichetta}>
+export function SetRow({ numero, prec, kg, reps, kgSugg, repsSugg, fatto, focus, attuale, onKg, onReps, onCheck, onPrec, etichetta, unitaKg, misura = 'reps' }) {
+  return html`<div class=${'set-row' + (fatto ? ' done' : attuale ? ' attuale' : '')} role="group" aria-label=${etichetta}>
     <span class="sr-num" aria-hidden="true">${numero}</span>
     ${prec && onPrec
       ? html`<button type="button" class="sr-prev ellipsis" onClick=${onPrec} aria-label=${`Ultima volta ${prec}. Tocca per usare gli stessi valori`}>${prec}</button>`
@@ -60,6 +60,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
   // L'interruttore sta sul primo esercizio della coppia.
   const mostraSS = compagno > vi;
   const btnMenu = useRef(null);
+  const finito = v.sets.length > 0 && v.sets.every(x => x.fatto);
 
   const menu = () => apriMenu(btnMenu.current, [
     ...(v.sets.every(x => x.fatto) ? [] : [{ label: 'Sostituisci esercizio', icona: 'swap', azione: () => apriSostituzione(s, vi) }]),
@@ -79,27 +80,23 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
 
   const apriCampo = (si, tipo) => onCampo(vi, si, tipo);
 
-  return html`<article class=${'ex-card tono-' + s.tono + (conSucc ? ' paired-top' : '') + (conPrec ? ' paired-bottom' : '')}
+  return html`<article class=${'ex-card tono-' + s.tono + (conSucc ? ' paired-top' : '') + (conPrec ? ' paired-bottom' : '') + (finito ? ' finito' : '')}
     id=${'ex-' + vi} aria-label=${v.ex}>
     ${conPrec && html`<div class="ss-link"><${Icon} name="link" size=${14} />Subito dopo ${partner.ex}</div>`}
     <div class="ex-head">
-      <div class="grow">
-        <div class="ex-name">${v.ex}</div>
-        <div class="ex-meta">
-          <span class="num">${fmtSetsReps(v.sets.length, v.min, v.max, misura)}</span>
-          <span aria-hidden="true">·</span>
-          ${conSucc ? html`<span>senza pausa</span>` : html`<button type="button" class="ex-rec" onClick=${() => { chiudiTastierino(); aptico(); apriRecupero(s.id, v.ex, A.recuperoSecondi(v)); }}
-            aria-label=${`Recupero ${fmtRest(v.recMin, v.recMax)}: cambialo`}><${Icon} name="timer" size=${12} />recupero ${fmtRest(v.recMin, v.recMax)}</button>`}
-          ${v.eq === 'man' && html`<${Chip} tono=${s.tono}>kg per manubrio<//>`}
-          ${v.eq === 'cl' && html`<${Chip}>kg di zavorra<//>`}
-          ${conSucc && html`<${Chip} tono=${s.tono} icon="link">Superserie<//>`}
-        </div>
-      </div>
-      ${!v.sets.some(x => x.fatto) && html`<button type="button" class="ex-occupato" onClick=${() => { chiudiTastierino(); aptico(); apriSostituzione(s, vi); }}
-        aria-label=${`${v.ex} è occupato: scegli un esercizio simile`}><${Icon} name="swap" size=${13} />Occupato?</button>`}
+      <div class="ex-name grow"><${NomeEx} nome=${v.ex} />${finito && html`<span class="ex-ok" role="img" aria-label="Completato"><${Icon} name="checkBold" size=${12} /></span>`}</div>
       <button type="button" ref=${btnMenu} class="icon-btn plain" style="color:var(--label-2)" onClick=${() => { aptico(); menu(); }} aria-label=${'Altre azioni per ' + v.ex}>
         <${Icon} name="ellipsisCircle" size=${24} />
       </button>
+    </div>
+    <div class="ex-meta">
+      <b class="num">${fmtSetsReps(v.sets.length, v.min, v.max, misura)}</b>
+      ${conSucc ? html`<span>senza pausa</span>` : html`<button type="button" class="ex-rec" onClick=${() => { chiudiTastierino(); aptico(); apriRecupero(s.id, v.ex, A.recuperoSecondi(v)); }}
+        aria-label=${`Recupero ${fmtRest(v.recMin, v.recMax)}: cambialo`}><${Icon} name="timer" size=${13} />${fmtRest(v.recMin, v.recMax)}</button>`}
+      ${!v.sets.some(x => x.fatto) && html`<button type="button" class="ex-rec" onClick=${() => { chiudiTastierino(); aptico(); apriSostituzione(s, vi); }}
+        aria-label=${`${v.ex} è occupato: scegli un esercizio simile`}><${Icon} name="swap" size=${13} />Occupato?</button>`}
+      ${v.eq === 'cl' && !sec && html`<${Chip}>kg di zavorra<//>`}
+      ${conSucc && html`<${Chip} tono=${s.tono} icon="link">Superserie<//>`}
     </div>
     ${NOTE_ESERCIZIO[v.ex] && html`<div class="ex-note">${NOTE_ESERCIZIO[v.ex]}</div>`}
     ${v.msg && html`<div class="ex-hint"><${Icon} name=${ICONA_TIPO[v.tipo] || 'sparkles'} /><span>${v.msg}</span></div>`}
@@ -119,7 +116,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
           kg=${tKg != null ? (tKg || '0') : val.kg == null ? null : fmtNum(val.kg)}
           reps=${tReps != null ? (tReps || '0') : val.reps}
           kgSugg=${tKg == null && val.kgSuggerito && !x.fatto} repsSugg=${tReps == null && val.repsSuggerito && !x.fatto}
-          fatto=${x.fatto}
+          fatto=${x.fatto} attuale=${si === prossimaDaFare}
           focus=${campo === chiaveKg ? 'kg' : campo === chiaveReps ? 'reps' : null}
           unitaKg=${A_.peso}
           etichetta=${`Serie ${si + 1} di ${v.ex}`}

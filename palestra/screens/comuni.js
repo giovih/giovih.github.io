@@ -1,6 +1,6 @@
 // Funzioni comuni alle schermate.
 
-import { useState, useEffect } from '../lib/preact.js';
+import { html, useState, useEffect } from '../lib/preact.js';
 import { isoDay } from '../core/dates.js';
 import * as S from '../data/store.js';
 import { PALETTE, STILI } from '../core/settings.js';
@@ -128,4 +128,10 @@ export function useTastiera() {
     };
   }, []);
   return kb;
+}
+
+/** Nome di un esercizio: quello che sta tra parentesi in fondo è un dettaglio, più piccolo e tenue. */
+export function NomeEx({ nome }) {
+  const m = /^(.+?)\s*\(([^()]+)\)$/.exec(nome || '');
+  return m ? html`${m[1]} <small class="ex-par">${m[2]}</small>` : nome;
 }

@@ -115,7 +115,7 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
     } else if (fermo && kg > 0) {
       out.kg = Math.max(0, Math.min(kg - A.arrot, arrotonda(kg * 0.9, A.arrot)));
       out.tipo = 'fermo';
-      out.msg = `Fermo da 3 sedute: scendi del 10% (${fmtNum(out.kg)} kg) e risali.`;
+      out.msg = `Fermo da 3 sedute: scendi a ${fmtNum(out.kg)} kg e poi risali.`;
     } else {
       out.kg = kg;
       out.reps = out.reps.map((_, i) => {

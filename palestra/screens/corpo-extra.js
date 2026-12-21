@@ -89,8 +89,8 @@ export function Misure({ oggi }) {
       <h2>Misure</h2>
       <button type="button" class="st-action" onClick=${() => { aptico(); apriMisure(oggi); }}>Aggiungi</button>
     </div>
-    ${!conDati.length ? html`<${Card}><${EmptyState} icon="target" title="Nessuna misura"
-        text="Con un metro da sarta misura braccio, petto, coscia e gli altri punti una volta al mese: vedi dove stai crescendo, anche quando la bilancia si muove poco."
+    ${!conDati.length ? html`<${Card}><${EmptyState} compatto icon="target" title="Nessuna misura"
+        text="Braccio, petto, coscia: una volta al mese con un metro da sarta vedi dove cresci."
         action="Prendi le misure" actionIcon="plus" onAction=${() => apriMisure(oggi)} /><//>`
     : html`<${Card}>
       <div class="misure-griglia">${conDati.map(x => {

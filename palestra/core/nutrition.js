@@ -100,9 +100,9 @@ export function consiglioPeso(pesiIn, obiettivi, oggi) {
     }
     if (ritmo < RITMO.min) {
       return out('ok', 0, 'Stai salendo piano',
-        `Circa ${fmtNum(Math.round(ritmo * 100) / 100)} kg a settimana. Se nelle prossime due settimane non sali, aggiungi 250 kcal.`, ritmo);
+        `Nelle ultime due settimane circa ${fmtNum(Math.round(ritmo * 100) / 100)} kg a settimana. Se nelle prossime due settimane non sali, aggiungi 250 kcal.`, ritmo);
     }
-    return out('ok', 0, 'Stai salendo bene', `Circa ${fmtNum(Math.round(ritmo * 100) / 100)} kg a settimana: continua così.`, ritmo);
+    return out('ok', 0, 'Stai salendo bene', `Nelle ultime due settimane circa ${fmtNum(Math.round(ritmo * 100) / 100)} kg a settimana: continua così.`, ritmo);
   }
 
   // Meno di due settimane di dati: se sto perdendo peso lo dico subito.

@@ -4,7 +4,7 @@
 import { html, useState } from '../lib/preact.js';
 import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
-import { List, SectionLabel, SectionFoot, Button, Chip, RigaScelta, RigaNumero, RigaInterruttore, RigaOra, EmptyState } from '../ui/kit.js';
+import { List, SectionLabel, SectionFoot, Button, Chip, RigaScelta, RigaNumero, RigaInterruttore, RigaOra, EmptyState, Segmented } from '../ui/kit.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
@@ -12,7 +12,8 @@ import { coloreTono } from './comuni.js';
 import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, schedeArchivio, SEDUTE_ATTIVE, sistemaSuperserie, recuperoDi, TEMPI_RECUPERO } from '../core/scheda.js';
 import { SceltaEsercizio, SceltaMisura, chiediMisura } from './scelta-esercizio.js';
 import { fmtRest, fmtSetsReps } from '../core/format.js';
-import { GIORNI, cap } from '../core/dates.js';
+import { GIORNI, cap, parseDay, formatDayShort, isoDay, mondayOf } from '../core/dates.js';
+import { sedutaDelGiorno } from '../core/settings.js';
 
 const uguali = (a, b) => [1, 2, 3, 4, 5, 6, 7].every(d => (a[d] || null) === (b[d] || null));
 
@@ -29,6 +30,7 @@ export function PaginaSchede({ apri }) {
   ];
   const imposta = (d, v) => S.salvaImpostazioni(i => { i.calendario[d] = v === 'riposo' ? null : v; return i; });
   const preset = cal => { aptico('successo'); S.salvaImpostazioni(i => ({ ...i, calendario: { ...cal } })); };
+  const inizio = parseDay(imp.inizioProgramma);
   const base = uguali(imp.calendario, CALENDARIO_BASE), alt = uguali(imp.calendario, CALENDARIO_ALT);
   const conteggio = {};
   for (let d = 1; d <= 7; d++) if (imp.calendario[d]) conteggio[imp.calendario[d]] = (conteggio[imp.calendario[d]] || 0) + 1;
@@ -39,6 +41,7 @@ export function PaginaSchede({ apri }) {
     <${SectionLabel}>Calendario<//>
     <${List}>
       ${[1, 2, 3, 4, 5, 6, 7].map(d => html`<${RigaScelta} key=${d} title=${cap(GIORNI[d])}
+        sub=${!imp.calendario[d] && sedutaDelGiorno(imp, d) === 'F' ? 'Avambracci, a casa' : null}
         value=${imp.calendario[d] || 'riposo'} options=${opzioni} onChange=${v => imposta(d, v)} />`)}
     <//>
     <div class="preset-cal">
@@ -52,7 +55,25 @@ export function PaginaSchede({ apri }) {
         doppie.length ? `${doppie.join(', ')} è in calendario più di una volta.` : null,
       ].filter(Boolean).join(' ')} Ogni seduta va fatta una volta a settimana.</span></span>
     </div>`}
-    <${SectionFoot}>Scheda 3: le quattro sedute, ognuna una volta a settimana. Gli avambracci (a casa) si accendono in Altro, il martedì o il giovedì.<//>
+    <${SectionFoot}>Scheda 3: le quattro sedute, ognuna una volta a settimana.<//>
+
+    <${SectionLabel}>Avambracci e ciclo<//>
+    <${List}>
+      <${RigaInterruttore} title="Seduta avambracci" sub="Facoltativa, a casa in un giorno di riposo"
+        checked=${imp.avambracci.attivo} onChange=${v => S.salvaImpostazioni(i => { i.avambracci.attivo = v; return i; })} />
+      ${imp.avambracci.attivo && html`<div class="row">
+        <span class="row-main"><span class="row-title">Giorno</span></span>
+        <div class="seg-piccolo"><${Segmented} label="Giorno degli avambracci" value=${+imp.avambracci.giorno}
+          options=${[{ value: 2, label: 'Martedì' }, { value: 4, label: 'Giovedì' }]}
+          onChange=${v => S.salvaImpostazioni(i => { i.avambracci.giorno = v; return i; })} /></div>
+      </div>`}
+      <label class="row">
+        <span class="row-main"><span class="row-title">Inizio programma</span></span>
+        <input class="time-input" type="date" value=${imp.inizioProgramma} max=${isoDay()} aria-label="Inizio del programma"
+          onChange=${e => { const v = e.currentTarget.value; if (v) S.salvaImpostazioni(i => ({ ...i, inizioProgramma: isoDay(mondayOf(parseDay(v))) })); }} />
+      </label>
+    <//>
+    <${SectionFoot}>Settimana 1 dal lunedì ${inizio ? formatDayShort(inizio) : ''}. Ogni 8 settimane una di scarico.<//>
 
     <${SectionLabel}>Recupero<//>
     <${List}>

@@ -114,7 +114,7 @@ function Andamento({ pesi, oggi, imp, periodo, onPeriodo }) {
       <div class="filtro-periodo"><${Segmented} options=${PERIODI} value=${periodo} onChange=${onPeriodo} label="Periodo del grafico" /></div>
     </div>
     <${Card} class="grafico-card">
-      <${GraficoTempo} punti=${punti} dominio=${[da, oggi]} banda=${banda} minSpan=${1.5}
+      <${GraficoTempo} punti=${punti} dominio=${[da, oggi]} banda=${banda} minSpan=${1.5} maxTicks=${5}
         fmtY=${v => fmtNum(v)} fumetto=${fumetto} etichetta=${descr}
         legenda=${linea ? [{ tipo: 'linea', testo: 'Peso' }, { tipo: 'fascia', testo: `Obiettivo +${fmtNum(RITMO.min)}-${fmtNum(RITMO.max)} kg a settimana` }] : null} />
       ${pesi.length === 1 && html`<p class="t-foot secondary mt-8">Con la prossima pesata vedi la linea e la fascia obiettivo.</p>`}
@@ -262,8 +262,8 @@ function Foto({ oggi }) {
       <h2>Foto</h2>
       <button type="button" class="st-action" onClick=${e => aggiungi(e.currentTarget)}>Aggiungi</button>
     </div>
-    ${!foto.length ? html`<${Card}><${EmptyState} icon="camera" title="Nessuna foto"
-        text="Una foto ogni 4 settimane, con la stessa luce e la stessa posa: è il modo migliore per vedere i cambiamenti."
+    ${!foto.length ? html`<${Card}><${EmptyState} compatto icon="camera" title="Nessuna foto"
+        text="Una ogni 4 settimane, con la stessa luce e la stessa posa: vedi i cambiamenti."
         action="Aggiungi la prima" actionIcon="plus" onAction=${() => carica('user')} /><//>`
       : html`
         ${foto.length >= 2 && prima && dopo && prima.id !== dopo.id && html`<${Confronto} prima=${prima} dopo=${dopo} />`}

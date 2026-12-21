@@ -368,3 +368,15 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   e cibi con la stessa impronta non si duplicano; allenamenti ancora aperti e impostazioni non si portano.
 - Dopo ogni ricezione dal server gli allenamenti doppi (stessa impronta, id diversi) restano una volta sola (resta l'id più piccolo).
 - Salvataggio online: "Collega il sito o un altro telefono" copia indirizzo e chiave pubblica; incollati nel primo campo si separano da soli.
+
+## 37. Grafica più pulita (2.32.0)
+
+- Allenamento: nome dell'esercizio su tutta la larghezza (il dettaglio tra parentesi più piccolo), sotto una riga sola con serie,
+  recupero e "Occupato?". La prossima serie da fare è evidenziata, l'esercizio finito ha una spunta.
+- Cibo: prima i pasti, poi acqua e creatina, poi gli strumenti in griglia (`StrumentiCibo`). Gli anelli del pasto solo se c'è cibo.
+- Volume della settimana: conta anche le sedute che restano in calendario (`serieInProgramma`); barra piena = fatte, chiara = in programma.
+- Anno: un semestre per riga, si nascondono i semestri senza allenamenti (tranne quello di oggi).
+- Altro più corto: design, tema e colori in Aspetto (`al-aspetto.js`); avambracci e inizio programma in Scheda e calendario.
+- Agenda: sigle SB, PS, G, SP anche nei giorni in programma. Acqua con due decimali (1,25 L).
+- Corpo: il consiglio dice "nelle ultime due settimane" (il riquadro del peso usa 4 settimane). Riquadri vuoti bassi.
+- Nessun dato salvato cambia formato.

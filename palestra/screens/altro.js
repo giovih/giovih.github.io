@@ -5,13 +5,14 @@ import { html, useState, useEffect, useRef } from '../lib/preact.js';
 import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
 import * as C from '../data/cloud.js';
-import { Page, NavBar, List, ListRow, SectionLabel, SectionFoot, Segmented, RigaInterruttore, Button } from '../ui/kit.js';
+import { Page, NavBar, List, ListRow, SectionLabel, RigaInterruttore, Button } from '../ui/kit.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { Icon } from '../ui/icons.js';
 import { aptico } from '../ui/haptics.js';
 import { scegliFile, salvaFile } from './comuni.js';
 import { PaginaSchede, PaginaScheda, PaginaOrari } from './al-programma.js';
 import { PaginaNotifiche, riassuntoNotifiche } from './al-notifiche.js';
+import { PaginaAspetto, riassuntoAspetto } from './al-aspetto.js';
 import { PaginaWidget, riassuntoWidget } from './al-widget.js';
 import { PaginaAccount, statoSync } from './al-account.js';
 import { PaginaPrepara } from './al-prepara.js';
@@ -19,11 +20,10 @@ import { apriDischi, impDischi } from './dischi.js';
 import { apriUnoRM } from './strumenti.js';
 import { PaginaObiettivi, PaginaBlocco, PaginaPrivacy, PaginaCrediti } from './al-varie.js';
 import { fmtInt } from '../core/format.js';
-import { PALETTE, STILI } from '../core/settings.js';
 import { eVecchioStato } from '../core/migrate.js';
-import { parseDay, formatDayShort, isoDay, mondayOf } from '../core/dates.js';
+import { isoDay } from '../core/dates.js';
 
-export const VERSIONE_APP = '2.31.0';
+export const VERSIONE_APP = '2.32.0';
 
 /** Le sotto-pagine: titolo e componente. */
 const PAGINE = {
@@ -34,6 +34,7 @@ const PAGINE = {
   orari: { titolo: 'Orari della palestra', C: PaginaOrari },
   obiettivi: { titolo: 'Obiettivi del cibo', C: PaginaObiettivi },
   notifiche: { titolo: 'Notifiche', C: PaginaNotifiche },
+  aspetto: { titolo: 'Aspetto', C: PaginaAspetto },
   widget: { titolo: 'Widget', C: PaginaWidget },
   blocco: { titolo: 'Blocca le distrazioni', C: PaginaBlocco },
   privacy: { titolo: 'Privacy e dati', C: PaginaPrivacy },
@@ -117,11 +118,7 @@ function Radice({ apri, vai }) {
   const [cloud, setCloud] = useState(C.stato());
   useEffect(() => C.ascolta(setCloud), []);
   const sync = statoSync();
-  const tema = imp.tema;
-  const stile = STILI.find(x => x.id === imp.stile) || STILI[0];
-  const cambiaTema = v => S.salvaImpostazioni(i => ({ ...i, tema: v }));
   const giorniPalestra = [1, 2, 3, 4, 5, 6, 7].filter(g => imp.calendario[g]).length;
-  const inizio = parseDay(imp.inizioProgramma);
 
   return html`
     <${List}>
@@ -134,61 +131,22 @@ function Radice({ apri, vai }) {
     <${List}>
       <${ListRow} icon="list" tile="#ff9f0a" title="Scheda e calendario" detail=${`${giorniPalestra} giorni`} chevron onClick=${() => apri('schede')} />
       <${ListRow} icon="clock" tile="#5e5ce6" title="Orari della palestra" detail=${imp.palestra.ora} chevron onClick=${() => apri('orari')} />
-      <${ListRow} icon="dumbbell" tile="#30b0c7" title="Calcolatore dischi" detail=${`bilanciere ${impDischi().bilanciere} kg`} chevron onClick=${() => { aptico(); apriDischi(); }} />
-      <${ListRow} icon="gauge" tile="#af52de" title="Calcolatore 1RM" sub="Il tuo massimale e i pesi per ogni numero di ripetizioni" chevron onClick=${() => { aptico(); apriUnoRM(); }} />
-      <${RigaInterruttore} icon="dumbbell" tile="#a2845e" title="Seduta avambracci" sub="Facoltativa, in un giorno di riposo"
-        checked=${imp.avambracci.attivo} onChange=${v => S.salvaImpostazioni(i => { i.avambracci.attivo = v; return i; })} />
-      ${imp.avambracci.attivo && html`<div class="row">
-        <span class="row-main"><span class="row-title">Giorno</span></span>
-        <div class="seg-piccolo"><${Segmented} label="Giorno degli avambracci" value=${+imp.avambracci.giorno}
-          options=${[{ value: 2, label: 'Martedì' }, { value: 4, label: 'Giovedì' }]}
-          onChange=${v => S.salvaImpostazioni(i => { i.avambracci.giorno = v; return i; })} /></div>
-      </div>`}
-      <label class="row has-icon">
-        <span class="row-icon" style="--tile:#30b0c7"><${Icon} name="calendar" /></span>
-        <span class="row-main"><span class="row-title">Inizio programma</span></span>
-        <input class="time-input" type="date" value=${imp.inizioProgramma} max=${isoDay()} aria-label="Inizio del programma"
-          onChange=${e => { const v = e.currentTarget.value; if (v) S.salvaImpostazioni(i => ({ ...i, inizioProgramma: isoDay(mondayOf(parseDay(v))) })); }} />
-      </label>
+      <${ListRow} icon="dumbbell" tile="#30b0c7" title="Calcolatore dischi" detail=${`${impDischi().bilanciere} kg`} chevron onClick=${() => { aptico(); apriDischi(); }} />
+      <${ListRow} icon="gauge" tile="#af52de" title="Calcolatore 1RM" sub="Il tuo massimale e i pesi da usare" chevron onClick=${() => { aptico(); apriUnoRM(); }} />
     <//>
-    <${SectionFoot}>Settimana 1 dal lunedì ${inizio ? formatDayShort(inizio) : ''}. Ogni 8 settimane una di scarico.<//>
 
     <${SectionLabel}>Cibo e notifiche<//>
     <${List}>
       <${ListRow} icon="target" tile="#34c759" title="Obiettivi" detail=${`${fmtInt(imp.obiettivi.kcalMin)} kcal`} chevron onClick=${() => apri('obiettivi')} />
       <${ListRow} icon="bell" tile="#ff3b30" title="Notifiche" detail=${riassuntoNotifiche(imp)} chevron onClick=${() => apri('notifiche')} />
-      <${ListRow} icon="photoStack" tile="#5856d6" title="Widget" detail=${riassuntoWidget()} chevron onClick=${() => apri('widget')} />
     <//>
 
-    <${SectionLabel}>Design<//>
-    <div class="stili-griglia" role="radiogroup" aria-label="Design dell'app">
-      ${STILI.map(x => html`<button type="button" role="radio" aria-checked=${stile.id === x.id ? 'true' : 'false'}
-        class=${'stile-scelta' + (stile.id === x.id ? ' on' : '') + (x.chiaro ? ' chiaro' : '')}
-        style=${`--s-sfondo:${x.sfondo};--s-accento:${x.accento};--s-font:${x.font}`}
-        onClick=${() => { aptico('successo'); S.salvaImpostazioni(i => ({ ...i, stile: x.id })); }}>
-        <span class="ss-anteprima"><b>Aa</b><i></i><i></i></span>
-        <span class="ss-nome">${x.nome}</span>
-        <span class="ss-descr">${x.descr}</span>
-        ${stile.id === x.id && html`<span class="ss-spunta"><${Icon} name="checkBold" size=${12} /></span>`}
-      </button>`)}
-    </div>
-    <${SectionFoot}>Ogni design cambia colori, caratteri, forme e animazioni. Provali tutti: si cambia subito e non si perde niente.<//>
-
-    ${!stile.colori ? html`<${SectionLabel}>Tema e colori<//>
-    <div class="card tema-card">
-      <${Segmented} label="Tema" value=${tema} onChange=${cambiaTema}
-        options=${[{ value: 'auto', label: 'Automatico' }, { value: 'scuro', label: 'Scuro' }, { value: 'chiaro', label: 'Chiaro' }]} />
-    </div>
-    <div class="card palette-card mt-12" role="radiogroup" aria-label="Colori">
-      ${PALETTE.map(p => html`<button type="button" role="radio" aria-checked=${(imp.palette || 'classico') === p.id ? 'true' : 'false'}
-        class=${'palette-scelta' + ((imp.palette || 'classico') === p.id ? ' on' : '')}
-        onClick=${() => { aptico(); S.salvaImpostazioni(i => ({ ...i, palette: p.id })); }}>
-        <span class="ps-cerchio" style=${`--a:${p.accento};--s:${p.scuro}`}><${Icon} name="checkBold" size=${14} /></span>
-        <span class="ps-nome">${p.nome}</span>
-      </button>`)}
-    </div>
-    <${SectionFoot}>Automatico segue il tema dell'iPhone. I colori cambiano sfondi e accento.<//>`
-    : html`<${SectionFoot}>${stile.nome} ha già i suoi colori: tema e palette tornano attivi con Sport o iOS.<//>`}
+    <${SectionLabel}>App<//>
+    <${List}>
+      <${ListRow} icon="sparkles" tile="#ff2d55" title="Aspetto" detail=${riassuntoAspetto(imp)} chevron onClick=${() => apri('aspetto')} />
+      <${ListRow} icon="photoStack" tile="#5856d6" title="Widget" detail=${riassuntoWidget()} chevron onClick=${() => apri('widget')} />
+      <${ListRow} icon="nosign" tile="#ff9f0a" title="Blocca le distrazioni" chevron onClick=${() => apri('blocco')} />
+    <//>
 
     <${SectionLabel}>Dati<//>
     <${List}>
@@ -196,11 +154,6 @@ function Radice({ apri, vai }) {
       <${ListRow} icon="doc" tile="#34c759" title="Importa dati" sub="Unisce i dati a quelli di qui: non cancella e non duplica" chevron onClick=${apriImporta} />
       <${ListRow} icon="clockBack" tile="#8e8e93" title="Versione precedente" sub="La vecchia app, se ti serve qualcosa" chevron
         onClick=${() => { location.href = new URL('v1/', location.href).href; }} />
-    <//>
-
-    <${SectionLabel}>Concentrazione<//>
-    <${List}>
-      <${ListRow} icon="nosign" tile="#5856d6" title="Blocca le distrazioni" sub="Limita le app che ti fanno perdere tempo" chevron onClick=${() => apri('blocco')} />
     <//>
 
     <${SectionLabel}>Informazioni<//>

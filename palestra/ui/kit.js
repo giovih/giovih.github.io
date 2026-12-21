@@ -165,7 +165,17 @@ export function SectionLabel({ children }) { return html`<div class="section-lab
 export function SectionFoot({ children }) { return html`<div class="section-foot">${children}</div>`; }
 
 /** Stato vuoto: mai un messaggio di errore, sempre una frase chiara e un'azione. */
-export function EmptyState({ icon = 'sparkles', title, text, action, onAction, actionIcon }) {
+export function EmptyState({ icon = 'sparkles', title, text, action, onAction, actionIcon, compatto = false }) {
+  if (compatto) {
+    return html`<div class="empty compatta">
+      <div class="em-icon"><${Icon} name=${icon} /></div>
+      <div class="grow">
+        <h3>${title}</h3>
+        ${text && html`<p>${text}</p>`}
+        ${action && html`<${Button} kind="tinted" small icon=${actionIcon} onClick=${onAction}>${action}<//>`}
+      </div>
+    </div>`;
+  }
   return html`<div class="empty">
     <div class="em-icon"><${Icon} name=${icon} /></div>
     <h3>${title}</h3>

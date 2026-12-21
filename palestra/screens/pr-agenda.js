@@ -105,9 +105,10 @@ function Cella({ d, oggi, o, scelto, onScegli }) {
   const prot = o.proteine ? d.prot / o.proteine : 0;
   // la seduta in programma si vede solo da oggi in avanti (nel passato conta solo quella fatta)
   const prevista = !fatta && (d.futuro || g === oggi) ? d.prevista : null;
+  const siglaPrev = prevista ? siglaScheda(prevista, S.impostazioni().schede[prevista]) : null;
   const descr = [
     cap(formatDayLong(parseDay(g))),
-    fatta ? `${fatta.nome} fatta` : d.allenato ? 'allenamento fatto' : prevista ? `${prevista} in programma` : null,
+    fatta ? `${fatta.nome} fatta` : d.allenato ? 'allenamento fatto' : prevista ? `${S.impostazioni().schede[prevista]?.nome || prevista} in programma` : null,
     d.peso != null ? `peso ${fmtKg1(d.peso)} chili` : null,
     d.nCibi ? `${d.kcal} calorie, ${d.prot} grammi di proteine` : null,
     d.nota ? 'con una nota' : null,
@@ -118,7 +119,7 @@ function Cella({ d, oggi, o, scelto, onScegli }) {
     <span class="ag-sotto">
       ${fatta ? html`<i class="ag-pill" style=${`--tono:${coloreTono(fatta.tono)}`}>${lettera(fatta)}${d.sedute.length > 1 ? '+' : ''}</i>`
         : d.allenato ? html`<i class="ag-pill segnato"><${Icon} name="checkBold" size=${9} /></i>`
-        : prevista ? html`<i class="ag-pill prevista">${prevista}</i>` : null}
+        : prevista ? html`<i class="ag-pill prevista">${siglaPrev}</i>` : null}
     </span>
     <span class="ag-peso num">${d.peso != null ? fmtKg1(d.peso) : ''}</span>
     ${d.nota && html`<i class="ag-punto"></i>`}

@@ -75,7 +75,7 @@ export const nomeMisura = (misura, breve = false) => (misura === 'sec' ? (breve 
 export const fmtReps = (min, max) => min === max ? `${min}` : `${min}-${max}`;
 
 /** "1,5 L" da millilitri. */
-export const fmtLitri = ml => `${fmtNum(Math.round((ml || 0) / 100) / 10)} L`;
+export const fmtLitri = ml => `${fmtNum(Math.round((ml || 0) / 10) / 100)} L`;
 
 /** Plurale semplice. */
 export const plural = (n, uno, molti) => `${n} ${n === 1 ? uno : molti}`;

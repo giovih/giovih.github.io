@@ -12,13 +12,14 @@ import { useOggi, pref, setPref, coloreTono } from './comuni.js';
 import { GRUPPI, gruppoDi, attrezzoDi, ATTREZZI, misuraVoce, ordineSchede, schedeArchivio } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { puntiEsercizio, eserciziFatti, statistiche, serieFatte, serieMigliore, recordBattuti, forzaStimata } from '../core/progression.js';
-import { seriePerGruppo, giornoSeduta } from '../core/stats.js';
+import { seriePerGruppo, serieInProgramma, giornoSeduta } from '../core/stats.js';
 import { fmtNum, fmtInt, fmtDelta, fmtMinutes, plural, fmtSerie } from '../core/format.js';
 import { isoDay, parseDay, addDaysIso, mondayOf, formatDayShort, formatDayLong, cap, MESI, MESI_BREVI, GIORNI_BREVI, weekdayIt } from '../core/dates.js';
 import { normalizza } from '../core/foods.js';
 import { RigaRecord } from './pr-record.js';
 import { FiguraCorpo, datiCorpo } from './pr-figura.js';
 import { recuperoMuscoli } from '../core/extra.js';
+import { settimanaProgramma } from '../core/cycle.js';
 import { apriUnoRM } from './strumenti.js';
 
 const ora = iso => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -88,6 +89,31 @@ function settimaneDiFila(giorni, oggi) {
   return fila;
 }
 
+/** Sei mesi: colonne = settimane (da lunedì), righe = giorni. */
+function Semestre({ primo, ultimo, giorni, oggi }) {
+  const colonne = [];
+  for (let lun = isoDay(mondayOf(parseDay(primo))); lun <= ultimo; lun = addDaysIso(lun, 7)) colonne.push(lun);
+  const P = 12, R = 4.4, ALTO = 16, W = 27 * P, H = 7 * P + ALTO;
+  const mesi = [], punti = [];
+  let nFatti = 0;
+  colonne.forEach((lun, c) => {
+    for (let r = 0; r < 7; r++) {
+      const g = addDaysIso(lun, r);
+      if (g < primo || g > ultimo) continue;
+      const m = +g.slice(5, 7) - 1;
+      if (mesi.at(-1)?.m !== m) mesi.push({ m, c });
+      if (giorni.has(g)) nFatti++;
+      const classe = giorni.has(g) ? 'fatto' : g > oggi ? 'futuro' : 'riposo';
+      punti.push(html`<circle cx=${c * P + P / 2} cy=${ALTO + r * P + P / 2} r=${R} class=${classe + (g === oggi ? ' oggi' : '')} />`);
+    }
+  });
+  return html`<svg class="anno-griglia" viewBox=${`0 0 ${W} ${H}`} role="img"
+    aria-label=${`Da ${MESI[mesi[0].m]} a ${MESI[mesi.at(-1).m]}: ${plural(nFatti, 'giorno', 'giorni')} di allenamento`}>
+    ${mesi.map(({ m, c }) => html`<text x=${c * P + 2} y="9">${cap(MESI_BREVI[m])}</text>`)}
+    ${punti}
+  </svg>`;
+}
+
 function Anno({ sedute, oggi }) {
   const imp = S.impostazioni();
   const giorni = new Set([...sedute.map(giornoSeduta), ...A.giorniAllenamento()]);
@@ -98,28 +124,10 @@ function Anno({ sedute, oggi }) {
   const [anno, setAnno] = useState(annoOggi);
   const fila = settimaneDiFila(giorni, oggi);
 
-  // colonne = settimane (da lunedì), righe = giorni
-  const primo = `${anno}-01-01`, ultimo = `${anno}-12-31`;
-  const inizio = isoDay(mondayOf(parseDay(primo)));
-  const colonne = [];
-  for (let lun = inizio; lun <= ultimo; lun = addDaysIso(lun, 7)) colonne.push(lun);
-  const P = 6.4, R = 2.25, W = colonne.length * P, H = 7 * P + 12;
+  // due semestri uno sotto l'altro, così i pallini si vedono bene; quello senza allenamenti (e senza oggi) non si mostra
+  const semestri = [[`${anno}-01-01`, `${anno}-06-30`], [`${anno}-07-01`, `${anno}-12-31`]];
+  const pieni = semestri.filter(([p, u]) => (oggi >= p && oggi <= u) || [...giorni].some(g => g >= p && g <= u));
   const fatti = [...giorni].filter(g => g.startsWith(String(anno))).length;
-  const mesi = [];
-  colonne.forEach((lun, c) => {
-    const fine = addDaysIso(lun, 6);
-    const m = +fine.slice(5, 7) - 1;
-    if (fine.slice(0, 4) == anno && (!mesi.length || mesi[mesi.length - 1].m !== m) && +fine.slice(8) <= 7) mesi.push({ m, c });
-  });
-  const punti = [];
-  colonne.forEach((lun, c) => {
-    for (let r = 0; r < 7; r++) {
-      const g = addDaysIso(lun, r);
-      if (g < primo || g > ultimo) continue;
-      const classe = giorni.has(g) ? 'fatto' : g > oggi ? 'futuro' : 'riposo';
-      punti.push(html`<circle cx=${c * P + P / 2} cy=${12 + r * P + P / 2} r=${R} class=${classe + (g === oggi ? ' oggi' : '')} />`);
-    }
-  });
   const i = anni.indexOf(anno);
   return html`<div class="card anno-card">
     <div class="row-flex">
@@ -133,10 +141,7 @@ function Anno({ sedute, oggi }) {
       <${IconButton} icon="chevronLeft" label="Anno prima" disabled=${i <= 0} onClick=${() => setAnno(anni[i - 1])} />
       <${IconButton} icon="chevronRight" label="Anno dopo" disabled=${i >= anni.length - 1} onClick=${() => setAnno(anni[i + 1])} />
     </div>
-    <svg class="anno-griglia" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${anno}: ${plural(fatti, 'giorno', 'giorni')} di allenamento`}>
-      ${mesi.map(({ m, c }) => html`<text x=${c * P + 1} y="7">${cap(MESI_BREVI[m])}</text>`)}
-      ${punti}
-    </svg>
+    ${(pieni.length ? pieni : semestri).map(([p, u]) => html`<${Semestre} key=${p} primo=${p} ultimo=${u} giorni=${giorni} oggi=${oggi} />`)}
     <div class="anno-legenda t-cap secondary">
       <span><i class="riposo"></i>Riposo</span><span><i class="fatto"></i>Allenamento</span>
       <span class="grow"></span><span>${plural(fila, 'settimana', 'settimane')} di fila</span>
@@ -160,8 +165,12 @@ function Muscoli({ sedute, oggi }) {
     for (const r of imp.schede[cod]?.righe || []) { const g = gruppoDi(r.ex, pers); if (g) inScheda.add(g); }
   }
   for (const c of conta) inScheda.add(c.gruppo);
+  // questa settimana: quello che manca ancora secondo il calendario
+  const restano = sett !== 0 ? {} : serieInProgramma({ sessioni: sedute, schede: imp.schede, sedutaDi: g => sedutaDelGiorno(imp, weekdayIt(parseDay(g))),
+    da, oggi, a, gruppoDi: nome => gruppoDi(nome, pers), scarico: settimanaProgramma(imp.inizioProgramma, oggi).scarico });
   const righe = Object.keys(GRUPPI).filter(g => inScheda.has(g))
-    .map(g => ({ chiave: g, etichetta: GRUPPI[g], valore: conta.find(c => c.gruppo === g)?.serie || 0 }));
+    .map(g => ({ chiave: g, etichetta: GRUPPI[g], valore: conta.find(c => c.gruppo === g)?.serie || 0, previsto: restano[g] || 0 }));
+  const inArrivo = righe.some(r => r.previsto > 0);
   const totale = righe.reduce((t, r) => t + r.valore, 0);
   const primo = sedute.at(-1) ? giornoSeduta(sedute.at(-1)) : oggi;
   const titoloSett = sett === 0 ? 'Questa settimana' : sett === -1 ? 'Settimana scorsa' : `${-sett} settimane fa`;
@@ -184,7 +193,8 @@ function Muscoli({ sedute, oggi }) {
       ${righe.length ? html`<${BarreOrizzontali} righe=${righe} fascia=${{ min: 10, max: 20 }} max=${22}
           etichetta=${`Serie per muscolo, ${titoloSett.toLowerCase()}: ${righe.map(r => `${r.etichetta} ${r.valore}`).join(', ')}`} />
         <div class="ch-legenda">
-          <span><i class="ch-chiave fascia"></i>10-20 serie a settimana: la fascia indicativa per crescere</span>
+          ${inArrivo && html`<span><i class="ch-chiave fatte"></i>Fatte</span><span><i class="ch-chiave inarrivo"></i>In programma</span>`}
+          <span><i class="ch-chiave fascia"></i>${inArrivo ? '10-20: fascia per crescere' : '10-20 serie a settimana: la fascia indicativa per crescere'}</span>
         </div>
         <${GiudizioVolume} righe=${righe} corrente=${sett === 0} />
         <p class="t-foot secondary mt-8">${plural(totale, 'serie fatta', 'serie fatte')}. Conta il muscolo principale di ogni esercizio. La scheda dà la priorità alla parte alta: è normale che le gambe abbiano meno serie.</p>`
@@ -192,18 +202,22 @@ function Muscoli({ sedute, oggi }) {
     <//>`;
 }
 
-/** Per ogni muscolo: poche, giuste o tante serie rispetto alla fascia 10-20 a settimana. */
+/**
+ * Per ogni muscolo: poche, giuste o tante serie rispetto alla fascia 10-20 a settimana.
+ * Nella settimana in corso conta anche gli allenamenti che restano: il lunedì non è "tutto da aumentare".
+ */
 function GiudizioVolume({ righe, corrente }) {
-  const poche = righe.filter(r => r.valore < 10), giuste = righe.filter(r => r.valore >= 10 && r.valore <= 20), tante = righe.filter(r => r.valore > 20);
-  const riga = (cls, titolo, lista, testo) => lista.length > 0 && html`<div class=${'vol-riga ' + cls}>
+  const tot = r => r.valore + (r.previsto || 0);
+  const poche = righe.filter(r => tot(r) < 10), giuste = righe.filter(r => tot(r) >= 10 && tot(r) <= 20), tante = righe.filter(r => tot(r) > 20);
+  const riga = (cls, titolo, lista) => lista.length > 0 && html`<div class=${'vol-riga ' + cls}>
     <span class="vol-pallino"></span>
-    <span class="grow"><b>${titolo}</b> ${lista.map(testo).join(', ')}</span>
+    <span class="grow"><b>${titolo}</b> ${lista.map(r => `${r.etichetta} ${tot(r)}`).join(', ')}</span>
   </div>`;
   return html`<div class="vol-giudizio mt-12">
-    ${riga('poche', corrente ? 'Da aumentare:' : 'Poche serie:', poche, r => `${r.etichetta} ${r.valore} (ne mancano ${10 - r.valore})`)}
-    ${riga('giuste', 'Nella fascia giusta:', giuste, r => `${r.etichetta} ${r.valore}`)}
-    ${riga('tante', 'Tante serie:', tante, r => `${r.etichetta} ${r.valore}`)}
-    ${corrente && poche.length > 0 && html`<p class="t-foot secondary">La settimana non è finita: aggiungi 1-2 serie a un esercizio di quei muscoli nei prossimi allenamenti.</p>`}
+    ${corrente && html`<p class="t-foot secondary">A fine settimana, con gli allenamenti in programma:</p>`}
+    ${riga('giuste', 'Nella fascia giusta:', giuste)}
+    ${riga('poche', 'Poche serie:', poche)}
+    ${riga('tante', 'Tante serie:', tante)}
     ${tante.length > 0 && html`<p class="t-foot secondary">Oltre 20 serie a settimana il recupero diventa difficile: meglio poche serie fatte bene e pesanti.</p>`}
   </div>`;
 }

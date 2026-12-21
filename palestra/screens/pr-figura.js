@@ -66,7 +66,7 @@ export function datiCorpo(sedute, da, a, oggi, imp = S.impostazioni(), pers = A.
 
 /* ---------- disegno del corpo ---------- */
 
-const LIVELLI = ['Nessuna', '1-4', '5-9', '10-14', '15+'];
+const LIVELLI = ['0', '1-4', '5-9', '10-14', '15+'];
 const ETICHETTA_VISTA = { davanti: 'Corpo visto davanti', dietro: 'Corpo visto dietro' };
 
 /** Serie della settimana di un muscolo dell'atlante (dal suo gruppo). */

@@ -184,11 +184,16 @@ async function chiediGemini({ sistema, parti: contenuto, contenuti, schema, temp
   const provati = new Set<string>();
   let ultimo: ErroreGemini | null = null;
   let occupato = false;
+  const inizio = Date.now();
+  const tardi = () => Date.now() - inizio > 30_000; // non comincio altri tentativi: l'app non aspetta all'infinito
 
   const prova = async (modello: string): Promise<any> => {
     provati.add(modello);
     for (let tentativo = 0; tentativo < 2; tentativo++) {
-      const r = await fetch(`${API}/models/${modello}:generateContent`, {
+      if (tardi()) return undefined;
+      let r: Response;
+      try {
+      r = await fetch(`${API}/models/${modello}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": chiave },
         body: JSON.stringify({
@@ -198,8 +203,13 @@ async function chiediGemini({ sistema, parti: contenuto, contenuti, schema, temp
             ? { responseMimeType: "application/json", responseSchema: schema, temperature: temperatura, maxOutputTokens: 8192 }
             : { temperature: temperatura, maxOutputTokens: 8192 },
         }),
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(20_000),
       });
+      } catch (e) { // modello lento o connessione caduta: passo al prossimo
+        console.error("Gemini", modello, String(e));
+        occupato = true;
+        return undefined;
+      }
       if (r.ok) {
         const j = await r.json();
         const parti = j?.candidates?.[0]?.content?.parts ?? [];

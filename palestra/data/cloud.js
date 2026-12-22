@@ -60,7 +60,7 @@ async function leggiRisposta(r) {
   return dati;
 }
 
-async function richiesta(percorso, { metodo = 'GET', corpo, conToken = true, intestazioni = {}, grezzo = false, tentativo = 0 } = {}) {
+async function richiesta(percorso, { metodo = 'GET', corpo, conToken = true, intestazioni = {}, grezzo = false, tentativo = 0, attesaMs = 25000 } = {}) {
   if (!configurato()) throw new ErroreCloud('Account non configurato.', 'non_configurato', 0);
   if (conToken) await tokenValido();
   const h = { apikey: cfg.chiave, ...intestazioni };
@@ -73,15 +73,17 @@ async function richiesta(percorso, { metodo = 'GET', corpo, conToken = true, int
   let r;
   // con il segnale debole una richiesta può restare appesa: dopo un po' la considero "senza rete" e riprovo al giro dopo
   const ctrl = new AbortController();
-  const scade = setTimeout(() => ctrl.abort(), body instanceof Blob ? 90000 : 25000);
+  const scade = setTimeout(() => ctrl.abort(), body instanceof Blob ? 90000 : attesaMs);
   try {
     r = await fetch(cfg.url + percorso, { method: metodo, headers: h, body, signal: ctrl.signal });
   } catch {
-    throw new ErroreCloud('Nessuna connessione a internet.', 'offline', 0);
+    const err = new ErroreCloud('Nessuna connessione a internet.', 'offline', 0);
+    err.scaduto = ctrl.signal.aborted;
+    throw err;
   } finally { clearTimeout(scade); }
   if (r.status === 401 && conToken && sess?.refresh_token && tentativo === 0) {
     await rinnova().catch(() => null);
-    return richiesta(percorso, { metodo, corpo, conToken, intestazioni, grezzo, tentativo: 1 });
+    return richiesta(percorso, { metodo, corpo, conToken, intestazioni, grezzo, tentativo: 1, attesaMs });
   }
   if (grezzo) {
     if (!r.ok) await leggiRisposta(r);
@@ -167,7 +169,39 @@ export const rpc = (nome, argomenti = {}) => richiesta('/rest/v1/rpc/' + nome, {
 /** Lettura semplice dal database (con l'utente collegato). */
 export const rest = percorso => richiesta(percorso);
 
-export const funzione = (nome, corpo = {}) => richiesta('/functions/v1/' + nome, { metodo: 'POST', corpo });
+/** Il server di Supabase risponde? (qualsiasi risposta, anche un errore, vuol dire di sì) */
+async function serverRisponde() {
+  const ctrl = new AbortController();
+  const scade = setTimeout(() => ctrl.abort(), 8000);
+  try { const r = await fetch(cfg.url + '/auth/v1/health', { headers: { apikey: cfg.chiave }, signal: ctrl.signal }); return r.status !== 540; }
+  catch { return false; } finally { clearTimeout(scade); }
+}
+
+/**
+ * Chiama una funzione del server. Se non va dice il motivo vero: senza internet, troppo lenta,
+ * funzione che non parte, progetto in pausa. Non tutto è "sei offline".
+ */
+export async function funzione(nome, corpo = {}, attesaMs = 25000) {
+  const chiama = () => richiesta('/functions/v1/' + nome, { metodo: 'POST', corpo, attesaMs });
+  const inPausa = () => new ErroreCloud('Il server Supabase non si raggiunge: forse è in pausa. Entra su supabase.com e premi Restore project.', 'pausa', 0);
+  const spiega = async e => {
+    if (e?.status === 404) return new ErroreCloud(`La funzione "${nome}" non c'è su Supabase: va creata in Edge Functions.`, 'funzione', 404);
+    if (e?.status === 540) return inPausa();
+    if (e?.codice !== 'offline') return e;
+    if (navigator.onLine === false) return e;
+    if (e.scaduto) return new ErroreCloud('La risposta ci mette troppo: riprova tra poco.', 'timeout', 0);
+    if (!(await serverRisponde())) return inPausa();
+    return new ErroreCloud(`La funzione "${nome}" su Supabase non risponde: controlla che ci sia in Edge Functions, o pubblicala di nuovo.`, 'funzione', 0);
+  };
+  try { return await chiama(); } catch (e) {
+    // connessione caduta subito (succede quando si torna nell'app): riprovo una volta
+    if (e?.codice === 'offline' && !e.scaduto && navigator.onLine !== false) {
+      await new Promise(ok => setTimeout(ok, 800));
+      try { return await chiama(); } catch (e2) { throw await spiega(e2); }
+    }
+    throw await spiega(e);
+  }
+}
 
 export async function caricaFile(bucket, percorso, blob) {
   return richiesta(`/storage/v1/object/${bucket}/${percorso}`, {

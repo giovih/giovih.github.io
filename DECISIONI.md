@@ -380,3 +380,9 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Agenda: sigle SB, PS, G, SP anche nei giorni in programma. Acqua con due decimali (1,25 L).
 - Corpo: il consiglio dice "nelle ultime due settimane" (il riquadro del peso usa 4 settimane). Riquadri vuoti bassi.
 - Nessun dato salvato cambia formato.
+
+## 38. "Sei offline" anche con internet (2.32.1)
+
+- Ogni errore di rete verso le funzioni (anche solo Gemini lento oltre 25 s) diventava "nessuna connessione". Ora l'app aspetta
+  60 s, riprova una volta e dice il motivo vero: senza internet, troppo lenta, funzione mancante, progetto Supabase in pausa.
+- Sul server ogni modello ha 20 s, poi si passa al successivo (la funzione `ai` va ripubblicata su Supabase per averlo).

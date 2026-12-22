@@ -119,14 +119,15 @@ export function PaginaNotifiche({ vai }) {
     <${List}>
       <${RigaPromemoria} title="Creatina" sub="Tutti i giorni, anche di riposo" on=${n.creatina.on} ora=${n.creatina.ora}
         onOn=${v => set(x => { x.creatina.on = v; })} onOra=${v => set(x => { x.creatina.ora = v; })} />
-      <${RigaInterruttore} title="Acqua" sub=${`${n.acqua.ore.length} volte al giorno`} checked=${n.acqua.on} onChange=${v => set(x => { x.acqua.on = v; })} />
-      ${n.acqua.on && n.acqua.ore.map((o, j) => html`<div class="row" key=${'acqua' + j}>
+      <${RigaInterruttore} title="Acqua" sub=${n.acqua.piano ? 'Solo se sei indietro' : `${n.acqua.ore.length} volte al giorno`} checked=${n.acqua.on} onChange=${v => set(x => { x.acqua.on = v; })} />
+      ${n.acqua.on && html`<${RigaInterruttore} title="Piano a tappe" sub="Cambia tra scuola, palestra e riposo" checked=${n.acqua.piano} onChange=${v => set(x => { x.acqua.piano = v; })} />`}
+      ${n.acqua.on && !n.acqua.piano && n.acqua.ore.map((o, j) => html`<div class="row" key=${'acqua' + j}>
         <span class="row-main"><span class="row-title">${j + 1}° bicchiere</span></span>
         ${n.acqua.ore.length > 1 && html`<button type="button" class="icon-btn plain" aria-label="Togli questo orario"
           onClick=${() => set(x => { x.acqua.ore.splice(j, 1); })}><${Icon} name="minus" size=${16} /></button>`}
         <${TimeInput} value=${o} onChange=${v => set(x => { x.acqua.ore[j] = v; x.acqua.ore.sort(); })} label=${`Acqua ${j + 1}`} />
       </div>`)}
-      ${n.acqua.on && n.acqua.ore.length < 8 && html`<button type="button" class="row" onClick=${() => set(x => { x.acqua.ore.push('21:00'); x.acqua.ore.sort(); })}>
+      ${n.acqua.on && !n.acqua.piano && n.acqua.ore.length < 8 && html`<button type="button" class="row" onClick=${() => set(x => { x.acqua.ore.push('21:00'); x.acqua.ore.sort(); })}>
         <span class="row-main"><span class="row-title accent">Aggiungi un orario</span></span>
       </button>`}
     <//>

@@ -114,12 +114,13 @@ export async function disattiva() {
 /** Cose già fatte (per non ricordarle): creatina presa, acqua bevuta, allenamento fatto. */
 function fatti() {
   const oggi = isoDay();
-  const out = { creatina: {}, acquaMl: {}, allenamento: {}, colazione: {} };
+  const out = { creatina: {}, acquaMl: {}, scuola: {}, allenamento: {}, colazione: {} };
   for (const c of S.lista('cibo')) if (c.pasto === 'colazione' && c.giorno >= oggi) out.colazione[c.giorno] = true;
   for (const g of S.lista('giorno')) {
     if (g.id < oggi) continue;
     if (g.creatina) out.creatina[g.id] = true;
     if (g.acquaMl) out.acquaMl[g.id] = g.acquaMl;
+    if (typeof g.scuola === 'boolean') out.scuola[g.id] = g.scuola;
   }
   for (const s of S.lista('sessione')) {
     if (s.fine) out.allenamento[isoDay(new Date(s.data))] = true;

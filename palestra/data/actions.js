@@ -8,6 +8,7 @@ import { settimanaProgramma } from '../core/cycle.js';
 import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
 import { CALENDARIO_BASE, rigaPropria, recuperoDi, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
+import { tappeAcqua } from '../core/acqua.js';
 import { totali } from '../core/nutrition.js';
 import { slug } from '../core/migrate.js';
 import { listaSpesa } from '../core/ricette.js';
@@ -509,6 +510,12 @@ export function impostaAcqua(g, ml) {
   S.modifica('giorno', g, d => ({ ...d, acquaMl: Math.max(0, Math.min(8000, Math.round(ml))) }), giorno(g));
 }
 export const aggiungiAcqua = (g, delta) => impostaAcqua(g, giorno(g).acquaMl + delta);
+/** Tappe dell'acqua di un giorno (core/acqua.js). */
+export const acquaTappe = g => tappeAcqua(S.impostazioni(), g, {
+  scuola: giorno(g).scuola, allenato: sessioniDelGiorno(g).some(s => s.fine),
+});
+/** Quel giorno vai a scuola? Corregge il calendario (vacanze, assenze). */
+export function impostaScuola(g, si) { S.modifica('giorno', g, d => ({ ...d, scuola: !!si }), giorno(g)); }
 /** Allenamento fatto senza dettagli (per esempio prima di usare l'app): conta nel calendario. */
 export function segnaAllenamento(g, si) { S.modifica('giorno', g, d => ({ ...d, allenato: !!si }), giorno(g)); }
 /** Giorni con un allenamento: sedute finite più quelli segnati a mano. */

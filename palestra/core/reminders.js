@@ -5,6 +5,7 @@
 import { isoDay, addDays, atTime, weekdayIt, timeToMinutes, minutesToTime, GIORNI } from './dates.js';
 import { oraPalestra, sedutaDelGiorno } from './settings.js';
 import { fmtLitri } from './format.js';
+import { tappeAcqua } from './acqua.js';
 
 const MIN = 60000;
 
@@ -17,7 +18,7 @@ function tra(min) {
 /**
  * Calcola i promemoria dei prossimi giorni.
  * @param {object} imp impostazioni normalizzate
- * @param {{ora?: Date, giorni?: number, fatti?: {creatina?: Record<string,boolean>, acquaMl?: Record<string,number>, allenamento?: Record<string,boolean>, colazione?: Record<string,boolean>}, ideaColazione?: (giorno:string) => string|null}} opz
+ * @param {{ora?: Date, giorni?: number, fatti?: {creatina?: Record<string,boolean>, acquaMl?: Record<string,number>, scuola?: Record<string,boolean>, allenamento?: Record<string,boolean>, colazione?: Record<string,boolean>}, ideaColazione?: (giorno:string) => string|null}} opz
  * @returns {{tag:string, tipo:'promemoria', categoria:string, invio:string, scade:string, titolo:string, testo:string, url:string}[]}
  */
 export function calcolaPromemoria(imp, opz = {}) {
@@ -28,13 +29,13 @@ export function calcolaPromemoria(imp, opz = {}) {
   const out = [];
   const acquaObiettivo = imp?.obiettivi?.acquaMl || 2500;
 
-  const add = (categoria, tag, quando, titolo, testo, url = './') => {
+  const add = (categoria, tag, quando, titolo, testo, url = './', altro = {}) => {
     if (!(quando instanceof Date) || isNaN(quando) || quando <= ora) return;
     out.push({
       tag, tipo: 'promemoria', categoria,
       invio: quando.toISOString(),
       scade: new Date(quando.getTime() + 30 * MIN).toISOString(),
-      titolo, testo, url,
+      titolo, testo, url, ...altro,
     });
   };
 
@@ -99,8 +100,18 @@ export function calcolaPromemoria(imp, opz = {}) {
         'Creatina', '5 g di creatina, anche nei giorni di riposo.', './#oggi');
     }
 
-    // Acqua: solo se non hai già raggiunto l'obiettivo.
-    if (n.acqua?.on && (fatti.acquaMl?.[giorno] || 0) < acquaObiettivo) {
+    // Acqua, piano a tappe: solo se a quell'ora sei indietro. "acqua" = quanto segnare col tasto della notifica.
+    if (n.acqua?.on && n.acqua.piano !== false) {
+      const bevuti = fatti.acquaMl?.[giorno] || 0;
+      for (const t of tappeAcqua(imp, giorno, { scuola: fatti.scuola?.[giorno], allenato })) {
+        if (!t.tipo || bevuti >= t.entro) continue;
+        const ml = Math.min(t.ml, t.entro - bevuti, t.tipo === 'bevi' ? 500 : 1000);
+        const a = bevuti ? ` Finora ${fmtLitri(bevuti)} su ${fmtLitri(acquaObiettivo)}.` : '';
+        const testo = t.tipo === 'bevi' ? `Bevi ${ml} ml adesso.${a}`
+          : t.id === 'scuola' ? `Hai bevuto a scuola? Segna ${fmtLitri(ml)}.${a}` : `Hai bevuto in palestra? Segna ${fmtLitri(ml)}.${a}`;
+        add('acqua', `acqua:${giorno}:${t.id}`, atTime(giorno, t.ora), `Acqua: ${t.nome.toLowerCase()}`, testo, './#oggi', { acqua: { giorno, ml } });
+      }
+    } else if (n.acqua?.on && (fatti.acquaMl?.[giorno] || 0) < acquaObiettivo) {
       (n.acqua.ore || []).forEach((o, j) => add('acqua', `acqua:${giorno}:${j}`, atTime(giorno, o),
         'Acqua', `Bevi un bicchiere d'acqua. Obiettivo: ${fmtLitri(acquaObiettivo)} al giorno.`, './#oggi'));
     }

@@ -3,7 +3,7 @@
 import { html } from '../lib/preact.js';
 import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
-import { Page, Card, Button, ProgressRing, Bar, Callout, Chip, IconButton, Section } from '../ui/kit.js';
+import { Page, Card, Button, ProgressRing, Bar, Callout, Toggle, Chip, IconButton, Section } from '../ui/kit.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
@@ -12,6 +12,7 @@ import { parseDay, weekdayIt, mondayOf, addDays, isoDay, GIORNI, GIORNI_INIZIALI
 import { fmtInt, fmtLitri, fmtSetsReps, fmtDuration, fmtMinutes } from '../core/format.js';
 import { durataStimata, ordineSchede, schedeArchivio, siglaScheda } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
+import { prossimaTappa, giornoDiScuola } from '../core/acqua.js';
 import { statistiche } from '../core/progression.js';
 import { consiglioPeso, quota } from '../core/nutrition.js';
 import { apriRiepilogo } from './allenamento.js';
@@ -257,6 +258,50 @@ export function AcquaCreatina({ giorno }) {
 </div>`;
 }
 
+/** La prossima tappa dell'acqua, con un tasto solo. Sparisce quando hai finito. */
+function TappaAcqua({ giorno }) {
+  useOra(60000);
+  const g = A.giorno(giorno);
+  if (S.impostazioni().notifiche.acqua.piano === false) return null;
+  const t = prossimaTappa(A.acquaTappe(giorno), g.acquaMl);
+  if (!t) return null;
+  const tardi = new Date().toTimeString().slice(0, 5) > t.ora;
+  return html`<div class="card tappa-acqua">
+    <button type="button" class="tappa-testo" onClick=${() => apriAcqua(giorno)}>
+      <span class="t-headline">${t.nome}: ${t.manca} ml</span>
+      <span class="t-foot secondary">${tardi ? `Sei indietro: era entro le ${t.ora}` : `Da bere entro le ${t.ora}`}</span>
+    </button>
+    <${Button} kind="tinted" small icon="drop" onClick=${() => { aptico('successo'); A.aggiungiAcqua(giorno, t.manca); }}>Bevuto<//>
+  </div>`;
+}
+
+/** Le tappe del giorno nel foglio dell'acqua. */
+function PianoAcqua({ giorno }) {
+  const g = A.giorno(giorno);
+  const n = S.impostazioni().notifiche.acqua;
+  if (n.piano === false) return null;
+  const tappe = A.acquaTappe(giorno);
+  const prossima = prossimaTappa(tappe, g.acquaMl);
+  return html`<div class="list piano-acqua">
+    ${tappe.map(t => {
+      const fatta = g.acquaMl >= t.entro;
+      return html`<div class="row" key=${t.id}>
+        <span class=${'tappa-segno' + (fatta ? ' on' : '')}><${Icon} name="checkBold" size=${13} /></span>
+        <span class="row-main"><span class="row-title">${t.nome}</span><span class="row-sub num">${t.ml} ml entro le ${t.ora}</span></span>
+        ${prossima?.id === t.id && html`<${Button} kind="tinted" small onClick=${() => { aptico('successo'); A.aggiungiAcqua(giorno, prossima.manca); }}>Bevuto<//>`}
+      </div>`;
+    })}
+    <div class="row">
+      <span class="row-main"><span class="row-title">Giorno di scuola</span><span class="row-sub">Spegnilo se resti a casa</span></span>
+      <${Toggle} checked=${giornoDiScuola(giorno, g.scuola)} onChange=${v => A.impostaScuola(giorno, v)} label="Giorno di scuola" />
+    </div>
+    ${!n.on && html`<div class="row">
+      <span class="row-main"><span class="row-title">Promemoria dell'acqua</span><span class="row-sub">Sono spenti</span></span>
+      <${Toggle} checked=${false} onChange=${() => S.salvaImpostazioni(i => { i.notifiche.acqua.on = true; return i; })} label="Promemoria dell'acqua" />
+    </div>`}
+  </div>`;
+}
+
 function apriAcqua(giorno) {
   apriFoglio(() => {
     const g = A.giorno(giorno);
@@ -278,6 +323,7 @@ function apriAcqua(giorno) {
         <${Button} kind="secondary" small icon="minus" onClick=${() => A.aggiungiAcqua(giorno, -250)}>250 ml<//>
         <${Button} kind="plain" small onClick=${() => A.impostaAcqua(giorno, 0)}>Azzera<//>
       </div>
+      <${PianoAcqua} giorno=${giorno} />
     </div>`;
   }, { titolo: 'Acqua' });
 }
@@ -335,6 +381,7 @@ export function Oggi({ hidden, vai }) {
     <${SonnoOggi} oggi=${oggi} />
     <div class="mt-12"><${Alimentazione} oggi=${oggi} imp=${imp} vai=${vai} /></div>
     <div class="mt-12"><${AcquaCreatina} giorno=${oggi} /></div>
+    <${TappaAcqua} giorno=${oggi} />
     <${Consigli} oggi=${oggi} imp=${imp} w=${w} vai=${vai} />
   <//>`;
 }

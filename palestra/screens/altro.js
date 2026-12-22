@@ -23,7 +23,7 @@ import { fmtInt } from '../core/format.js';
 import { eVecchioStato } from '../core/migrate.js';
 import { isoDay } from '../core/dates.js';
 
-export const VERSIONE_APP = '2.32.1';
+export const VERSIONE_APP = '2.33.0';
 
 /** Le sotto-pagine: titolo e componente. */
 const PAGINE = {

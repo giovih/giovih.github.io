@@ -33,7 +33,8 @@ export function impostazioniIniziali() {
       cena: { on: true, ora: '20:00' },
       notte: { on: true, ora: '22:30' },
       creatina: { on: true, ora: '07:30' },
-      acqua: { on: true, ore: ['10:30', '13:00', '16:30', '19:00'] },
+      // piano: tappe diverse tra scuola, palestra e riposo, avviso solo se sei indietro; ore: orari fissi (piano spento)
+      acqua: { on: true, piano: true, ore: ['10:30', '13:00', '16:30', '19:00'] },
       // a letto in orario: promemoria la sera prima dei giorni di scuola (sveglia alle 6:20)
       sonno: { on: true, sveglia: '06:20', letto: '21:30', anticipo: 30, soloScuola: true },
     },

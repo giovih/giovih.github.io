@@ -386,3 +386,12 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Ogni errore di rete verso le funzioni (anche solo Gemini lento oltre 25 s) diventava "nessuna connessione". Ora l'app aspetta
   60 s, riprova una volta e dice il motivo vero: senza internet, troppo lenta, funzione mancante, progetto Supabase in pausa.
 - Sul server ogni modello ha 20 s, poi si passa al successivo (la funzione `ai` va ripubblicata su Supabase per averlo).
+
+## 39. Piano dell'acqua (2.33.0)
+
+- Problema: nei giorni di riposo non beve, perché manca l'abitudine della palestra. L'obiettivo è diviso in tappe (`core/acqua.js`)
+  diverse tra scuola, palestra e riposo. Gli avambracci a casa valgono come riposo.
+- Avviso solo se a quell'ora il totale segnato è sotto la tappa; mai più di 500 ml da bere in un colpo.
+- Scuola: lunedì-venerdì fuori dalle vacanze (date indicative), correggibile per il singolo giorno (`giorno.scuola`).
+- App per iPhone: tasto "Bevuto, segnalo" nella notifica; apre l'app per essere sicuri che il dato venga salvato.
+- I vecchi orari fissi restano salvati e tornano spegnendo "Piano a tappe".

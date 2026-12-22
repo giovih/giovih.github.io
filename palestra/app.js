@@ -65,7 +65,10 @@ function avviaNotificheNative(P) {
   const rinnova = () => P.aggiornaPermesso().then(() => P.programmaPromemoria(true)).catch(e => console.warn('notifiche', e));
   rinnova();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) rinnova(); });
-  import('./data/nativo.js').then(N => N.alTocco(url => { location.hash = new URL(url, location.href).hash || '#oggi'; }));
+  Promise.all([import('./data/nativo.js'), import('./data/actions.js')]).then(([N, A]) => N.alTocco(
+    url => { location.hash = new URL(url, location.href).hash || '#oggi'; },
+    ({ giorno, ml }) => { if (giorno && ml > 0) A.aggiungiAcqua(giorno, ml); },
+  )).catch(e => console.error(e));
 }
 
 function registraServiceWorker() {

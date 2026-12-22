@@ -325,7 +325,7 @@ test('promemoria: giorno di palestra', () => {
   assert.equal(new Date(tag('pasto-pranzo:2026-10-23').invio).getMinutes(), 30);
   assert.equal(new Date(tag('pasto-merenda:2026-10-23').invio).getHours(), 17); // 16:00 + 105 = 17:45
   assert.ok(tag('creatina:2026-10-23'));
-  assert.equal(p.filter(x => x.categoria === 'acqua').length, 4);
+  assert.deepEqual(p.filter(x => x.categoria === 'acqua').map(x => x.tag.split(':')[2]), ['scuola', 'palestra', 'cena']);
   assert.ok(!p.some(x => x.categoria === 'pesata')); // venerdì
   for (const x of p) assert.doesNotMatch(x.titolo + x.testo, /\p{Extended_Pictographic}/u);
 });

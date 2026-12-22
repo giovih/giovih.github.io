@@ -38,10 +38,16 @@ export const programma = lista => inCoda(async () => {
   const prossime = lista.filter(x => new Date(x.invio).getTime() > ora + 5000)
     .sort((a, b) => new Date(a.invio) - new Date(b.invio)).slice(0, MASSIMO);
   if (!prossime.length) return 0;
+  // tasto "Bevuto" sui promemoria dell'acqua (tieni premuta la notifica)
+  if (prossime.some(x => x.acqua)) {
+    await ln.registerActionTypes({ types: [{ id: 'acqua', actions: [{ id: 'bevuto', title: 'Bevuto, segnalo', foreground: true }] }] })
+      .catch(e => console.warn('tasto acqua', e));
+  }
   await ln.schedule({
     notifications: prossime.map((x, i) => ({
       id: ID_BASE + i, title: x.titolo, body: x.testo, sound: 'default',
-      schedule: { at: new Date(x.invio) }, extra: { url: x.url || './', tag: x.tag },
+      schedule: { at: new Date(x.invio) }, extra: { url: x.url || './', tag: x.tag, ...(x.acqua && { acqua: x.acqua }) },
+      ...(x.acqua && { actionTypeId: 'acqua' }),
     })),
   });
   return prossime.length;
@@ -80,7 +86,11 @@ export const prova = () => inCoda(async () => {
   await ln.schedule({ notifications: [{ id: ID_PROVA, title: 'Palestra', body: 'Le notifiche funzionano.', sound: 'default', schedule: { at: new Date(Date.now() + 3000) } }] });
 });
 
-/** Quando tocchi una notifica: apro la schermata giusta. */
-export function alTocco(fn) {
-  try { LN().addListener('localNotificationActionPerformed', ev => fn(ev?.notification?.extra?.url || './')); } catch (e) { console.warn('tocco notifica', e); }
+/** Quando tocchi una notifica: apro la schermata giusta. Col tasto "Bevuto" segno anche l'acqua. */
+export function alTocco(fn, bevuto) {
+  try { LN().addListener('localNotificationActionPerformed', ev => {
+    const x = ev?.notification?.extra;
+    if (ev?.actionId === 'bevuto' && x?.acqua) bevuto?.(x.acqua);
+    fn(x?.url || './');
+  }); } catch (e) { console.warn('tocco notifica', e); }
 }

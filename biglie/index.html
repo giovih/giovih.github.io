@@ -18,6 +18,7 @@
         <h1>Scrivi <span class="parola"></span> in chat</h1>
         <p class="conta"><b id="dentro">0</b><span>/<span id="massimo">50</span></span></p>
         <p id="quando" class="quando"></p>
+        <p class="invito"></p>
       </section>
 
       <p id="numerone" class="numerone"></p>
@@ -25,11 +26,13 @@
       <section class="corsa">
         <ol id="classifica"></ol>
         <p class="tempo"><span id="tempo">0:00</span></p>
-        <p id="coda" class="coda"></p>
+        <p class="invito"></p>
       </section>
       <canvas id="binario"></canvas>
 
       <section id="podio" class="podio"></section>
+      <p id="like" class="like"><i></i><span></span></p>
+      <div id="annuncio" class="annuncio" hidden></div>
     </div>
   </main>
 
@@ -68,6 +71,19 @@
     </fieldset>
 
     <fieldset>
+      <legend>Follow, like e regali</legend>
+      <p class="aiuto">Quante monete servono per ogni potere. "Prova" fa vedere l'effetto senza contare nulla.</p>
+      <div id="prezzi" class="prezzi"></div>
+      <label class="riga">Like per una sorpresa <input id="r-like" type="number" min="10" max="100000"></label>
+      <div class="due">
+        <button id="provaFollow" type="button">Prova follow</button>
+        <button id="provaLike" type="button">Prova like</button>
+      </div>
+      <label class="riga">Scatole a sorpresa <input id="r-scatole" type="checkbox"></label>
+      <label class="riga">Voce che ringrazia <input id="r-voce" type="checkbox"></label>
+    </fieldset>
+
+    <fieldset>
       <legend>Regole</legend>
       <label class="riga">Parola per entrare <input id="r-parola" maxlength="20" autocomplete="off"></label>
       <label class="riga">Giocatori massimi <input id="r-massimo" type="number" min="2" max="200"></label>
@@ -85,7 +101,7 @@
       <ul id="giocatori"></ul>
       <div class="due">
         <button id="riammetti" type="button">Riammetti esclusi</button>
-        <button id="azzera" type="button">Azzera vittorie</button>
+        <button id="azzera" type="button">Azzera classifiche</button>
       </div>
     </fieldset>
   </aside>

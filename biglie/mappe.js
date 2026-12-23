@@ -165,9 +165,12 @@ export function creaMappa(seme, lunghezza = "media") {
     mobile(seg(CENTRO, Y_CANCELLO, DES + 30, Y_CANCELLO, { s: 12 }), { tipo: "cancello", verso: 1, aperto: null }),
   ];
   const inizi = [];
+  const scatole = [];
   let y = Y_CANCELLO + 210;
   for (const nome of scelti) {
     const [pezzi, alto] = TRATTI[nome](y, caso, caso() < 0.5 ? -1 : 1);
+    // scatole a sorpresa nello spazio libero tra un tratto e l'altro
+    if (inizi.length % 2) for (let i = 0; i < 3; i++) scatole.push({ x: 170 + i * 330 + (caso() - 0.5) * 160, y: y - 62, r: 25, torna: 0 });
     inizi.push(y);
     ostacoli.push(...pezzi);
     y += alto + 70;
@@ -175,5 +178,5 @@ export function creaMappa(seme, lunghezza = "media") {
   // gran finale: un mulino gigante davanti al traguardo
   ostacoli.push(...mulino(CENTRO, y + 290, 290, 4, caso() < 0.5 ? 1.3 : -1.3));
   const traguardo = y + 760;
-  return { seme, tratti: scelti, inizi, ostacoli, traguardo, fondo: traguardo + 520, tema: TEMI[Math.floor(caso() * TEMI.length)] };
+  return { seme, tratti: scelti, inizi, scatole, ostacoli, traguardo, fondo: traguardo + 520, tema: TEMI[Math.floor(caso() * TEMI.length)] };
 }

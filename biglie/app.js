@@ -1,7 +1,8 @@
 // Mette insieme gara, disegno, chat e regia.
 import { Gara, REGOLE, vuoleEntrare } from "./gara.js";
-import { Disegno } from "./disegno.js";
+import { Disegno, scuro } from "./disegno.js";
 import { collega } from "./chat.js";
+import { POTERI, IN_VENDITA, SORPRESE, leggiComando } from "./poteri.js";
 import * as suoni from "./suoni.js";
 
 const $ = id => document.getElementById(id);
@@ -10,7 +11,7 @@ const palco = $("palco"), corpo = document.body;
 // ---------- memoria ----------
 const CHIAVE = "biglie.v1";
 const memoria = (() => { try { return JSON.parse(localStorage.getItem(CHIAVE)) ?? {}; } catch { return {}; } })();
-const scelte = { fonte: "tiktok", canale: "", formato: "verticale", suoni: true, ...memoria.scelte };
+const scelte = { fonte: "tiktok", canale: "", formato: "verticale", suoni: true, voce: false, ...memoria.scelte };
 const regole = { ...REGOLE, ...memoria.regole };
 
 // per OBS: ?chat=twitch&canale=nome&formato=orizzontale&pulito=1
@@ -24,11 +25,12 @@ let listaVecchia = true, gara;     // la gara chiama avviso() già mentre nasce
 const disegno = new Disegno($("pista"));
 gara = new Gara(regole, avviso);
 for (const [id, v] of memoria.vittorie ?? []) gara.vittorie.set(id, v);
+for (const [id, d] of memoria.donatori ?? []) gara.donatori.set(id, d);
 for (const id of memoria.banditi ?? []) gara.banditi.add(id);
 
 function salva() {
   try {
-    localStorage.setItem(CHIAVE, JSON.stringify({ scelte, regole: gara.regole, vittorie: [...gara.vittorie].sort((a, b) => b[1].n - a[1].n).slice(0, 300), banditi: [...gara.banditi] }));
+    localStorage.setItem(CHIAVE, JSON.stringify({ scelte, regole: gara.regole, vittorie: [...gara.vittorie].sort((a, b) => b[1].n - a[1].n).slice(0, 300), donatori: [...gara.donatori].sort((a, b) => b[1].monete - a[1].monete).slice(0, 300), banditi: [...gara.banditi] }));
   } catch { /* memoria piena o bloccata: si gioca lo stesso */ }
 }
 
@@ -42,6 +44,50 @@ function avviso(evento, dati) {
   else if (evento === "via") { suoni.via(); numerone("VIA!", "via"); }
   else if (evento === "vince") { suoni.vittoria(); salva(); }
   else if (evento === "podio") mostraPodio();
+  else if (evento === "comando") suoni.salto();
+  else if (evento === "potere") { suoni.effetto(dati.potere); if (dati.potere === "bomba") disegno.scossa = performance.now() + 400; }
+  else if (evento === "sorpresa") {
+    suoni.effetto(dati);
+    if (dati === "terremoto") disegno.scossa = performance.now() + 1500;
+    annuncia({ classe: "sorpresa", titolo: SORPRESE[dati], testo: "Merito dei vostri like" }, true);
+  } else if (evento === "follow" || evento === "condivide") {
+    const f = evento === "follow";
+    annuncia({ chi: dati, titolo: dati.nome, testo: f ? "ora ti segue: turbo in regalo!" : "ha condiviso: turbo in regalo!", suono: f ? suoni.follow : suoni.condivide, voce: `Grazie ${dati.nome}` });
+  } else if (evento === "dono") {
+    const p = dati.potere && POTERI[dati.potere], cosa = `${dati.monete} ${moneta(dati.monete)}`;
+    annuncia({
+      chi: dati, titolo: dati.nome, classe: dati.monete >= gara.regole.prezzi.razzo ? "grande" : "",
+      testo: p ? `${cosa}: ${p.nome}, ${p.spiega}!` : `ha regalato ${cosa}, grazie!`,
+      suono: () => suoni.dono(dati.monete), voce: `Grazie ${dati.nome} per ${dati.regalo && dati.regalo !== "bit" ? dati.regalo : cosa}`,
+    }, dati.monete >= gara.regole.prezzi.gigante);
+    salva();
+  }
+}
+
+const moneta = n => scelte.fonte === "twitch" ? "bit" : n === 1 ? "moneta" : "monete";
+
+// ---------- annunci: uno alla volta, i più importanti passano davanti ----------
+const annunci = [];
+let annuncioFino = 0;
+function annuncia(a, davanti = false) {
+  if (a.classe === "sorpresa") { annunci.unshift({ ...a, davanti }); annuncioFino = 0; return; } // la sorpresa è adesso, non può aspettare
+  if (annunci.length >= (davanti ? 20 : 8)) return;
+  const primoNormale = annunci.findIndex(x => !x.davanti);
+  annunci.splice(davanti && primoNormale >= 0 ? primoNormale : annunci.length, 0, { ...a, davanti });
+}
+function giraAnnunci(ora) {
+  if (ora < annuncioFino) return;
+  const e = $("annuncio"), a = annunci.shift();
+  if (!a) { e.hidden = true; return; }
+  annuncioFino = ora + (annunci.length > 1 ? 1300 : a.classe === "grande" ? 4000 : 2600);
+  const testi = crea("div");
+  testi.append(crea("strong", "", a.titolo), crea("span", "", a.testo));
+  e.className = "annuncio " + (a.classe ?? "");
+  e.replaceChildren(...(a.chi ? [volto(a.chi)] : []), testi);
+  e.hidden = false;
+  e.style.animation = "none"; void e.offsetWidth; e.style.animation = "";
+  a.suono?.();
+  if (scelte.voce && a.voce) suoni.parla(a.voce);
 }
 
 function numerone(testo, classe) {
@@ -65,33 +111,42 @@ const crea = (tag, classe, testo) => {
   return e;
 };
 
+function volto(g) {
+  const faccia = crea("div", "faccia", [...g.nome][0].toUpperCase());
+  faccia.style.background = g.colore;
+  faccia.style.color = scuro(g.colore) ? "#fff" : "#17181d";
+  if (g.foto) {
+    const i = new Image();
+    i.referrerPolicy = "no-referrer"; i.alt = ""; i.src = g.foto;
+    i.onerror = () => i.remove();
+    faccia.append(i);
+  }
+  return faccia;
+}
+
 function mostraPodio() {
   const p = $("podio"), [primo, ...altri] = gara.podio;
   p.replaceChildren();
   if (!primo) return;
-  const faccia = crea("div", "faccia", [...primo.nome][0].toUpperCase());
-  faccia.style.background = primo.colore;
-  if (primo.foto) {
-    const i = new Image();
-    i.referrerPolicy = "no-referrer"; i.alt = ""; i.src = primo.foto;
-    i.onerror = () => i.remove();
-    faccia.append(i);
-  }
   const nome = crea("h2", "", primo.nome);
   nome.style.setProperty("--corpo", Math.min(13, 92 / Math.max(6, [...primo.nome].length)).toFixed(1));
   const n = gara.vittorie.get(primo.id)?.n ?? 1;
-  p.append(faccia, nome, crea("p", "vinto", n > 1 ? `vince la gara, è la numero ${n}!` : "vince la gara!"));
+  p.append(volto(primo), nome, crea("p", "vinto", n > 1 ? `vince la gara, è la numero ${n}!` : "vince la gara!"));
   if (altri.length) {
     const riga = crea("div", "altri");
     altri.forEach((g, i) => { const r = crea("p"); r.append(crea("span", "", `${i + 2}°`), crea("span", "", g.nome)); riga.append(r); });
     p.append(riga);
   }
-  const albo = [...gara.vittorie.values()].sort((a, b) => b.n - a.n).slice(0, 3);
-  if (albo[0]?.n > 1) {
-    const d = crea("div", "albo", "Più vittorie"), ul = crea("ul");
-    for (const v of albo) { const li = crea("li"); li.append(crea("span", "", v.nome), crea("span", "", v.n)); ul.append(li); }
-    d.append(ul); p.append(d);
-  }
+  const albi = crea("div", "albi");
+  const albo = (titolo, voci) => {
+    const d = crea("div", "albo", titolo), ul = crea("ul");
+    for (const [chi, n] of voci) { const li = crea("li"); li.append(crea("span", "", chi), crea("span", "", n)); ul.append(li); }
+    d.append(ul); albi.append(d);
+  };
+  const vittorie = [...gara.vittorie.values()].sort((a, b) => b.n - a.n).slice(0, 3), donatori = [...gara.donatori.values()].sort((a, b) => b.monete - a.monete).slice(0, 3);
+  if (vittorie[0]?.n > 1) albo("Più vittorie", vittorie.map(v => [v.nome, v.n]));
+  if (donatori.length) albo("Più generosi", donatori.map(d => [d.nome, d.monete]));
+  if (albi.children.length) p.append(albi);
   p.append(crea("p", "prossima"));
 }
 
@@ -99,12 +154,35 @@ function mostraPodio() {
 const minuti = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const scrivi = (e, testo) => { testo = String(testo); if (e && e.textContent !== testo) e.textContent = testo; };
 
+/** Frasi che ruotano per spiegare alla chat cosa può fare. La parte tra asterischi viene evidenziata. */
+function inviti() {
+  const r = gara.regole, tw = scelte.fonte === "twitch";
+  const giro = ["In gara scrivi *SALTA*, *SX* o *DX*"];
+  if (gara.stato === "corsa") {
+    giro.push(`Scrivi *${r.parola.toUpperCase()}* per la prossima gara` + (gara.coda.size ? `: ${gara.coda.size} in attesa` : ""));
+    if (!tw) giro.push("*Segui* e scatta il turbo");
+  } else {
+    if (!tw) giro.push("*Segui* e parti col turbo", `Ogni ${r.like} like una sorpresa in gara`);
+    for (const p of IN_VENDITA) giro.push(`*${r.prezzi[p]} ${moneta(r.prezzi[p])}* ${POTERI[p].nome}: ${POTERI[p].spiega}`);
+  }
+  return giro;
+}
+function scriviInvito(ora) {
+  const giro = inviti(), frase = giro[Math.floor(ora / 3500) % giro.length];
+  for (const e of palco.querySelectorAll(".invito")) {
+    if (e.dataset.frase === frase) continue;
+    e.dataset.frase = frase;
+    e.replaceChildren(...frase.split("*").map((t, i) => i % 2 ? crea("b", "", t) : t));
+  }
+}
+
 let ultimaScritta = 0;
 function scritte(ora) {
   if (palco.dataset.stato !== gara.stato) { palco.dataset.stato = gara.stato; listaVecchia = true; }
   if (ora - ultimaScritta < 120) return;
   ultimaScritta = ora;
   const r = gara.regole, PAROLA = r.parola.toUpperCase();
+  scriviInvito(ora);
   if (gara.stato === "attesa") {
     palco.querySelectorAll(".parola").forEach(e => scrivi(e, r.parola));
     scrivi($("dentro"), gara.giocatori.size);
@@ -122,7 +200,8 @@ function scritte(ora) {
       li.children[1].style.background = g.colore;
       scrivi(li.children[2], g.nome);
     });
-    scrivi($("coda"), `Scrivi ${PAROLA} per la prossima gara` + (gara.coda.size ? `: ${gara.coda.size} in attesa` : ""));
+    $("like").firstElementChild.style.transform = `scaleX(${Math.min(1, gara.like / r.like)})`;
+    scrivi($("like").lastElementChild, `Like ${gara.like}/${r.like}`);
     binario();
   } else if (gara.stato === "podio") {
     scrivi($("podio").querySelector(".prossima"), `Scrivi ${PAROLA} per la prossima: si riparte tra ${Math.ceil(Math.max(0, gara.conto))}`);
@@ -163,6 +242,7 @@ function misura() {
   const w = Math.floor(Math.min(s.clientWidth, s.clientHeight * forma)), h = Math.floor(w / forma);
   palco.style.width = w + "px"; palco.style.height = h + "px";
   palco.classList.toggle("orizzontale", orizzontale);
+  palco.classList.toggle("conlike", scelte.fonte === "tiktok");
   const lw = orizzontale ? w * 0.64 : w;
   $("pista").style.width = lw + "px"; $("pista").style.height = h + "px";
   disegno.misura(lw, h);
@@ -182,7 +262,7 @@ function elenco() {
   }));
   if (!tutti.length) ul.append(crea("li", "aiuto", "Ancora nessuno."));
   $("riammetti").disabled = !gara.banditi.size;
-  $("azzera").disabled = !gara.vittorie.size;
+  $("azzera").disabled = !gara.vittorie.size && !gara.donatori.size;
   $("parti").disabled = gara.stato !== "attesa" || !gara.giocatori.size;
 }
 
@@ -200,7 +280,7 @@ addEventListener("pointermove", () => { corpo.classList.add("mosso"); clearTimeo
 
 $("parti").onclick = () => gara.parti();
 $("mappa").onclick = () => gara.cambiaMappa();
-$("azzera").onclick = () => { if (confirm("Azzero le vittorie di tutti?")) { gara.vittorie.clear(); listaVecchia = true; salva(); } };
+$("azzera").onclick = () => { if (confirm("Azzero vittorie e donatori di tutti?")) { gara.vittorie.clear(); gara.donatori.clear(); listaVecchia = true; salva(); } };
 $("riammetti").onclick = () => { gara.banditi.clear(); listaVecchia = true; salva(); };
 
 let contatore = 0;
@@ -232,6 +312,31 @@ regola("parola", "parola", v => /^[\p{L}\p{N}]+$/u.test(v.trim()) ? v.trim().toL
 regola("massimo", "massimo", intero(2, 200));
 regola("attesa", "attesa", intero(5, 600));
 regola("lunghezza", "lunghezza", v => v);
+regola("like", "like", intero(10, 100000));
+for (const [id, dove, chiave] of [["scatole", gara.regole, "scatole"], ["voce", scelte, "voce"]]) {
+  $("r-" + id).checked = dove[chiave];
+  $("r-" + id).onchange = e => { dove[chiave] = e.target.checked; salva(); };
+}
+
+// prove: su qualcuno che sta giocando, o su un giocatore finto se non c'è nessuno
+function cavia() {
+  if (!gara.giocatori.size && gara.stato === "attesa") finti(1);
+  const vivi = [...gara.giocatori.values()].filter(g => g.biglia.arrivo == null);
+  return vivi[Math.floor(Math.random() * vivi.length)] ?? null;
+}
+for (const p of IN_VENDITA) {
+  const riga = crea("label", "", POTERI[p].nome), quanto = crea("input"), prova = crea("button", "", "Prova");
+  riga.title = POTERI[p].spiega;
+  quanto.type = "number"; quanto.min = 1; quanto.max = 100000; quanto.value = gara.regole.prezzi[p];
+  quanto.onchange = () => { gara.regole.prezzi[p] = intero(1, 100000)(quanto.value) ?? gara.regole.prezzi[p]; quanto.value = gara.regole.prezzi[p]; salva(); };
+  prova.type = "button"; prova.setAttribute("aria-label", "Prova " + POTERI[p].nome);
+  prova.onclick = () => { const g = cavia(); if (g) gara.dono({ id: g.id, nome: g.nome, foto: g.foto, monete: gara.regole.prezzi[p] }, true); };
+  riga.append(quanto, prova);
+  $("prezzi").append(riga);
+}
+$("provaFollow").onclick = () => { const g = cavia(); if (g) gara.ringrazia("follow", { id: g.id, nome: g.nome, foto: g.foto }, true); };
+$("provaLike").onclick = () => gara.metteLike(gara.regole.like);
+
 $("r-formato").value = scelte.formato;
 $("r-formato").onchange = e => { scelte.formato = e.target.value; misura(); salva(); };
 $("r-suoni").checked = scelte.suoni;
@@ -248,13 +353,22 @@ function mostraFonte() {
 }
 function statoChat(tipo, testo) { const s = $("statoChat"); s.dataset.tipo = tipo; s.textContent = testo; }
 function stacca() { scollega?.(); scollega = null; statoChat("", "Non collegato."); mostraFonte(); }
+function ricevi(m) {
+  if (m.tipo === "dono") gara.dono(m);
+  else if (m.tipo === "follow" || m.tipo === "condivide") gara.ringrazia(m.tipo, m);
+  else if (m.tipo === "like") gara.metteLike(m.quanti);
+  if (m.testo == null) return;
+  const comando = leggiComando(m.testo);
+  if (comando) gara.comanda(m.id, comando);
+  else if (vuoleEntrare(m.testo, gara.regole.parola)) gara.iscrivi(m);
+}
 function attacca() {
   scollega?.();
-  scollega = collega(scelte.fonte, scelte.canale, m => { if (vuoleEntrare(m.testo, gara.regole.parola)) gara.iscrivi(m); }, statoChat);
+  scollega = collega(scelte.fonte, scelte.canale, ricevi, statoChat);
   if (scelte.fonte === "twitch" && !scelte.canale.trim()) scollega = null;
   mostraFonte();
 }
-document.querySelectorAll("[name=fonte]").forEach(r => { r.onchange = () => { scelte.fonte = r.value; stacca(); salva(); }; });
+document.querySelectorAll("[name=fonte]").forEach(r => { r.onchange = () => { scelte.fonte = r.value; stacca(); misura(); salva(); }; });
 $("canale").value = scelte.canale;
 $("canale").oninput = e => { scelte.canale = e.target.value; salva(); };
 $("collega").onclick = () => scollega ? stacca() : attacca();
@@ -271,6 +385,7 @@ function ciclo(ora) {
   gara.avanza(dt);
   disegno.fotogramma(gara, dt);
   scritte(ora);
+  giraAnnunci(ora);
   requestAnimationFrame(ciclo);
 }
 document.fonts.load('20px "Archivo Black"').catch(() => {}).finally(() => requestAnimationFrame(ciclo));

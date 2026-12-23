@@ -1,11 +1,14 @@
 // Svolgimento della partita: attesa → via → corsa → podio, e da capo.
 import { Mondo, PASSO, casuale, LARGHEZZA } from "./fisica.js";
 import { creaMappa } from "./mappe.js";
+import { POTERI, PREZZI, SORPRESE, potereDa } from "./poteri.js";
 
-export const REGOLE = { parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media" };
+export const REGOLE = { parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media", scatole: true, like: 300, prezzi: PREZZI };
 const CONTO_VIA = 3;
 const LIMITE_CORSA = 180;
 const CODA_MAX = 500;
+const RIPOSO_COMANDO = 3;          // secondi tra un comando e l'altro della stessa persona
+const RIPOSO_SORPRESA = 7;
 
 const PALETTE = ["#ff4d4d", "#ff9f1c", "#ffe14d", "#7bd84a", "#1fbf8f", "#36c5f0", "#3d6bff", "#8b5cf6", "#e056c1", "#ff8fab", "#ffffff", "#2b2b33"];
 
@@ -31,12 +34,16 @@ function coloreDi(id) {
 export class Gara {
   /** avvisa(evento, dati) viene chiamata quando succede qualcosa da mostrare o far sentire. */
   constructor(regole = {}, avvisa = () => {}, caso = Math.random) {
-    this.regole = { ...REGOLE, ...regole };
+    this.regole = { ...REGOLE, ...regole, prezzi: { ...PREZZI, ...regole.prezzi } };
     this.avvisa = avvisa;
     this.caso = caso;
     this.coda = new Map();
     this.banditi = new Set();
     this.vittorie = new Map();
+    this.donatori = new Map();
+    this.premiati = new Set();     // follow e condivisioni già premiati
+    this.scorta = new Map();       // poteri in attesa di essere usati, per persona
+    this.like = 0;
     this.nuova();
   }
 
@@ -88,7 +95,7 @@ export class Gara {
     // chi entra insieme parte ad altezze diverse, così non si sovrappone
     const y = -260 - (this.giocatori.size % 10) * r * 2.2;
     const x = 60 + r + this.caso() * (LARGHEZZA - 120 - 2 * r);
-    const g = { ...p, biglia: this.mondo.aggiungi(r, x, y) };
+    const g = { ...p, biglia: this.mondo.aggiungi(r, x, y), prossimoPotere: 0, prossimoComando: 0 };
     this.giocatori.set(p.id, g);
     if (this.conto == null && this.giocatori.size >= this.regole.minimo) this.conto = this.regole.attesa;
     this.avvisa("entra", g);
@@ -99,6 +106,8 @@ export class Gara {
   togli(id) {
     this.banditi.add(id);
     this.coda.delete(id);
+    this.scorta.delete(id);
+    this.donatori.delete(id);
     const g = this.giocatori.get(id);
     if (g) {
       this.giocatori.delete(id);
@@ -134,6 +143,8 @@ export class Gara {
       if (this.conto <= 0) {
         this.stato = "corsa"; this.conto = null; this.inizio = this.mondo.t;
         this.mondo.apriCancello();
+        this.prossimaSorpresa = this.mondo.t + 4;
+        for (const g of this.giocatori.values()) g.prossimoPotere = this.mondo.t + 1.2 + this.caso() * 1.5;
         this.avvisa("via");
       }
     } else if (this.stato === "podio" && this.conto <= 0) { this.nuova(); return; }
@@ -143,7 +154,113 @@ export class Gara {
       this.avanzo -= PASSO;
       this.mondo.passo();
       if (this.mondo.urti.length) this.avvisa("urti", this.mondo.urti);
-      if (this.stato === "corsa") this.controllaArrivi();
+      if (this.stato === "corsa") { this.controllaPoteri(); this.controllaArrivi(); }
+    }
+  }
+
+  // ---------- interazioni della chat ----------
+
+  /** Follow o condivisione: un turbo in regalo, una volta sola a persona. */
+  ringrazia(tipo, chi, prova = false) {
+    const chiave = tipo + ":" + chi.id;
+    if (this.banditi.has(String(chi.id)) || (!prova && this.premiati.has(chiave))) return false;
+    if (!prova) this.premiati.add(chiave);
+    this.accredita(chi, "turbo");
+    this.avvisa(tipo, { ...chi, nome: pulisciNome(chi.nome), colore: coloreDi(chi.id) });
+    return true;
+  }
+
+  /** Regalo: il potere dipende dalle monete. Chi non era in gara ci entra. */
+  dono({ monete, regalo = "", ...chi }, prova = false) {
+    const id = String(chi.id);
+    if (this.banditi.has(id) || !(monete > 0)) return null;
+    const potere = potereDa(monete, this.regole.prezzi);
+    if (!prova) {
+      const d = this.donatori.get(id) ?? { monete: 0, re: false };
+      this.donatori.set(id, { nome: pulisciNome(chi.nome), monete: d.monete + monete, re: d.re || potere === "re" });
+    }
+    if (potere) this.accredita(chi, potere);
+    this.avvisa("dono", { ...chi, nome: pulisciNome(chi.nome), colore: coloreDi(id), monete, regalo, potere });
+    return potere;
+  }
+
+  accredita(chi, potere) {
+    const id = String(chi.id), g = this.giocatori.get(id);
+    if (!g || g.biglia.arrivo != null) this.iscrivi(chi);
+    const lista = this.scorta.get(id) ?? [];
+    if (lista.length < 6) lista.push(potere);
+    this.scorta.set(id, lista);
+  }
+
+  metteLike(n) {
+    // fuori gara la barra si riempie al massimo una volta
+    if (n > 0) this.like = Math.min(this.like + n, this.regole.like);
+  }
+
+  /** Salta, sinistra o destra. Restituisce true se la biglia ha obbedito. */
+  comanda(id, comando) {
+    const g = this.giocatori.get(String(id)), t = this.mondo.t;
+    if (this.stato !== "corsa" || !g || g.biglia.arrivo != null || t < g.prossimoComando || t < g.biglia.gelo) return false;
+    g.prossimoComando = t + RIPOSO_COMANDO;
+    const b = g.biglia;
+    if (comando === "salta") b.vy = Math.min(b.vy, 0) - 400;
+    else { b.vx += comando === "sx" ? -430 : 430; b.vy -= 130; }
+    g.detto = { comando, t };
+    this.avvisa("comando", g);
+    return true;
+  }
+
+  usa(g, potere) {
+    const b = g.biglia, t = this.mondo.t, fine = t + POTERI[potere].durata;
+    g.prossimoPotere = fine + 0.4;
+    if (potere === "turbo") b.turbo = fine;
+    else if (potere === "gigante") b.gigante = fine;
+    else if (potere === "razzo") b.razzo = fine;
+    else if (potere === "re") { g.re = true; b.gigante = fine; b.razzo = t + 2.2; }
+    else if (potere === "bomba") this.mondo.esplodi(b, 280, 620);
+    else if (potere === "fulmine") {
+      // prima chi sta davanti, a partire dal più vicino; se non basta, chi insegue
+      const vivi = this.classifica().filter(x => x.biglia.arrivo == null), i = vivi.indexOf(g);
+      const colpiti = [...vivi.slice(0, i).reverse(), ...vivi.slice(i + 1)].slice(0, 3);
+      for (const c of colpiti) this.gela(c, t + 1.8);
+      g.fulmine = { t, colpiti };
+    }
+    this.avvisa("potere", { g, potere });
+  }
+
+  gela(g, fino) { if (this.mondo.t >= g.biglia.razzo) g.biglia.gelo = fino; }
+
+  sorpresa(tipo) {
+    const m = this.mondo;
+    if (tipo === "terremoto") for (const b of m.biglie) { if (b.arrivo == null) { b.vx += (this.caso() - 0.5) * 1100; b.vy -= 150 + this.caso() * 300; } }
+    else if (tipo === "vento") { m.vento = this.caso() < 0.5 ? -800 : 800; m.ventoFino = m.t + 2.5; }
+    else for (const g of this.classifica().filter(x => x.biglia.arrivo == null).slice(0, 3)) this.gela(g, m.t + 2.2);
+    this.avvisa("sorpresa", tipo);
+  }
+
+  controllaPoteri() {
+    const t = this.mondo.t;
+    if (this.like >= this.regole.like && t >= this.prossimaSorpresa && !this.arrivi.length) {
+      this.like = 0;
+      this.prossimaSorpresa = t + RIPOSO_SORPRESA;
+      const tipi = Object.keys(SORPRESE);
+      this.sorpresa(tipi[Math.floor(this.caso() * tipi.length)]);
+    }
+    for (const g of this.giocatori.values()) {
+      const b = g.biglia;
+      if (b.arrivo != null || t < g.prossimoPotere || t < b.gelo) continue;
+      const lista = this.scorta.get(g.id);
+      if (lista?.length) { this.usa(g, lista.shift()); continue; }
+      if (!this.regole.scatole) continue;
+      for (const s of this.mappa.scatole) {
+        if (t < s.torna || Math.abs(s.y - b.y) > s.r + b.r || Math.hypot(s.x - b.x, s.y - b.y) > s.r + b.r) continue;
+        s.torna = t + 2.5;
+        // a chi è indietro capitano i poteri migliori
+        const posto = this.classifica().indexOf(g) / this.giocatori.size;
+        const sacco = posto < 0.25 ? ["bomba", "bomba", "turbo"] : posto < 0.6 ? ["turbo", "gigante", "bomba", "fulmine"] : ["turbo", "fulmine", "razzo", "gigante"];
+        this.usa(g, sacco[Math.floor(this.caso() * sacco.length)]);
+        break;
+      }
     }
   }
 

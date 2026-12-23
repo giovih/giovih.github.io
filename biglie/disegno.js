@@ -17,7 +17,7 @@ function caricaFoto(url) {
   return foto.get(url);
 }
 
-function scuro(hex) {
+export function scuro(hex) {
   const n = parseInt(hex.slice(1), 16);
   return (n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 < 140;
 }
@@ -145,7 +145,8 @@ export class Disegno {
     if (!this.scala) return;
     this.telecamera(gara, dt);
     const { c, scala } = this, { mappa, mondo } = gara, tema = mappa.tema, t = mondo.t;
-    const su = this.cam, giu = su + this.alto;
+    const trema = Math.max(0, (this.scossa ?? 0) - performance.now()) / 1000;
+    const su = this.cam + (trema ? (Math.random() - 0.5) * 34 * trema : 0), giu = su + this.alto;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = tema.sfondo;
     c.fillRect(0, 0, this.tela.width, this.tela.height);
@@ -164,14 +165,66 @@ export class Disegno {
     c.restore();
     for (const o of visibili) ostacolo(c, o, tema, t);
 
+    if (gara.regole.scatole) for (const s of mappa.scatole) if (t >= s.torna && s.y > su - 40 && s.y < giu + 40) this.scatola(s, tema, t);
+    if (t < mondo.ventoFino) this.vento(mondo, su, giu, t);
     const classifica = gara.classifica();
-    for (const g of gara.giocatori.values()) this.biglia(g, su, giu);
+    for (const g of gara.giocatori.values()) this.scia(g, t);
+    for (const g of gara.giocatori.values()) this.biglia(g, su, giu, t, gara.donatori.get(g.id));
+    for (const g of gara.giocatori.values()) if (g.fulmine && t - g.fulmine.t < 0.45) this.fulmine(g, t);
     c.fillStyle = tema.ombra;
     c.fillRect(0, su, BORDO, this.alto); c.fillRect(LARGHEZZA - BORDO, su, BORDO, this.alto);
     this.nomi(gara, classifica, tema, su, giu);
   }
 
-  biglia(g, su, giu) {
+  scatola(s, tema, t) {
+    const { c } = this, l = s.r * 1.8;
+    c.save();
+    c.translate(s.x, s.y + Math.sin(t * 3 + s.x) * 4); c.rotate(Math.sin(t * 2 + s.x) * 0.12);
+    c.fillStyle = "#17181d"; c.beginPath(); c.roundRect(-l / 2 - 4, -l / 2 - 4, l + 8, l + 8, 12); c.fill();
+    c.fillStyle = "#fff"; c.beginPath(); c.roundRect(-l / 2, -l / 2, l, l, 9); c.fill();
+    c.fillStyle = "#17181d"; c.font = `${s.r * 1.5}px "Archivo Black", sans-serif`;
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("?", 0, 3);
+    c.restore();
+  }
+
+  vento(mondo, su, giu, t) {
+    const { c } = this, verso = Math.sign(mondo.vento);
+    c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 5; c.beginPath();
+    for (let i = 0; i < 26; i++) {
+      const lungo = 90 + (i * 53) % 130, giro = LARGHEZZA + 400;
+      const x = (((i * 397 + t * verso * (1100 + (i * 71) % 500)) % giro) + giro) % giro - 200, y = su + (giu - su) * ((i * 0.618) % 1);
+      c.moveTo(x, y); c.lineTo(x + lungo, y);
+    }
+    c.stroke();
+  }
+
+  fulmine(g, t) {
+    const { c } = this, a = g.biglia;
+    for (const { biglia: b } of g.fulmine.colpiti) {
+      c.beginPath(); c.moveTo(a.x, a.y);
+      for (let i = 1; i < 7; i++) c.lineTo(a.x + (b.x - a.x) * i / 7 + (Math.random() - 0.5) * 46, a.y + (b.y - a.y) * i / 7 + (Math.random() - 0.5) * 46);
+      c.lineTo(b.x, b.y);
+      c.lineWidth = 15; c.strokeStyle = "#17181d"; c.stroke();
+      c.lineWidth = 8; c.strokeStyle = "#ffe14d"; c.stroke();
+    }
+  }
+
+  /** Fiamme dietro a chi ha turbo o razzo. */
+  scia(g, t) {
+    const b = g.biglia, razzo = t < b.razzo;
+    if (!razzo && t >= b.turbo) return;
+    const { c } = this, v = Math.hypot(b.vx, b.vy) || 1, lungo = b.r * (razzo ? 4.6 : 2.8);
+    c.save();
+    c.translate(b.x, b.y); c.rotate(Math.atan2(-b.vy / v, -b.vx / v));
+    [["#ff4d2e", 1], ["#ffb02e", 0.68], ["#fff3b0", 0.36]].forEach(([colore, k]) => {
+      const l = lungo * k * (0.85 + Math.random() * 0.3), h = b.r * (0.35 + 0.65 * k);
+      c.fillStyle = colore;
+      c.beginPath(); c.moveTo(0, -h); c.quadraticCurveTo(l * 0.6, -h * 0.7, l + b.r * 0.6, 0); c.quadraticCurveTo(l * 0.6, h * 0.7, 0, h); c.fill();
+    });
+    c.restore();
+  }
+
+  biglia(g, su, giu, t, donatore) {
     const { c } = this, b = g.biglia;
     if (b.y < su - 60 || b.y > giu + 60) return;
     c.save();
@@ -181,6 +234,30 @@ export class Disegno {
     c.restore();
     c.fillStyle = "rgba(255,255,255,.55)";
     c.beginPath(); c.ellipse(b.x - b.r * 0.34, b.y - b.r * 0.5, b.r * 0.26, b.r * 0.14, -0.6, 0, 7); c.fill();
+    if (t < b.gelo) {
+      c.fillStyle = "rgba(150,225,255,.72)"; c.strokeStyle = "#fff"; c.lineWidth = 4;
+      c.beginPath(); c.roundRect(b.x - b.r - 7, b.y - b.r - 7, b.r * 2 + 14, b.r * 2 + 14, 9); c.fill(); c.stroke();
+    }
+    if (donatore || g.re) { // chi ha fatto regali ha l'anello d'oro, chi ha preso la corona la tiene
+      c.strokeStyle = "#ffcb3d"; c.lineWidth = 5;
+      c.beginPath(); c.arc(b.x, b.y, b.r + 1, 0, 7); c.stroke();
+      if (donatore?.re || g.re) {
+        const l = b.r * 0.85, y = b.y - b.r * 0.78;
+        c.fillStyle = "#ffcb3d"; c.strokeStyle = "#17181d"; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(b.x - l, y);
+        [[-1.15, -0.95], [-0.5, -0.5], [0, -1.25], [0.5, -0.5], [1.15, -0.95], [1, 0]].forEach(([dx, dy]) => c.lineTo(b.x + dx * l, y + dy * l));
+        c.closePath(); c.fill(); c.stroke();
+      }
+    }
+    if (g.detto && t - g.detto.t < 0.7) {
+      const v = { salta: [0, -1], sx: [-1, 0], dx: [1, 0] }[g.detto.comando], d = b.r + 16;
+      c.fillStyle = "#fff"; c.strokeStyle = "#17181d"; c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(b.x + v[0] * (d + 18), b.y + v[1] * (d + 18));
+      c.lineTo(b.x + v[0] * d - v[1] * 15, b.y + v[1] * d - v[0] * 15);
+      c.lineTo(b.x + v[0] * d + v[1] * 15, b.y + v[1] * d + v[0] * 15);
+      c.closePath(); c.stroke(); c.fill();
+    }
   }
 
   nomi(gara, classifica, tema, su, giu) {
@@ -194,7 +271,7 @@ export class Disegno {
       const corpo = primo ? 34 : i < 5 ? 27 : 23;
       c.font = `700 ${corpo}px Barlow, sans-serif`;
       const l = c.measureText(g.nome).width + (primo ? 28 : 6), a = corpo * 1.05;
-      const x = Math.max(BORDO + l / 2, Math.min(LARGHEZZA - BORDO - l / 2, b.x)), y = b.y - b.r - a / 2 - (primo ? 10 : 2);
+      const x = Math.max(BORDO + l / 2, Math.min(LARGHEZZA - BORDO - l / 2, b.x)), y = b.y - b.r - a / 2 - (primo ? 10 : 2) - (g.re || gara.donatori.get(g.id)?.re ? b.r * 0.9 : 0);
       // un nome che coprirebbe quello di chi è più avanti non si scrive
       if (presi.some(p => Math.abs(p.x - x) < (p.l + l) / 2 && Math.abs(p.y - y) < (p.a + a) / 2)) return;
       presi.push({ x, y, l, a });

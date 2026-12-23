@@ -5,6 +5,19 @@ si apre il cancello, le biglie scendono tra gli ostacoli e la prima al traguardo
 
 Indirizzo, una volta pubblicato: https://giovih.github.io/biglie/
 
+## Cosa può fare la chat
+| Cosa | Effetto |
+|---|---|
+| `ME` | entra in gara |
+| `SALTA`, `SX`, `DX` | muove la propria biglia, una volta ogni 3 secondi |
+| Follow o condivisione | suono, annuncio e un turbo in regalo (una volta a persona) |
+| Like | riempiono una barra: quando è piena arriva terremoto, vento o gelo sui primi 3 |
+| Regali | più monete, più potere: Turbo 1, Gigante 10, Fulmine 30, Razzo 99, Corona 299 |
+
+Chi regala o segue entra in gara da solo; se la gara è già partita, il potere lo usa in quella dopo.
+Prezzi e like si cambiano dalla regia, che ha anche i pulsanti "Prova". Sulla pista ci sono scatole "?" con poteri a caso.
+Su Twitch valgono i bit (1 bit = 1 moneta) e gli abbonamenti (250). Follow e like lì non arrivano senza accesso.
+
 ## In live su TikTok
 1. Installa e apri **TikFinity** sul computer, accedi e collega la tua live.
 2. Apri il gioco in Chrome sullo stesso computer, scegli TikTok e premi **Collega**.
@@ -19,6 +32,7 @@ Come "sorgente browser" di OBS: `https://giovih.github.io/biglie/?chat=twitch&ca
 
 ## File
 - `fisica.js` motore fisico, `mappe.js` tratti e temi, `gara.js` svolgimento della partita (senza DOM, si provano con Node)
+- `poteri.js` poteri, prezzi e comandi
 - `disegno.js` pista, `chat.js` TikFinity e Twitch, `suoni.js` audio, `app.js` scritte e regia
 - Per aggiungere un ostacolo basta una funzione nuova in `TRATTI` dentro `mappe.js`.
 - Prove: `npm test`

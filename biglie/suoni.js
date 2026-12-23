@@ -39,3 +39,48 @@ export function urto(u) {
   if (u.respingente) nota(620, 0.12, { tipo: "sine", scivola: 1.8, volume: 0.16 });
   else nota(1500 + Math.random() * 900, 0.035, { volume: Math.min(0.1, u.forza / 7000) });
 }
+
+/** Fruscio (rumore filtrato) per turbo, razzo, vento e terremoto. */
+function soffio(da, a, durata, volume = 0.25) {
+  if (!acceso || !ctx || ctx.state !== "running") return;
+  const n = Math.floor(ctx.sampleRate * durata), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
+  s.buffer = buf; f.type = "bandpass"; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(da, t); f.frequency.exponentialRampToValueAtTime(a, t + durata);
+  g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(0.0001, t + durata);
+  s.connect(f).connect(g).connect(uscita);
+  s.start(t);
+}
+const melodia = (note, passo, altro) => note.forEach((f, i) => nota(f, i === note.length - 1 ? 0.5 : passo * 1.4, { dopo: i * passo, ...altro }));
+
+export const follow = () => melodia([784, 988, 1175, 1568], 0.09, { tipo: "sine", volume: 0.32 });
+export const condivide = () => melodia([988, 1319], 0.1, { tipo: "sine", volume: 0.28 });
+/** Più il regalo è grande, più la fanfara è lunga. */
+export function dono(monete) {
+  melodia([1319, 1976], 0.07, { tipo: "square", volume: 0.12 });
+  if (monete >= 10) setTimeout(() => melodia([523, 659, 784, 1047], 0.1, { tipo: "square", volume: 0.14 }), 180);
+  if (monete >= 99) setTimeout(() => melodia([784, 1047, 1319, 1047, 1319, 1568], 0.12, { tipo: "sawtooth", volume: 0.12 }), 620);
+}
+export const salto = () => nota(330, 0.16, { tipo: "sine", scivola: 2, volume: 0.2 });
+const EFFETTI = {
+  turbo: () => soffio(500, 3000, 0.5),
+  razzo: () => { soffio(200, 5000, 1.3, 0.4); nota(110, 1.2, { tipo: "sawtooth", scivola: 4, volume: 0.12 }); },
+  gigante: () => { nota(220, 0.5, { tipo: "square", scivola: 0.35, volume: 0.2 }); },
+  fulmine: () => { soffio(6000, 300, 0.45, 0.45); nota(1800, 0.3, { tipo: "sawtooth", scivola: 0.08, volume: 0.16 }); },
+  bomba: () => { soffio(900, 60, 0.6, 0.6); nota(120, 0.5, { tipo: "sine", scivola: 0.3, volume: 0.45 }); },
+  re: () => { EFFETTI.razzo(); melodia([523, 659, 784, 1047, 1319], 0.1, { tipo: "square", volume: 0.14 }); },
+  terremoto: () => { soffio(300, 50, 1.5, 0.7); nota(60, 1.4, { tipo: "sawtooth", scivola: 0.6, volume: 0.35 }); },
+  vento: () => soffio(400, 1600, 2.2, 0.4),
+  gelo: () => melodia([2093, 1760, 1397, 1047], 0.09, { tipo: "sine", volume: 0.25 }),
+};
+export const effetto = nome => EFFETTI[nome]?.();
+
+/** Voce del browser che ringrazia. */
+export function parla(testo) {
+  const v = window.speechSynthesis;
+  if (!v || v.pending) return;   // se sta già parlando e c'è una frase in coda, salta
+  const u = new SpeechSynthesisUtterance(testo);
+  u.lang = "it-IT"; u.rate = 1.1;
+  v.speak(u);
+}

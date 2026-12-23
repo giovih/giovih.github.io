@@ -8,6 +8,7 @@ const ATTRITO_ARIA = 0.75;
 const VEL_MAX = 1500;
 const FASCIA = 120;                // altezza delle fasce con cui si cercano gli ostacoli vicini
 export const PASSO = 1 / 240;
+const GIGANTE = 1.45;              // oltre non passerebbe più tra gli ostacoli
 
 /** Generatore casuale con seme: stesso seme, stessa mappa. */
 export function casuale(seme) {
@@ -58,6 +59,8 @@ export class Mondo {
     this.caso = caso;
     this.t = 0;
     this.biglie = [];
+    this.vento = 0;
+    this.ventoFino = 0;
     this.urti = [];               // urti forti dell'ultimo passo, per i suoni
     this.mobili = mappa.ostacoli.filter(o => o.moto);
     this.fasce = new Map();
@@ -77,9 +80,21 @@ export class Mondo {
     const b = {
       r, x, y, vx: (this.caso() - 0.5) * 120, vy: 0, a: 0, w: 0,
       yMax: y, tMax: 0, xRif: x, yRif: y, tRif: 0, spinte: 0, fantasma: 0, arrivo: null,
+      // effetti dei poteri: istante in cui finiscono
+      base: r, m: 1, turbo: 0, gigante: 0, gelo: 0, razzo: 0,
     };
     this.biglie.push(b);
     return b;
+  }
+
+  /** Spinge via tutte le biglie entro il raggio dato. */
+  esplodi(da, raggio, forza) {
+    for (const b of this.biglie) {
+      const dx = b.x - da.x, dy = b.y - da.y, d = Math.hypot(dx, dy);
+      if (b === da || d > raggio || !d) continue;
+      const k = forza * (1 - d / raggio / 2);
+      b.vx += dx / d * k; b.vy += dy / d * k - 150;
+    }
   }
 
   apriCancello() {
@@ -94,7 +109,17 @@ export class Mondo {
     this.urti.length = 0;
     for (const o of this.mobili) muovi(o, this.t);
 
+    const vento = this.t < this.ventoFino ? this.vento : 0;
+    this.rMax = 0;
     for (const b of B) {
+      const r = this.t < b.gigante ? b.base * GIGANTE : b.base;
+      if (b.r !== r) b.r = Math.abs(r - b.r) < 0.05 ? r : b.r + (r - b.r) * 6 * dt;
+      if (b.r > this.rMax) this.rMax = b.r;
+      b.m = (b.r / b.base) ** 4;
+      if (this.t < b.gelo) { b.vx = b.vy = b.w = 0; b.m = 1e5; b.tRif = b.tMax = this.t; continue; }
+      if (this.t < b.razzo) { b.vy = 950; b.vx *= 0.99; b.fantasma = 0.02; }
+      if (this.t < b.turbo) b.vy += GRAVITA * 1.8 * dt;
+      b.vx += vento * dt;
       b.vy += GRAVITA * dt;
       const k = 1 - ATTRITO_ARIA * dt;
       b.vx *= k; b.vy *= k; b.w *= 1 - 0.3 * dt;
@@ -132,16 +157,18 @@ export class Mondo {
       const a = B[i];
       for (let j = i + 1; j < B.length; j++) {
         const b = B[j], somma = a.r + b.r, dy = b.y - a.y;
-        if (dy > somma + 4) break;
+        if (dy > a.r + this.rMax + 4) break;
+        if (this.t < a.razzo || this.t < b.razzo) continue;
         const dx = b.x - a.x, d2 = dx * dx + dy * dy;
         if (d2 >= somma * somma) continue;
         const d = Math.sqrt(d2) || 0.01, nx = d2 ? dx / d : 1, ny = d2 ? dy / d : 0;
-        const p = (somma - d) * 0.4;
-        a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p;
+        // chi pesa di più si sposta di meno
+        const ka = b.m / (a.m + b.m), kb = 1 - ka, p = (somma - d) * 0.8;
+        a.x -= nx * p * ka; a.y -= ny * p * ka; b.x += nx * p * kb; b.y += ny * p * kb;
         const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
         if (vn < 0) {
-          const g = -(vn < -40 ? 1.45 : 1) * vn / 2;
-          a.vx -= nx * g; a.vy -= ny * g; b.vx += nx * g; b.vy += ny * g;
+          const g = -(vn < -40 ? 1.45 : 1) * vn;
+          a.vx -= nx * g * ka; a.vy -= ny * g * ka; b.vx += nx * g * kb; b.vy += ny * g * kb;
           if (vn < -260) this.urti.push({ y: a.y, forza: -vn });
         }
       }

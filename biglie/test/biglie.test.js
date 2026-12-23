@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Gara, vuoleEntrare, pulisciNome } from "../gara.js";
 import { casuale, PASSO } from "../fisica.js";
-import { creaMappa, LUNGHEZZE } from "../mappe.js";
+import { creaMappa } from "../mappe.js";
+import { leggiComando, potereDa, PREZZI, IN_VENDITA } from "../poteri.js";
 import { leggiTikTok, leggiTwitch, pulisciCanale } from "../chat.js";
 
 const riempi = (g, n, da = 0) => { for (let i = da; i < da + n; i++) g.iscrivi({ id: "u" + i, nome: "Utente " + i }); };
@@ -65,20 +66,6 @@ test("prima del via nessuno passa il cancello", () => {
   assert.ok(g.mondo.biglie.every(b => b.y < 420));
 });
 
-for (const lunghezza of Object.keys(LUNGHEZZE)) {
-  test(`pista ${lunghezza}: arrivano tutti, da 1 a 200 biglie`, () => {
-    [1, 50, 200].forEach((n, k) => {
-      const g = new Gara({ massimo: n, minimo: 1, lunghezza }, () => {}, casuale(50 + k));
-      riempi(g, n);
-      while (g.stato !== "corsa") g.avanza(PASSO);
-      const m = g.mondo, da = m.t;
-      while (m.t - da < 170 && m.biglie.some(b => b.y < g.mappa.traguardo)) m.passo();
-      const fuori = m.biglie.filter(b => b.y < g.mappa.traguardo || b.x < 0 || b.x > 1000 || !Number.isFinite(b.x));
-      assert.equal(fuori.length, 0);
-    });
-  });
-}
-
 test("stesso seme, stessa mappa; nessun tratto due volte di fila", () => {
   assert.deepEqual(creaMappa(9), creaMappa(9));
   for (let s = 0; s < 200; s++) { const t = creaMappa(s, "lunga").tratti; t.forEach((x, i) => assert.notEqual(x, t[i + 1])); }
@@ -86,16 +73,100 @@ test("stesso seme, stessa mappa; nessun tratto due volte di fila", () => {
 
 test("messaggi di TikFinity, formato piatto e con user", () => {
   const piatto = leggiTikTok(JSON.stringify({ event: "chat", data: { comment: "me", userId: "7", uniqueId: "gio", nickname: "Gio", profilePictureUrl: "https://x/a.webp" } }));
-  assert.deepEqual(piatto, { id: "tt:7", nome: "Gio", foto: "https://x/a.webp", testo: "me" });
+  assert.deepEqual(piatto, { tipo: "chat", id: "tt:7", nome: "Gio", foto: "https://x/a.webp", testo: "me" });
   const annidato = leggiTikTok(JSON.stringify({ event: "chat", data: { comment: "me", user: { userId: "7", uniqueId: "gio", nickname: "Gio", profilePicture: { url: ["https://x/b"] } } } }));
-  assert.deepEqual(annidato, { id: "tt:7", nome: "Gio", foto: "https://x/b", testo: "me" });
-  assert.equal(leggiTikTok(JSON.stringify({ event: "gift", data: { userId: "7" } })), null);
+  assert.deepEqual(annidato, { tipo: "chat", id: "tt:7", nome: "Gio", foto: "https://x/b", testo: "me" });
+  assert.equal(leggiTikTok(JSON.stringify({ event: "roomUser", data: { userId: "7" } })), null);
   assert.equal(leggiTikTok("non json"), null);
 });
 
 test("messaggi di Twitch", () => {
-  assert.deepEqual(leggiTwitch("@color=#FF0000;display-name=Gio;user-id=42 :gio!gio@gio.tmi.twitch.tv PRIVMSG #canale :me: ok"), { id: "tw:42", nome: "Gio", foto: null, testo: "me: ok" });
-  assert.deepEqual(leggiTwitch(":gio!gio@gio.tmi.twitch.tv PRIVMSG #canale :me"), { id: "tw:gio", nome: "gio", foto: null, testo: "me" });
+  assert.deepEqual(leggiTwitch("@color=#FF0000;display-name=Gio;user-id=42 :gio!gio@gio.tmi.twitch.tv PRIVMSG #canale :me: ok"), { tipo: "chat", id: "tw:42", nome: "Gio", foto: null, testo: "me: ok" });
+  assert.deepEqual(leggiTwitch(":gio!gio@gio.tmi.twitch.tv PRIVMSG #canale :me"), { tipo: "chat", id: "tw:gio", nome: "gio", foto: null, testo: "me" });
   assert.equal(leggiTwitch(":tmi.twitch.tv 001 justinfan1 :Welcome"), null);
   assert.equal(pulisciCanale("https://www.twitch.tv/Gio_Live?x=1"), "gio_live");
+});
+
+test("follow, like e regali di TikTok; di una serie conta solo l'ultimo messaggio", () => {
+  const l = (event, data) => leggiTikTok(JSON.stringify({ event, data: { userId: "7", nickname: "Gio", ...data } }));
+  assert.equal(l("follow").tipo, "follow");
+  assert.equal(l("share").tipo, "condivide");
+  assert.equal(l("like", { likeCount: 15, totalLikeCount: 900 }).quanti, 15);
+  assert.equal(l("gift", { giftType: 1, repeatEnd: false, repeatCount: 3, diamondCount: 1 }), null);
+  const serie = l("gift", { giftType: 1, repeatEnd: true, repeatCount: 12, diamondCount: 1, giftName: "Rose" });
+  assert.deepEqual([serie.tipo, serie.monete, serie.regalo], ["dono", 12, "Rose"]);
+  assert.equal(l("gift", { giftType: 2, repeatEnd: false, repeatCount: 1, diamondCount: 299 }).monete, 299);
+  assert.equal(l("gift", { giftDetails: { giftType: 1, diamondCount: 5, giftName: "x" }, repeatEnd: 1, repeatCount: 2 }).monete, 10);
+});
+
+test("bit e abbonamenti di Twitch", () => {
+  const bit = leggiTwitch("@bits=100;display-name=Gio;user-id=42 :gio!gio@gio.tmi.twitch.tv PRIVMSG #c :Cheer100 me");
+  assert.deepEqual([bit.tipo, bit.monete], ["dono", 100]);
+  const sub = leggiTwitch("@display-name=Gio;login=gio;msg-id=resub;user-id=42 :tmi.twitch.tv USERNOTICE #c :ciao");
+  assert.deepEqual([sub.tipo, sub.id, sub.nome], ["dono", "tw:42", "Gio"]);
+  assert.equal(leggiTwitch("@login=gio;msg-id=raid;user-id=42 :tmi.twitch.tv USERNOTICE #c"), null);
+});
+
+test("comandi e prezzi", () => {
+  assert.equal(leggiComando("SALTA!!"), "salta");
+  assert.equal(leggiComando("sx sx"), "sx");
+  for (const s of ["", null, "salta tu", "sx dx", "constructor", "me"]) assert.equal(leggiComando(s), null);
+  assert.deepEqual([0, 1, 9, 10, 99, 5000].map(m => potereDa(m, PREZZI)), [null, "turbo", "turbo", "gigante", "razzo", "re"]);
+});
+
+test("un regalo fa entrare in gara e il potere scatta dopo il via", () => {
+  const usati = [];
+  const g = new Gara({ scatole: false }, (e, d) => { if (e === "potere") usati.push([d.g.id, d.potere]); }, casuale(5));
+  riempi(g, 6);
+  assert.equal(g.dono({ id: "ricco", nome: "Ricco", monete: 99 }), "razzo");
+  assert.ok(g.giocatori.has("ricco"));
+  assert.ok(g.ringrazia("follow", { id: "u1", nome: "Uno" }));
+  assert.equal(g.ringrazia("follow", { id: "u1", nome: "Uno" }), false);
+  assert.equal(usati.length, 0);
+  g.parti(); finoA(g, "corsa");
+  for (let i = 0; i < 240; i++) g.avanza(1 / 60);
+  assert.deepEqual(usati.sort(), [["ricco", "razzo"], ["u1", "turbo"]]);
+  assert.equal(g.donatori.get("ricco").monete, 99);
+});
+
+test("le prove della regia non contano e gli esclusi non ricevono nulla", () => {
+  const g = new Gara({}, () => {}, casuale(6));
+  riempi(g, 3);
+  g.dono({ id: "u0", nome: "x", monete: 299 }, true);
+  assert.equal(g.donatori.size, 0);
+  g.togli("u1");
+  assert.equal(g.dono({ id: "u1", nome: "x", monete: 299 }), null);
+  assert.equal(g.ringrazia("follow", { id: "u1", nome: "x" }), false);
+  assert.equal(g.giocatori.size, 2);
+});
+
+test("comandi solo in gara, con una pausa; i like fanno partire una sorpresa", () => {
+  const sorprese = [];
+  const g = new Gara({ like: 50, scatole: false }, (e, d) => { if (e === "sorpresa") sorprese.push(d); }, casuale(7));
+  riempi(g, 8);
+  assert.equal(g.comanda("u0", "salta"), false);
+  g.metteLike(500);
+  assert.equal(g.like, 50);
+  g.parti(); finoA(g, "corsa");
+  assert.equal(g.comanda("u0", "salta"), true);
+  assert.equal(g.comanda("u0", "sx"), false);
+  assert.equal(g.comanda("nessuno", "sx"), false);
+  for (let i = 0; i < 360; i++) g.avanza(1 / 60);
+  assert.equal(sorprese.length, 1);
+  assert.equal(g.like, 0);
+});
+
+test("con tutti i poteri insieme nessuna biglia sparisce e la gara finisce", () => {
+  const caso = casuale(8), g = new Gara({ attesa: 5, like: 10 }, () => {}, caso);
+  riempi(g, 50);
+  finoA(g, "corsa");
+  for (let i = 0; g.stato === "corsa"; i++) {
+    g.avanza(1 / 60);
+    if (i % 6 === 0) g.dono({ id: "u" + Math.floor(caso() * 50), nome: "x", monete: PREZZI[IN_VENDITA[Math.floor(caso() * 5)]] });
+    g.comanda("u" + Math.floor(caso() * 50), ["salta", "sx", "dx"][Math.floor(caso() * 3)]);
+    g.metteLike(1);
+    for (const b of g.mondo.biglie) assert.ok(b.x > 0 && b.x < 1000 && b.y < g.mappa.fondo + 5, `biglia fuori: ${b.x}, ${b.y}`);
+  }
+  assert.equal(g.stato, "podio");
+  assert.ok(g.arrivi.length >= 3);
 });

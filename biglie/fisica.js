@@ -1,0 +1,218 @@
+// Motore fisico 2D delle biglie: cerchi contro segmenti, cerchi e altre biglie.
+// Nessuna dipendenza e nessun DOM, così si può provare anche con Node.
+
+export const LARGHEZZA = 1000;
+export const BORDO = 20;           // spessore dei muri laterali
+const GRAVITA = 760;
+const ATTRITO_ARIA = 0.75;
+const VEL_MAX = 1500;
+const FASCIA = 120;                // altezza delle fasce con cui si cercano gli ostacoli vicini
+export const PASSO = 1 / 240;
+
+/** Generatore casuale con seme: stesso seme, stessa mappa. */
+export function casuale(seme) {
+  let s = seme >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Posizione attuale di un ostacolo che si muove. Scrive ax, ay, bx, by (o x, y) e la velocità. */
+export function muovi(o, t) {
+  const m = o.moto;
+  if (m.tipo === "gira" || m.tipo === "pendolo") {
+    let a, w;
+    if (m.tipo === "gira") { a = m.fase + m.vel * t; w = m.vel; }
+    else {
+      a = m.ampiezza * Math.sin(m.vel * t + m.fase);
+      w = m.ampiezza * m.vel * Math.cos(m.vel * t + m.fase);
+    }
+    const c = Math.cos(a), s = Math.sin(a);
+    o.w = w;
+    if (o.tipo === "seg") {
+      o.ax = m.cx + o.lax * c - o.lay * s; o.ay = m.cy + o.lax * s + o.lay * c;
+      o.bx = m.cx + o.lbx * c - o.lby * s; o.by = m.cy + o.lbx * s + o.lby * c;
+    } else {
+      o.x = m.cx + o.lx * c - o.ly * s; o.y = m.cy + o.lx * s + o.ly * c;
+    }
+  } else if (m.tipo === "scorri") {
+    const d = m.ampiezza * Math.sin(m.vel * t + m.fase);
+    o.vx = m.ampiezza * m.vel * Math.cos(m.vel * t + m.fase);
+    o.ax = o.lax + d; o.bx = o.lbx + d;
+  } else if (m.tipo === "cancello") {
+    // resta chiuso finché m.aperto non diventa l'istante di apertura
+    const k = m.aperto == null ? 0 : Math.min(1, (t - m.aperto) / 0.35);
+    const d = m.verso * 500 * k * k;
+    o.ax = o.lax + d; o.bx = o.lbx + d;
+    o.vx = 0;
+  }
+}
+
+export class Mondo {
+  constructor(mappa, caso = Math.random) {
+    this.mappa = mappa;
+    this.caso = caso;
+    this.t = 0;
+    this.biglie = [];
+    this.urti = [];               // urti forti dell'ultimo passo, per i suoni
+    this.mobili = mappa.ostacoli.filter(o => o.moto);
+    this.fasce = new Map();
+    for (const o of mappa.ostacoli) {
+      if (o.moto) continue;
+      const su = o.tipo === "seg" ? Math.min(o.ay, o.by) - o.s : o.y - o.r;
+      const giu = o.tipo === "seg" ? Math.max(o.ay, o.by) + o.s : o.y + o.r;
+      for (let f = Math.floor((su - 40) / FASCIA); f <= Math.floor((giu + 40) / FASCIA); f++) {
+        if (!this.fasce.has(f)) this.fasce.set(f, []);
+        this.fasce.get(f).push(o);
+      }
+    }
+    for (const o of this.mobili) muovi(o, 0);
+  }
+
+  aggiungi(r, x, y) {
+    const b = {
+      r, x, y, vx: (this.caso() - 0.5) * 120, vy: 0, a: 0, w: 0,
+      yMax: y, tMax: 0, xRif: x, yRif: y, tRif: 0, spinte: 0, fantasma: 0, arrivo: null,
+    };
+    this.biglie.push(b);
+    return b;
+  }
+
+  apriCancello() {
+    for (const o of this.mobili) if (o.moto.tipo === "cancello") o.moto.aperto = this.t;
+    for (const b of this.biglie) { b.yMax = b.y; b.tMax = b.tRif = this.t; }
+    this.aperto = true;
+  }
+
+  passo() {
+    const dt = PASSO, B = this.biglie;
+    this.t += dt;
+    this.urti.length = 0;
+    for (const o of this.mobili) muovi(o, this.t);
+
+    for (const b of B) {
+      b.vy += GRAVITA * dt;
+      const k = 1 - ATTRITO_ARIA * dt;
+      b.vx *= k; b.vy *= k; b.w *= 1 - 0.3 * dt;
+      const v = Math.hypot(b.vx, b.vy);
+      if (v > VEL_MAX) { b.vx *= VEL_MAX / v; b.vy *= VEL_MAX / v; }
+      b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+      if (b.fantasma > 0) b.fantasma -= dt;
+    }
+
+    this.traBiglie();
+
+    for (const b of B) {
+      if (b.fantasma <= 0) {
+        const vicini = this.fasce.get(Math.floor(b.y / FASCIA));
+        if (vicini) for (const o of vicini) this.contro(b, o);
+        for (const o of this.mobili) this.contro(b, o);
+      }
+      if (b.x < BORDO + b.r) this.contatto(b, 1, 0, BORDO + b.r - b.x, 0, 0, 0.4, 0.1, 0);
+      else if (b.x > LARGHEZZA - BORDO - b.r) this.contatto(b, -1, 0, b.x - (LARGHEZZA - BORDO - b.r), 0, 0, 0.4, 0.1, 0);
+      const fondo = this.mappa.fondo - b.r;
+      if (b.y > fondo) this.contatto(b, 0, -1, b.y - fondo, 0, 0, 0.3, 0.4, 0);
+    }
+    if (this.aperto) this.sblocca();
+  }
+
+  traBiglie() {
+    // ordinate per y: ogni biglia guarda solo quelle appena sotto
+    const B = this.ordine && this.ordine.length === this.biglie.length ? this.ordine : (this.ordine = [...this.biglie]);
+    for (let i = 1; i < B.length; i++) {
+      const b = B[i]; let j = i - 1;
+      while (j >= 0 && B[j].y > b.y) { B[j + 1] = B[j]; j--; }
+      B[j + 1] = b;
+    }
+    for (let i = 0; i < B.length; i++) {
+      const a = B[i];
+      for (let j = i + 1; j < B.length; j++) {
+        const b = B[j], somma = a.r + b.r, dy = b.y - a.y;
+        if (dy > somma + 4) break;
+        const dx = b.x - a.x, d2 = dx * dx + dy * dy;
+        if (d2 >= somma * somma) continue;
+        const d = Math.sqrt(d2) || 0.01, nx = d2 ? dx / d : 1, ny = d2 ? dy / d : 0;
+        const p = (somma - d) * 0.4;
+        a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p;
+        const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (vn < 0) {
+          const g = -(vn < -40 ? 1.45 : 1) * vn / 2;
+          a.vx -= nx * g; a.vy -= ny * g; b.vx += nx * g; b.vy += ny * g;
+          if (vn < -260) this.urti.push({ y: a.y, forza: -vn });
+        }
+      }
+    }
+  }
+
+  contro(b, o) {
+    let px, py, limite;
+    if (o.tipo === "seg") {
+      limite = o.s + b.r;
+      if (b.y + limite < (o.ay < o.by ? o.ay : o.by) || b.y - limite > (o.ay > o.by ? o.ay : o.by)) return;
+      const ex = o.bx - o.ax, ey = o.by - o.ay;
+      const l2 = ex * ex + ey * ey;
+      const k = l2 ? Math.max(0, Math.min(1, ((b.x - o.ax) * ex + (b.y - o.ay) * ey) / l2)) : 0;
+      px = o.ax + ex * k; py = o.ay + ey * k;
+    } else {
+      limite = o.r + b.r; px = o.x; py = o.y;
+      if (Math.abs(b.y - py) > limite) return;
+    }
+    const dx = b.x - px, dy = b.y - py, d2 = dx * dx + dy * dy;
+    if (d2 >= limite * limite) return;
+    const d = Math.sqrt(d2) || 0.01, nx = d2 ? dx / d : 0, ny = d2 ? dy / d : -1;
+    let vx = o.vx || 0, vy = 0;
+    if (o.moto && o.w) {
+      const cx = b.x - nx * b.r - o.moto.cx, cy = b.y - ny * b.r - o.moto.cy;
+      vx = -o.w * cy; vy = o.w * cx;
+    }
+    // giro: velocità della superficie dei rulli; nastro: velocità del nastro trasportatore
+    let superficie = 0;
+    if (o.giro) superficie = o.giro * o.r;
+    else if (o.nastro) superficie = velNastro(o, this.t) * (ny < 0 ? 1 : -1);
+    this.contatto(b, nx, ny, limite - d, vx, vy, o.e ?? 0.35, o.mu ?? 0.25, superficie, o);
+  }
+
+  contatto(b, nx, ny, entra, vx, vy, e, mu, superficie, o) {
+    b.x += nx * entra; b.y += ny * entra;
+    const rx = b.vx - vx, ry = b.vy - vy, vn = rx * nx + ry * ny;
+    if (vn >= 0) return;
+    let jn = -(1 + (vn < -45 ? e : 0)) * vn;
+    if (o && o.spinta) {
+      jn = Math.max(jn, o.spinta - vn);
+      o.colpo = this.t;
+      this.urti.push({ y: b.y, forza: 900, respingente: true });
+    } else if (vn < -260) this.urti.push({ y: b.y, forza: -vn });
+    b.vx += nx * jn; b.vy += ny * jn;
+    // attrito con rotolamento (disco pieno)
+    const tx = -ny, ty = nx;
+    const vt = rx * tx + ry * ty - b.w * b.r - superficie;
+    const max = mu * jn;
+    const jt = Math.max(-max, Math.min(max, -vt / 3));
+    b.vx += tx * jt; b.vy += ty * jt;
+    b.w -= 2 * jt / b.r;
+  }
+
+  /** Chi resta incastrato riceve una spinta; se non basta, attraversa l'ostacolo. */
+  sblocca() {
+    for (const b of this.biglie) {
+      if (b.arrivo != null) continue;
+      if (b.y > b.yMax + 40) { b.yMax = b.y; b.tMax = this.t; }
+      if (Math.hypot(b.x - b.xRif, b.y - b.yRif) > 70) { b.xRif = b.x; b.yRif = b.y; b.tRif = this.t; b.spinte = 0; }
+      const ferma = this.t - b.tRif > 3.5, gira = this.t - b.tMax > 12;
+      if (!ferma && !gira) continue;
+      b.tRif = this.t - 1.5;
+      b.spinte++;
+      b.vx += (this.caso() - 0.5) * 900;
+      b.vy -= 200 + this.caso() * 250;
+      if (b.spinte > 2 || gira) { b.fantasma = 0.3; b.vy = 250; b.tMax = this.t - 9; }
+    }
+  }
+}
+
+export function velNastro(o, t) {
+  return o.inverti ? o.nastro * Math.max(-1, Math.min(1, 4 * Math.sin((t + o.inverti.fase) * 2 * Math.PI / o.inverti.periodo))) : o.nastro;
+}

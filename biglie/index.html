@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Corsa di biglie</title>
+  <meta name="description" content="Gioco per le live: chi scrive ME in chat diventa una biglia e corre fino al traguardo.">
+  <meta name="theme-color" content="#17181d">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23ff7a45'/><ellipse cx='11' cy='9' rx='4' ry='2.4' fill='white' transform='rotate(-35 11 9)'/></svg>">
+  <link rel="stylesheet" href="stile.css">
+</head>
+<body>
+  <main id="spazio">
+    <div id="palco" data-stato="attesa">
+      <canvas id="pista"></canvas>
+
+      <section class="attesa" aria-live="off">
+        <h1>Scrivi <span class="parola"></span> in chat</h1>
+        <p class="conta"><b id="dentro">0</b><span>/<span id="massimo">50</span></span></p>
+        <p id="quando" class="quando"></p>
+      </section>
+
+      <p id="numerone" class="numerone"></p>
+
+      <section class="corsa">
+        <ol id="classifica"></ol>
+        <p class="tempo"><span id="tempo">0:00</span></p>
+        <p id="coda" class="coda"></p>
+      </section>
+      <canvas id="binario"></canvas>
+
+      <section id="podio" class="podio"></section>
+    </div>
+  </main>
+
+  <aside id="regia" aria-label="Regia">
+    <header>
+      <h2>Regia</h2>
+      <button id="nascondi" type="button">Nascondi <kbd>R</kbd></button>
+    </header>
+
+    <fieldset>
+      <legend>Chat della live</legend>
+      <div class="scelta" role="radiogroup" aria-label="Piattaforma">
+        <label><input type="radio" name="fonte" value="tiktok"> TikTok</label>
+        <label><input type="radio" name="fonte" value="twitch"> Twitch</label>
+      </div>
+      <label class="riga" id="rigaCanale">Canale <input id="canale" placeholder="nome del canale" autocomplete="off" spellcheck="false"></label>
+      <p class="aiuto" id="aiutoTikTok">Apri TikFinity su questo computer, accedi alla tua live e poi premi Collega.</p>
+      <button id="collega" type="button" class="forte">Collega</button>
+      <p id="statoChat" class="stato" role="status">Non collegato.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Gara</legend>
+      <div class="due">
+        <button id="parti" type="button" class="forte">Parti subito</button>
+        <button id="mappa" type="button">Cambia mappa</button>
+      </div>
+      <form id="aggiungi" class="insieme">
+        <input id="nome" placeholder="Aggiungi un nome" maxlength="40" autocomplete="off" aria-label="Nome da aggiungere">
+        <button>Aggiungi</button>
+      </form>
+      <div class="due">
+        <button id="finti" type="button">+10 di prova</button>
+        <button id="riempi" type="button">Riempi di prova</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Regole</legend>
+      <label class="riga">Parola per entrare <input id="r-parola" maxlength="20" autocomplete="off"></label>
+      <label class="riga">Giocatori massimi <input id="r-massimo" type="number" min="2" max="200"></label>
+      <label class="riga">Attesa (secondi) <input id="r-attesa" type="number" min="5" max="600"></label>
+      <label class="riga">Pista
+        <select id="r-lunghezza"><option value="corta">Corta</option><option value="media">Media</option><option value="lunga">Lunga</option></select></label>
+      <label class="riga">Formato
+        <select id="r-formato"><option value="verticale">Verticale 9:16</option><option value="orizzontale">Orizzontale 16:9</option></select></label>
+      <label class="riga">Suoni <input id="r-suoni" type="checkbox"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Giocatori</legend>
+      <p class="aiuto">Escludi toglie la biglia e blocca quella persona.</p>
+      <ul id="giocatori"></ul>
+      <div class="due">
+        <button id="riammetti" type="button">Riammetti esclusi</button>
+        <button id="azzera" type="button">Azzera vittorie</button>
+      </div>
+    </fieldset>
+  </aside>
+  <button id="mostra" type="button">Regia</button>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

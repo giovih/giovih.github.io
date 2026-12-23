@@ -125,13 +125,14 @@ export const TRATTI = {
   },
 
   nastri(y, caso, verso) {
+    // solo il primo nastro cambia verso: con due si restava fermi troppo a lungo
     // una biglia che rotola prende circa un terzo della velocità del nastro
     const cambia = { periodo: 8, fase: caso() * 8 };
     return [[
       seg(210, y + 40, 790, y + 40, { s: 16, nastro: 900 * verso, inverti: cambia, mu: 0.7 }),
       seg(SIN, y + 230, 350, y + 230, { s: 16, nastro: 800, mu: 0.7 }),
       seg(650, y + 230, DES, y + 230, { s: 16, nastro: -800, mu: 0.7 }),
-      seg(210, y + 420, 790, y + 420, { s: 16, nastro: -900 * verso, inverti: { ...cambia, fase: cambia.fase + 4 }, mu: 0.7 }),
+      seg(210, y + 420, 790, y + 420, { s: 16, nastro: -900 * verso, mu: 0.7 }),
     ], 570];
   },
 };

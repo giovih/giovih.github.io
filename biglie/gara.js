@@ -3,7 +3,7 @@ import { Mondo, PASSO, casuale, LARGHEZZA } from "./fisica.js";
 import { creaMappa } from "./mappe.js";
 import { POTERI, PREZZI, SORPRESE, potereDa } from "./poteri.js";
 
-export const REGOLE = { parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media", scatole: true, like: 300, prezzi: PREZZI };
+export const REGOLE = { parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media", speciali: true, scatole: true, like: 300, prezzi: PREZZI };
 const CONTO_VIA = 3;
 const LIMITE_CORSA = 180;
 const CODA_MAX = 500;
@@ -49,7 +49,9 @@ export class Gara {
 
   nuova(seme = Math.floor(this.caso() * 1e9)) {
     this.stato = "attesa";
-    this.mappa = creaMappa(seme, this.regole.lunghezza);
+    // la mappa di prima serve a non ripetere gli stessi tratti, ambiente e regola
+    this.mappa = creaMappa(seme, { lunghezza: this.regole.lunghezza, speciali: this.regole.speciali, evita: this.mappa });
+    this.numero = (this.numero ?? 0) + 1;
     this.mondo = new Mondo(this.mappa, casuale(Math.floor(this.caso() * 1e9)));
     this.giocatori = new Map();
     this.arrivi = [];
@@ -58,7 +60,7 @@ export class Gara {
     this.fine = null;
     this.avanzo = 0;
     // la misura delle biglie resta uguale per tutta la gara, anche se si cambiano le regole
-    this.raggio = Math.max(14, Math.min(28, 27 * Math.sqrt(50 / Math.max(50, this.regole.massimo))));
+    this.raggio = Math.max(14, Math.min(28, 27 * Math.sqrt(50 / Math.max(50, this.regole.massimo)))) * (this.mappa.speciale?.raggio ?? 1);
     this.avvisa("nuova");
     for (const p of [...this.coda.values()]) {
       if (this.giocatori.size >= this.regole.massimo) break;
@@ -154,6 +156,7 @@ export class Gara {
       this.avanzo -= PASSO;
       this.mondo.passo();
       if (this.mondo.urti.length) this.avvisa("urti", this.mondo.urti);
+      if (this.mondo.passaggi.length) this.avvisa("portale");
       if (this.stato === "corsa") { this.controllaPoteri(); this.controllaArrivi(); }
     }
   }

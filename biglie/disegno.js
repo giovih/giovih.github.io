@@ -65,6 +65,29 @@ function trama(c, tema, su, giu) {
   } else if (tema.trama === "strisce") {
     for (let r = Math.floor(su / 240); r * 240 < giu; r++) if (r & 1) c.rect(0, r * 240, LARGHEZZA, 240);
     c.fill();
+  } else if (tema.trama === "onde") {
+    for (let r = Math.floor(su / 90); r * 90 < giu; r++) {
+      c.moveTo(0, r * 90);
+      for (let x = 0; x < LARGHEZZA; x += 125) c.quadraticCurveTo(x + 62, r * 90 + (x / 125 % 2 ? 26 : -26), x + 125, r * 90);
+    }
+    c.lineWidth = 9;
+    c.stroke();
+  } else if (tema.trama === "diagonali") {
+    for (let r = Math.floor(su / 170) - 6; r * 170 < giu; r++) { c.moveTo(0, r * 170); c.lineTo(LARGHEZZA, r * 170 + 1000); }
+    c.lineWidth = 60;
+    c.stroke();
+  } else if (tema.trama === "triangoli") {
+    for (let r = Math.floor(su / 150); r * 150 < giu; r++) for (let x = r & 1 ? -100 : 0; x < LARGHEZZA; x += 200) {
+      c.moveTo(x, r * 150 + 120); c.lineTo(x + 70, r * 150); c.lineTo(x + 140, r * 150 + 120); c.closePath();
+    }
+    c.fill();
+  } else if (tema.trama === "bolle") {
+    for (let i = Math.floor(su / 55); i * 55 < giu + 60; i++) {
+      const x = ((i * 7919) % 997 + 997) % 997, r = 14 + (((i * 31) % 5) + 5) % 5 * 9;
+      c.moveTo(x + r, i * 55); c.arc(x, i * 55, r, 0, 7);
+    }
+    c.lineWidth = 6;
+    c.stroke();
   } else {
     for (let i = Math.floor(su / 40); i * 40 < giu; i++) {
       const x = ((i * 7919) % 997 + 997) % 997, r = 2 + (((i * 31) % 4) + 4) % 4;
@@ -85,6 +108,13 @@ function sagoma(c, o) {
 function ostacolo(c, o, tema, t) {
   const vivo = o.moto || o.nastro || o.giro || o.spinta;
   c.strokeStyle = c.fillStyle = o.perno ? tema.ombra : vivo ? tema.mobile : tema.pieno;
+  if (o.spinta && o.tipo === "seg") {
+    const k = Math.max(0, 1 - (t - (o.colpo ?? -9)) / 0.18);
+    sagoma(c, k ? { ...o, s: o.s * (1 + k * 0.7) } : o);
+    c.strokeStyle = tema.pieno; c.lineWidth = o.s * 0.7;
+    c.beginPath(); c.moveTo(o.ax, o.ay); c.lineTo(o.bx, o.by); c.stroke();
+    return;
+  }
   if (o.spinta) {
     const da = t - (o.colpo ?? -9), k = da < 0.18 ? 1 + 0.16 * (1 - da / 0.18) : 1;
     c.beginPath(); c.arc(o.x, o.y, o.r * k, 0, 7); c.fill();
@@ -152,9 +182,11 @@ export class Disegno {
     c.fillRect(0, 0, this.tela.width, this.tela.height);
     c.setTransform(scala, 0, 0, scala, 0, -su * scala);
     trama(c, tema, su, giu);
+    for (const z of mappa.zone) if (z.y2 > su && z.y1 < giu) this.zona(z, tema, t);
     this.traguardo(mappa, tema, giu);
 
     c.lineCap = "round"; c.lineJoin = "round";
+    for (const p of mappa.portali) this.portale(p, su, giu, t);
     const visibili = mappa.ostacoli.filter(o => o.tipo === "seg"
       ? Math.max(o.ay, o.by) > su - 60 && Math.min(o.ay, o.by) < giu + 60
       : o.y + o.r > su - 60 && o.y - o.r < giu + 60);
@@ -166,14 +198,80 @@ export class Disegno {
     for (const o of visibili) ostacolo(c, o, tema, t);
 
     if (gara.regole.scatole) for (const s of mappa.scatole) if (t >= s.torna && s.y > su - 40 && s.y < giu + 40) this.scatola(s, tema, t);
-    if (t < mondo.ventoFino) this.vento(mondo, su, giu, t);
+    if (t < mondo.ventoFino) this.vento(mondo.vento, su, giu, t);
+    else if (mappa.speciale?.tempesta && gara.stato === "corsa") this.vento(Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1), su, giu, t);
     const classifica = gara.classifica();
     for (const g of gara.giocatori.values()) this.scia(g, t);
     for (const g of gara.giocatori.values()) this.biglia(g, su, giu, t, gara.donatori.get(g.id));
     for (const g of gara.giocatori.values()) if (g.fulmine && t - g.fulmine.t < 0.45) this.fulmine(g, t);
+    if (mappa.speciale?.buio && (gara.stato === "corsa" || gara.stato === "podio")) this.buio(gara, su, giu);
     c.fillStyle = tema.ombra;
     c.fillRect(0, su, BORDO, this.alto); c.fillRect(LARGHEZZA - BORDO, su, BORDO, this.alto);
     this.nomi(gara, classifica, tema, su, giu);
+  }
+
+  /** Zone delle corsie e dei ventilatori: frecce che scorrono nel verso della spinta, fango a chiazze. */
+  zona(z, tema, t) {
+    const { c } = this, w = z.x2 - z.x1, h = z.y2 - z.y1;
+    c.save();
+    c.beginPath(); c.rect(z.x1, z.y1, w, h); c.clip();
+    if (z.freno) {
+      c.fillStyle = "#5b3a1e"; c.fillRect(z.x1, z.y1, w, h);
+      c.fillStyle = "#74502d";
+      for (let i = 0; i < 16; i++) { c.beginPath(); c.ellipse(z.x1 + (i * 97) % w, z.y1 + (i * 61) % h, 30, 13, 0, 0, 7); c.fill(); }
+      c.restore();
+      return;
+    }
+    c.fillStyle = tema.ombra; c.globalAlpha = 0.45; c.fillRect(z.x1, z.y1, w, h); c.globalAlpha = 1;
+    c.strokeStyle = z.cosa === "turbo" ? tema.mobile : "rgba(255,255,255,.45)"; c.lineWidth = z.cosa === "turbo" ? 13 : 7;
+    c.lineCap = "round"; c.lineJoin = "round";
+    c.beginPath();
+    if (z.fy) {
+      const v = Math.sign(z.fy), corsa = (((t * v * (v > 0 ? 420 : 200)) % 90) + 90) % 90;
+      for (let y = z.y1 - 90 + corsa; y < z.y2 + 90; y += 90) { c.moveTo(z.x1 + w * 0.3, y - 20 * v); c.lineTo(z.x1 + w / 2, y + 20 * v); c.lineTo(z.x1 + w * 0.7, y - 20 * v); }
+    } else {
+      const v = Math.sign(z.fx);
+      for (let i = 0; i < 14; i++) {
+        const x = (((i * 211 + t * v * (520 + i * 23 % 200)) % (w + 200)) + w + 200) % (w + 200) - 100 + z.x1, y = z.y1 + 12 + (i * 53) % (h - 24);
+        c.moveTo(x, y); c.lineTo(x + 70, y);
+      }
+    }
+    c.stroke();
+    c.restore();
+  }
+
+  portale(p, su, giu, t) {
+    const { c } = this;
+    const anello = (x, y, r, pieno) => {
+      if (y < su - 80 || y > giu + 80) return;
+      c.save();
+      c.translate(x, y); c.rotate(t * (pieno ? 2.5 : -2.5));
+      c.fillStyle = pieno ? "#17181d" : "rgba(23,24,29,.35)"; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
+      c.strokeStyle = p.colore; c.lineWidth = 9; c.setLineDash([r * 0.9, r * 0.35]);
+      c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke();
+      if (pieno) { c.lineWidth = 6; c.beginPath(); c.arc(0, 0, r * 0.52, 0, 7); c.stroke(); }
+      c.restore();
+    };
+    anello(p.x, p.y, p.r, true);
+    anello(p.ax, p.ay, p.r * 0.8, false);
+  }
+
+  /** Buio con un alone di luce attorno a ogni biglia (su una tela piccola, costa poco). */
+  buio(gara, su, giu) {
+    const m = this.maschera ??= document.createElement("canvas"), k = 0.2;
+    m.width = LARGHEZZA * k; m.height = Math.ceil(this.alto * k);
+    const o = m.getContext("2d");
+    o.fillStyle = "rgba(4,5,14,.93)"; o.fillRect(0, 0, m.width, m.height);
+    o.globalCompositeOperation = "destination-out";
+    const lista = gara.classifica();
+    lista.forEach((g, i) => {
+      const b = g.biglia, r = (i === 0 ? 230 : 120) * k, x = b.x * k, y = (b.y - su) * k;
+      if (b.y < su - 230 || b.y > giu + 230) return;
+      const luce = o.createRadialGradient(x, y, r * 0.35, x, y, r);
+      luce.addColorStop(0, "#000"); luce.addColorStop(1, "transparent");
+      o.fillStyle = luce; o.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+    this.c.drawImage(m, 0, su, LARGHEZZA, this.alto);
   }
 
   scatola(s, tema, t) {
@@ -187,8 +285,8 @@ export class Disegno {
     c.restore();
   }
 
-  vento(mondo, su, giu, t) {
-    const { c } = this, verso = Math.sign(mondo.vento);
+  vento(forza, su, giu, t) {
+    const { c } = this, verso = Math.sign(forza);
     c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 5; c.beginPath();
     for (let i = 0; i < 26; i++) {
       const lungo = 90 + (i * 53) % 130, giro = LARGHEZZA + 400;

@@ -8,7 +8,8 @@ const ATTRITO_ARIA = 0.75;
 const VEL_MAX = 1500;
 const FASCIA = 120;                // altezza delle fasce con cui si cercano gli ostacoli vicini
 export const PASSO = 1 / 240;
-const GIGANTE = 1.45;              // oltre non passerebbe più tra gli ostacoli
+const GIGANTE = 1.45;
+const RAGGIO_MAX = 40;             // oltre non passerebbe più tra gli ostacoli
 
 /** Generatore casuale con seme: stesso seme, stessa mappa. */
 export function casuale(seme) {
@@ -57,8 +58,10 @@ export class Mondo {
   constructor(mappa, caso = Math.random) {
     this.mappa = mappa;
     this.caso = caso;
+    this.regola = { gravita: 1, attrito: 1, rimbalzo: 0, tempesta: 0, ...mappa.speciale };
     this.t = 0;
     this.biglie = [];
+    this.passaggi = [];           // portali attraversati nell'ultimo passo
     this.vento = 0;
     this.ventoFino = 0;
     this.urti = [];               // urti forti dell'ultimo passo, per i suoni
@@ -81,7 +84,7 @@ export class Mondo {
       r, x, y, vx: (this.caso() - 0.5) * 120, vy: 0, a: 0, w: 0,
       yMax: y, tMax: 0, xRif: x, yRif: y, tRif: 0, spinte: 0, fantasma: 0, arrivo: null,
       // effetti dei poteri: istante in cui finiscono
-      base: r, m: 1, turbo: 0, gigante: 0, gelo: 0, razzo: 0,
+      base: r, m: 1, turbo: 0, gigante: 0, gelo: 0, razzo: 0, portale: 0,
     };
     this.biglie.push(b);
     return b;
@@ -106,21 +109,35 @@ export class Mondo {
   passo() {
     const dt = PASSO, B = this.biglie;
     this.t += dt;
-    this.urti.length = 0;
+    this.urti.length = this.passaggi.length = 0;
     for (const o of this.mobili) muovi(o, this.t);
 
-    const vento = this.t < this.ventoFino ? this.vento : 0;
+    const { tempesta } = this.regola, g = GRAVITA * this.regola.gravita;
+    let vento = this.t < this.ventoFino ? this.vento : 0;
+    if (tempesta && this.aperto) vento += tempesta * Math.sin(this.t * 0.9) * Math.sin(this.t * 0.37 + 1);
     this.rMax = 0;
     for (const b of B) {
-      const r = this.t < b.gigante ? b.base * GIGANTE : b.base;
+      const r = this.t < b.gigante ? Math.max(b.base, Math.min(RAGGIO_MAX, b.base * GIGANTE)) : b.base;
       if (b.r !== r) b.r = Math.abs(r - b.r) < 0.05 ? r : b.r + (r - b.r) * 6 * dt;
       if (b.r > this.rMax) this.rMax = b.r;
       b.m = (b.r / b.base) ** 4;
       if (this.t < b.gelo) { b.vx = b.vy = b.w = 0; b.m = 1e5; b.tRif = b.tMax = this.t; continue; }
       if (this.t < b.razzo) { b.vy = 950; b.vx *= 0.99; b.fantasma = 0.02; }
-      if (this.t < b.turbo) b.vy += GRAVITA * 1.8 * dt;
+      if (this.t < b.turbo) b.vy += g * 1.8 * dt;
       b.vx += vento * dt;
-      b.vy += GRAVITA * dt;
+      b.vy += g * dt;
+      for (const z of this.mappa.zone) {
+        if (b.y < z.y1 || b.y > z.y2 || b.x < z.x1 || b.x > z.x2) continue;
+        b.vx += (z.fx ?? 0) * dt; b.vy += (z.fy < 0 ? z.fy * this.regola.gravita : z.fy ?? 0) * dt; // il vento in su non deve vincere sulla gravità
+        if (z.freno) { b.vx *= 1 - z.freno * dt; b.vy *= 1 - z.freno * dt; }
+      }
+      if (this.t > b.portale) for (const p of this.mappa.portali) {
+        if (Math.hypot(p.x - b.x, p.y - b.y) > p.r) continue;
+        b.x = p.ax; b.y = p.ay; b.vx = (this.caso() - 0.5) * 260; b.vy = 180;
+        b.portale = this.t + 0.8; b.yMax = b.y; b.tMax = b.tRif = this.t;
+        this.passaggi.push(p);
+        break;
+      }
       const k = 1 - ATTRITO_ARIA * dt;
       b.vx *= k; b.vy *= k; b.w *= 1 - 0.3 * dt;
       const v = Math.hypot(b.vx, b.vy);
@@ -205,6 +222,7 @@ export class Mondo {
 
   contatto(b, nx, ny, entra, vx, vy, e, mu, superficie, o) {
     b.x += nx * entra; b.y += ny * entra;
+    e = Math.min(0.92, e + this.regola.rimbalzo); mu *= this.regola.attrito;
     const rx = b.vx - vx, ry = b.vy - vy, vn = rx * nx + ry * ny;
     if (vn >= 0) return;
     let jn = -(1 + (vn < -45 ? e : 0)) * vn;

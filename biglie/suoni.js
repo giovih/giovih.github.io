@@ -62,6 +62,7 @@ export function dono(monete) {
   if (monete >= 10) setTimeout(() => melodia([523, 659, 784, 1047], 0.1, { tipo: "square", volume: 0.14 }), 180);
   if (monete >= 99) setTimeout(() => melodia([784, 1047, 1319, 1047, 1319, 1568], 0.12, { tipo: "sawtooth", volume: 0.12 }), 620);
 }
+export const portale = () => nota(300, 0.35, { tipo: "sine", scivola: 4, volume: 0.16 });
 export const salto = () => nota(330, 0.16, { tipo: "sine", scivola: 2, volume: 0.2 });
 const EFFETTI = {
   turbo: () => soffio(500, 3000, 0.5),

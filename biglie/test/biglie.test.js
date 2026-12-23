@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Gara, vuoleEntrare, pulisciNome } from "../gara.js";
 import { casuale, PASSO } from "../fisica.js";
-import { creaMappa } from "../mappe.js";
+import { creaMappa, SPECIALI, TEMI, TRATTI } from "../mappe.js";
 import { leggiComando, potereDa, PREZZI, IN_VENDITA } from "../poteri.js";
 import { leggiTikTok, leggiTwitch, pulisciCanale } from "../chat.js";
 
@@ -68,7 +68,7 @@ test("prima del via nessuno passa il cancello", () => {
 
 test("stesso seme, stessa mappa; nessun tratto due volte di fila", () => {
   assert.deepEqual(creaMappa(9), creaMappa(9));
-  for (let s = 0; s < 200; s++) { const t = creaMappa(s, "lunga").tratti; t.forEach((x, i) => assert.notEqual(x, t[i + 1])); }
+  for (let s = 0; s < 200; s++) { const t = creaMappa(s, { lunghezza: "lunga" }).tratti; t.forEach((x, i) => assert.notEqual(x, t[i + 1])); }
 });
 
 test("messaggi di TikFinity, formato piatto e con user", () => {
@@ -169,4 +169,21 @@ test("con tutti i poteri insieme nessuna biglia sparisce e la gara finisce", () 
   }
   assert.equal(g.stato, "podio");
   assert.ok(g.arrivi.length >= 3);
+});
+
+test("ogni mappa cambia tratti, ambiente e regola rispetto a quella prima, e prima o poi esce tutto", () => {
+  const visti = new Set(), gruppi = new Set();
+  let prima = creaMappa(0);
+  for (let s = 1; s < 300; s++) {
+    const m = creaMappa(s, { evita: prima });
+    assert.ok(m.tratti.filter(t => prima.tratti.includes(t)).length <= 3);
+    gruppi.add([...m.tratti].sort().join());
+    assert.notEqual(m.tema.nome, prima.tema.nome);
+    if (m.speciale) assert.notEqual(m.speciale.id, prima.speciale?.id);
+    [...m.tratti, m.tema.nome, m.speciale?.id].forEach(x => visti.add(x));
+    prima = m;
+  }
+  for (const x of [...Object.keys(TRATTI), ...Object.keys(SPECIALI), ...TEMI.map(t => t.nome)]) assert.ok(visti.has(x), x);
+  assert.ok(gruppi.size > 290, `solo ${gruppi.size} gruppi diversi su 299`);
+  assert.equal(creaMappa(1, { speciali: false }).speciale, null);
 });

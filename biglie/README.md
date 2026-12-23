@@ -5,6 +5,11 @@ si apre il cancello, le biglie scendono tra gli ostacoli e la prima al traguardo
 
 Indirizzo, una volta pubblicato: https://giovih.github.io/biglie/
 
+## Mappe
+Ogni gara ha una mappa generata sul momento: 10 tratti presi da 20 tipi, con misure e velocità a caso, uno dei 12 ambienti
+e, 6 volte su 10, una regola speciale (gravità lunare, corsa al buio, tempesta, biglie enormi...). Di una mappa all'altra
+restano al massimo 3 tratti, e ambiente e regola cambiano sempre. Le regole speciali si spengono dalla regia.
+
 ## Cosa può fare la chat
 | Cosa | Effetto |
 |---|---|
@@ -34,5 +39,5 @@ Come "sorgente browser" di OBS: `https://giovih.github.io/biglie/?chat=twitch&ca
 - `fisica.js` motore fisico, `mappe.js` tratti e temi, `gara.js` svolgimento della partita (senza DOM, si provano con Node)
 - `poteri.js` poteri, prezzi e comandi
 - `disegno.js` pista, `chat.js` TikFinity e Twitch, `suoni.js` audio, `app.js` scritte e regia
-- Per aggiungere un ostacolo basta una funzione nuova in `TRATTI` dentro `mappe.js`.
+- Per aggiungere un ostacolo: una funzione in `TRATTI` e il suo nome in `TITOLI`, dentro `mappe.js`. Ambienti in `TEMI`, regole in `SPECIALI`.
 - Prove: `npm test`

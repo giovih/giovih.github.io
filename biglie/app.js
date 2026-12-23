@@ -41,10 +41,15 @@ function avviso(evento, dati) {
   if (evento === "nuova") { disegno.cam = null; colora(); }
   else if (evento === "entra") suoni.entra(gara.giocatori.size);
   else if (evento === "conto") { suoni.conto(); numerone(dati, "batte"); }
-  else if (evento === "via") { suoni.via(); numerone("VIA!", "via"); }
+  else if (evento === "via") { 
+    suoni.via(); numerone("VIA!", "via");
+    const s = gara.mappa.speciale;
+    if (s) annuncia({ classe: "sorpresa", titolo: s.nome, testo: s.spiega }, true);
+  }
   else if (evento === "vince") { suoni.vittoria(); salva(); }
   else if (evento === "podio") mostraPodio();
   else if (evento === "comando") suoni.salto();
+  else if (evento === "portale") suoni.portale();
   else if (evento === "potere") { suoni.effetto(dati.potere); if (dati.potere === "bomba") disegno.scossa = performance.now() + 400; }
   else if (evento === "sorpresa") {
     suoni.effetto(dati);
@@ -187,6 +192,9 @@ function scritte(ora) {
     palco.querySelectorAll(".parola").forEach(e => scrivi(e, r.parola));
     scrivi($("dentro"), gara.giocatori.size);
     scrivi($("massimo"), r.massimo);
+    const m = gara.mappa;
+    scrivi($("mappaNome").firstElementChild, m.nome);
+    scrivi($("mappaNome").lastElementChild, m.speciale ? `${m.speciale.nome}: ${m.speciale.spiega}` : `Mappa numero ${gara.numero}`);
     const mancano = r.minimo - gara.giocatori.size;
     scrivi($("quando"), gara.conto != null ? `Si parte tra ${minuti(Math.ceil(Math.max(0, gara.conto)))}`
       : gara.giocatori.size ? `Ne ${mancano === 1 ? "manca" : "mancano"} ${mancano} per partire` : "e diventi una biglia");
@@ -313,7 +321,7 @@ regola("massimo", "massimo", intero(2, 200));
 regola("attesa", "attesa", intero(5, 600));
 regola("lunghezza", "lunghezza", v => v);
 regola("like", "like", intero(10, 100000));
-for (const [id, dove, chiave] of [["scatole", gara.regole, "scatole"], ["voce", scelte, "voce"]]) {
+for (const [id, dove, chiave] of [["scatole", gara.regole, "scatole"], ["speciali", gara.regole, "speciali"], ["voce", scelte, "voce"]]) {
   $("r-" + id).checked = dove[chiave];
   $("r-" + id).onchange = e => { dove[chiave] = e.target.checked; salva(); };
 }

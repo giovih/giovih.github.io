@@ -6,7 +6,7 @@ si apre il cancello, le biglie scendono tra gli ostacoli e la prima al traguardo
 Indirizzo, una volta pubblicato: https://giovih.github.io/biglie/
 
 ## Mappe
-Ogni gara ha una mappa generata sul momento: 10 tratti presi da 20 tipi, con misure e velocità a caso, uno dei 12 ambienti
+Ogni gara ha una mappa generata sul momento: 10 tratti presi da 27 tipi, con misure e velocità a caso, uno dei 16 ambienti
 e, 6 volte su 10, una regola speciale (gravità lunare, corsa al buio, tempesta, biglie enormi...). Di una mappa all'altra
 restano al massimo 3 tratti, e ambiente e regola cambiano sempre. Le regole speciali si spengono dalla regia.
 
@@ -17,10 +17,31 @@ restano al massimo 3 tratti, e ambiente e regola cambiano sempre. Le regole spec
 | `SALTA`, `SX`, `DX` | muove la propria biglia, una volta ogni 3 secondi |
 | Follow o condivisione | suono, annuncio e un turbo in regalo (una volta a persona) |
 | Like | riempiono una barra: quando è piena arriva terremoto, vento o gelo sui primi 3 |
-| Regali | più monete, più potere: Turbo 1, Gigante 10, Fulmine 30, Razzo 99, Corona 299 |
+| Regali | ognuno ha il suo potere, il suo suono e il suo urlo (tabella sotto) |
 
 Chi regala o segue entra in gara da solo; se la gara è già partita, il potere lo usa in quella dopo.
-Prezzi e like si cambiano dalla regia, che ha anche i pulsanti "Prova". Sulla pista ci sono scatole "?" con poteri a caso.
+
+| Regalo | Monete | Potere |
+|---|---|---|
+| Rosa (Rose) | 1 | Turbo |
+| Heart Me | 1 | Scudo: niente gelo, bombe o nuvole |
+| GG | 1 | Bomba |
+| Finger Heart | 5 | Super turbo |
+| Profumo (Perfume) | 20 | Nuvola che rallenta chi ci passa |
+| Ciambella (Doughnut) | 30 | Gigante |
+| Gru di carta (Paper Crane) | 99 | Volo attraverso gli ostacoli |
+| Cuori con le mani (Hand Hearts) | 100 | Prende il posto di chi è 5 posizioni avanti |
+| Coriandoli (Confetti) | 100 | Turbo per tutti |
+| Corgi | 299 | Corona |
+| Money Gun | 500 | Congela 10 rivali |
+| Cigno (Swan) | 699 | Scambia posto con chi è primo |
+| Galassia (Galaxy) | 1000 | Buco nero: gli altri volano indietro |
+| Leone (Lion) | 29999 | Travolge tutti e vola verso il traguardo |
+
+Le serie valgono per il totale (30 rose = potere della ciambella); un regalo fuori elenco prende il potere più caro che si può permettere.
+I regali disponibili cambiano da paese a paese: nome e prezzo si cambiano dalla regia, che ha anche i pulsanti "Prova".
+Si vedono emoji finché non arriva il primo regalo di quel tipo, poi l'immagine vera mandata da TikTok. I suoni sono generati dal gioco, non sono quelli di TikTok.
+ Sulla pista ci sono scatole "?" con poteri a caso.
 Su Twitch valgono i bit (1 bit = 1 moneta) e gli abbonamenti (250). Follow e like lì non arrivano senza accesso.
 
 ## In live su TikTok
@@ -37,7 +58,7 @@ Come "sorgente browser" di OBS: `https://giovih.github.io/biglie/?chat=twitch&ca
 
 ## File
 - `fisica.js` motore fisico, `mappe.js` tratti e temi, `gara.js` svolgimento della partita (senza DOM, si provano con Node)
-- `poteri.js` poteri, prezzi e comandi
+- `poteri.js` poteri, regali (`LISTINO`) e comandi
 - `disegno.js` pista, `chat.js` TikFinity e Twitch, `suoni.js` audio, `app.js` scritte e regia
 - Per aggiungere un ostacolo: una funzione in `TRATTI` e il suo nome in `TITOLI`, dentro `mappe.js`. Ambienti in `TEMI`, regole in `SPECIALI`.
 - Prove: `npm test`

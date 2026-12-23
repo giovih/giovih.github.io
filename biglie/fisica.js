@@ -64,6 +64,8 @@ export class Mondo {
     this.passaggi = [];           // portali attraversati nell'ultimo passo
     this.vento = 0;
     this.ventoFino = 0;
+    this.nuvole = [];             // { x, y, r, fino, b }: rallentano tutti tranne b
+    this.buco = null;             // { b, fino }: tira indietro tutti tranne b
     this.urti = [];               // urti forti dell'ultimo passo, per i suoni
     this.mobili = mappa.ostacoli.filter(o => o.moto);
     this.fasce = new Map();
@@ -84,7 +86,7 @@ export class Mondo {
       r, x, y, vx: (this.caso() - 0.5) * 120, vy: 0, a: 0, w: 0,
       yMax: y, tMax: 0, xRif: x, yRif: y, tRif: 0, spinte: 0, fantasma: 0, arrivo: null,
       // effetti dei poteri: istante in cui finiscono
-      base: r, m: 1, turbo: 0, gigante: 0, gelo: 0, razzo: 0, portale: 0,
+      base: r, m: 1, turbo: 0, gigante: 0, gelo: 0, razzo: 0, scudo: 0, portale: 0,
     };
     this.biglie.push(b);
     return b;
@@ -94,10 +96,16 @@ export class Mondo {
   esplodi(da, raggio, forza) {
     for (const b of this.biglie) {
       const dx = b.x - da.x, dy = b.y - da.y, d = Math.hypot(dx, dy);
-      if (b === da || d > raggio || !d) continue;
+      if (b === da || d > raggio || !d || this.t < b.scudo) continue;
       const k = forza * (1 - d / raggio / 2);
       b.vx += dx / d * k; b.vy += dy / d * k - 150;
     }
+  }
+
+  /** Scambia di posto due biglie. */
+  scambia(a, b) {
+    for (const k of ["x", "y", "vx", "vy"]) [a[k], b[k]] = [b[k], a[k]];
+    for (const c of [a, b]) { c.yMax = c.y; c.tMax = c.tRif = this.t; c.lampo = this.t; }
   }
 
   apriCancello() {
@@ -116,6 +124,8 @@ export class Mondo {
     let vento = this.t < this.ventoFino ? this.vento : 0;
     if (tempesta && this.aperto) vento += tempesta * Math.sin(this.t * 0.9) * Math.sin(this.t * 0.37 + 1);
     this.rMax = 0;
+    if (this.nuvole.length) this.nuvole = this.nuvole.filter(n => this.t < n.fino);
+    if (this.buco && this.t >= this.buco.fino) this.buco = null;
     for (const b of B) {
       const r = this.t < b.gigante ? Math.max(b.base, Math.min(RAGGIO_MAX, b.base * GIGANTE)) : b.base;
       if (b.r !== r) b.r = Math.abs(r - b.r) < 0.05 ? r : b.r + (r - b.r) * 6 * dt;
@@ -123,7 +133,12 @@ export class Mondo {
       b.m = (b.r / b.base) ** 4;
       if (this.t < b.gelo) { b.vx = b.vy = b.w = 0; b.m = 1e5; b.tRif = b.tMax = this.t; continue; }
       if (this.t < b.razzo) { b.vy = 950; b.vx *= 0.99; b.fantasma = 0.02; }
+      else if (this.buco && b !== this.buco.b && b.arrivo == null && b.y > this.mappa.inizi[0]) {
+        b.vy = Math.max(-720, b.vy - (g + 2200) * dt); b.fantasma = 0.02;
+        b.yMax = b.y; b.tMax = b.tRif = this.t;
+      }
       if (this.t < b.turbo) b.vy += g * 1.8 * dt;
+      for (const n of this.nuvole) if (b !== n.b && this.t >= b.scudo && Math.hypot(b.x - n.x, b.y - n.y) < n.r) { b.vx *= 1 - 4.5 * dt; b.vy *= 1 - 4.5 * dt; }
       b.vx += vento * dt;
       b.vy += g * dt;
       for (const z of this.mappa.zone) {

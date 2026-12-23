@@ -200,6 +200,8 @@ export class Disegno {
     if (gara.regole.scatole) for (const s of mappa.scatole) if (t >= s.torna && s.y > su - 40 && s.y < giu + 40) this.scatola(s, tema, t);
     if (t < mondo.ventoFino) this.vento(mondo.vento, su, giu, t);
     else if (mappa.speciale?.tempesta && gara.stato === "corsa") this.vento(Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1), su, giu, t);
+    for (const n of mondo.nuvole) if (n.y + n.r > su && n.y - n.r < giu) this.nuvola(n, t);
+    if (mondo.buco) this.buco(mondo.buco, t);
     const classifica = gara.classifica();
     for (const g of gara.giocatori.values()) this.scia(g, t);
     for (const g of gara.giocatori.values()) this.biglia(g, su, giu, t, gara.donatori.get(g.id));
@@ -307,6 +309,33 @@ export class Disegno {
     }
   }
 
+  nuvola(n, t) {
+    const { c } = this;
+    c.save();
+    c.globalAlpha = Math.min(1, n.fino - t) * 0.5;
+    c.fillStyle = "#ffb3e6";
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + t * 0.4, d = i ? n.r * 0.58 : 0;
+      c.beginPath(); c.arc(n.x + Math.cos(a) * d, n.y + Math.sin(a) * d, n.r * (0.42 + (i % 3) * 0.05), 0, 7); c.fill();
+    }
+    c.restore();
+  }
+
+  /** Buco nero attorno a chi ha regalato la galassia. */
+  buco({ b, fino }, t) {
+    const { c } = this, r = 240 * Math.min(1, (fino - t) * 2);
+    c.save();
+    c.translate(b.x, b.y); c.rotate(-t * 3);
+    c.fillStyle = "rgba(10,6,30,.78)"; c.beginPath(); c.arc(0, 0, r * 0.62, 0, 7); c.fill();
+    ["#b18cff", "#5ee0ff", "#ff5ea8"].forEach((colore, i) => {
+      c.strokeStyle = colore; c.lineWidth = 13 - i * 3; c.rotate(2.1);
+      c.beginPath();
+      for (let k = 0; k <= 24; k++) { const a = k * 0.17, d = r * (1 - k / 32); c.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
+      c.stroke();
+    });
+    c.restore();
+  }
+
   /** Fiamme dietro a chi ha turbo o razzo. */
   scia(g, t) {
     const b = g.biglia, razzo = t < b.razzo;
@@ -335,6 +364,15 @@ export class Disegno {
     if (t < b.gelo) {
       c.fillStyle = "rgba(150,225,255,.72)"; c.strokeStyle = "#fff"; c.lineWidth = 4;
       c.beginPath(); c.roundRect(b.x - b.r - 7, b.y - b.r - 7, b.r * 2 + 14, b.r * 2 + 14, 9); c.fill(); c.stroke();
+    }
+    if (t < b.scudo) {
+      c.fillStyle = "rgba(255,140,190,.25)"; c.strokeStyle = "#ff8cbe"; c.lineWidth = 5;
+      c.beginPath(); c.arc(b.x, b.y, b.r + 12, 0, 7); c.fill(); c.stroke();
+    }
+    if (t - (b.lampo ?? -9) < 0.6) { // appena scambiata di posto
+      const k = (t - b.lampo) / 0.6;
+      c.strokeStyle = "#fff"; c.lineWidth = 12 * (1 - k);
+      c.beginPath(); c.arc(b.x, b.y, b.r + 90 * k, 0, 7); c.stroke();
     }
     if (donatore || g.re) { // chi ha fatto regali ha l'anello d'oro, chi ha preso la corona la tiene
       c.strokeStyle = "#ffcb3d"; c.lineWidth = 5;

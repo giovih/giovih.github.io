@@ -228,6 +228,71 @@ export const TRATTI = {
     }
     return { o, zone, alto: fasce * 260 + 60 };
   },
+
+  flipper(y, caso) {
+    // respingenti in alto e due palette che sbattono sul buco in fondo
+    const o = [cerchio(CENTRO, y + 60, 48, { spinta: 470, e: 0.9 }), cerchio(280, y + 170, 42, { spinta: 470, e: 0.9 }), cerchio(720, y + 170, 42, { spinta: 470, e: 0.9 })];
+    const vel = tra(caso, 5, 7);
+    o.push(seg(SIN, y + 300, 250, y + 420), seg(DES, y + 300, 750, y + 420));
+    for (const lato of [-1, 1]) {
+      const cx = CENTRO + lato * 235, cy = y + 440;
+      o.push(mobile(seg(cx, cy, cx - lato * 130, cy + 60, { s: 12, e: 0.5 }), { tipo: "pendolo", cx, cy, ampiezza: 0.42, vel, fase: lato > 0 ? Math.PI : 0 }), cerchio(cx, cy, 16, { perno: true }));
+    }
+    return { o, alto: 600 };
+  },
+
+  sabbie(y, caso) {
+    // fango per tutta la larghezza, con due strisce veloci da trovare
+    const [a, b] = mescola([80, 300, 520, 740], caso), alto = 380;
+    const zone = [{ x1: SIN, x2: DES, y1: y, y2: y + alto, cosa: "fango", freno: 2.6 }];
+    for (const x of [a, b]) zone.push({ x1: x, x2: x + 150, y1: y, y2: y + alto, cosa: "turbo", fy: 2600 });
+    return { zone, alto: alto + 40, o: [chiodo(260, y + 120), chiodo(500, y + 120), chiodo(740, y + 120), chiodo(140, y + 260), chiodo(380, y + 260), chiodo(620, y + 260), chiodo(860, y + 260)] };
+  },
+
+  trampolini(y, caso) {
+    const o = [], righe = intero(caso, 2, 3), prima = intero(caso, 0, 1);
+    for (let i = 0; i < righe; i++) for (const x of (i + prima) % 2 ? [330, 670] : [180, 500, 820]) {
+      const a = tra(caso, 0.18, 0.4) * (caso() < 0.5 ? -1 : 1), dx = Math.cos(a) * 62, dy = Math.sin(a) * 62, cy = y + 90 + i * 220;
+      o.push(seg(x - dx, cy - dy, x + dx, cy + dy, { s: 13, spinta: 520, e: 0.9 }));
+    }
+    return { o, alto: righe * 220 + 40 };
+  },
+
+  dischi(y, caso, verso) {
+    const giro = tra(caso, 3, 5) * verso;
+    return { alto: 720, o: [
+      cerchio(CENTRO, y + 210, 190, { giro, e: 0.3, mu: 0.6 }), chiodo(130, y + 210, 18), chiodo(870, y + 210, 18),
+      cerchio(215, y + 530, 125, { giro: -giro * 1.4, e: 0.3, mu: 0.6 }), cerchio(785, y + 530, 125, { giro: giro * 1.4, e: 0.3, mu: 0.6 }),
+      chiodo(CENTRO, y + 560, 22),
+    ] };
+  },
+
+  porte(y, caso, verso) {
+    // tre porte girevoli, ognuna nel suo corridoio
+    const o = [seg(345, y + 70, 345, y + 500), seg(655, y + 70, 655, y + 500)], bracci = intero(caso, 2, 3), v = tra(caso, 1.8, 2.8);
+    [182, 500, 818].forEach((x, i) => o.push(...mulino(x, y + 280, 105, bracci, v * verso * (i % 2 ? -1 : 1) * tra(caso, 0.8, 1.2), i)));
+    return { o, alto: 540 };
+  },
+
+  autoscontri(y, caso, verso) {
+    // respingenti che girano in tondo
+    const o = [], v = tra(caso, 1.2, 1.9) * verso;
+    [[270, 180, 1], [730, 180, -1], [CENTRO, 470, 1]].forEach(([cx, d, s]) => {
+      const cy = y + d;
+      for (const k of [0, Math.PI]) o.push(mobile(cerchio(cx + Math.cos(k) * 115, cy + Math.sin(k) * 115, 38, { spinta: 420, e: 0.9 }), { tipo: "gira", cx, cy, vel: v * s, fase: 0 }));
+      o.push(chiodo(cx, cy, 16));
+    });
+    return { o, alto: 640 };
+  },
+
+  pendoli(y, caso) {
+    const o = [], vel = tra(caso, 1.6, 2.3);
+    [220, 500, 780].forEach((cx, i) => {
+      const cy = y + 10 + (i % 2) * 190, lungo = 250, moto = { tipo: "pendolo", cx, cy, ampiezza: 0.75, vel, fase: i * 2 };
+      o.push(mobile(seg(cx, cy, cx, cy + lungo - 38, { s: 6, e: 0.2 }), moto), mobile(cerchio(cx, cy + lungo, 40, { e: 0.8 }), moto), cerchio(cx, cy, 17, { perno: true }));
+    });
+    return { o, alto: 530 };
+  },
 };
 
 const TITOLI = {
@@ -235,6 +300,8 @@ const TITOLI = {
   tettoie: "dei tetti ballerini", bivio: "del bivio", martello: "del martello", rulli: "dei rulli", nastri: "dei nastri",
   giostra: "della giostra", altalene: "delle altalene", cassetti: "dei cassetti", tegole: "delle tegole", costellazione: "delle bolle",
   molle: "delle molle", corsie: "delle quattro corsie", portali: "dei portali", ingranaggi: "degli ingranaggi", ventilatori: "dei ventilatori",
+  flipper: "del flipper", sabbie: "delle sabbie mobili", trampolini: "dei trampolini", dischi: "dei dischi giganti",
+  porte: "delle porte girevoli", autoscontri: "degli autoscontri", pendoli: "dei pendoli",
 };
 
 export const TEMI = [
@@ -250,6 +317,10 @@ export const TEMI = [
   { nome: "Astronave", sfondo: "#2a2147", segno: "#4a3d78", trama: "stelle", pieno: "#efeaff", mobile: "#b18cff", ombra: "#140e27" },
   { nome: "Deserto", sfondo: "#b0622a", segno: "#a25722", trama: "onde", pieno: "#fff0d6", mobile: "#6fe3da", ombra: "#5e2c0d" },
   { nome: "Giungla", sfondo: "#3d5f1f", segno: "#4a7027", trama: "bolle", pieno: "#fdf6d8", mobile: "#ff9d3c", ombra: "#1e330c" },
+  { nome: "Pasticceria", sfondo: "#d9668f", segno: "#e0769c", trama: "bolle", pieno: "#fff6ec", mobile: "#8ff0e0", ombra: "#7d2546" },
+  { nome: "Castello", sfondo: "#565a78", segno: "#4b4f6b", trama: "mattoni", pieno: "#f3ead2", mobile: "#ff5a4e", ombra: "#2c2e42" },
+  { nome: "Sala giochi", sfondo: "#17181d", segno: "#2b2d38", trama: "piastrelle", pieno: "#f4f4f8", mobile: "#3df08a", ombra: "#000000" },
+  { nome: "Tramonto", sfondo: "#c2513f", segno: "#cf6247", trama: "strisce", pieno: "#fff1d9", mobile: "#ffd84a", ombra: "#5b1d2b" },
 ];
 
 /** Regole che valgono per una gara sola. gravita, attrito e raggio moltiplicano; rimbalzo si somma. */
@@ -262,6 +333,9 @@ export const SPECIALI = {
   buio: { nome: "Corsa al buio", spiega: "si vede solo vicino alle biglie", buio: true },
   impazziti: { nome: "Ostacoli impazziti", spiega: "tutto gira più veloce", ritmo: 1.6 },
   tempesta: { nome: "Tempesta", spiega: "il vento cambia di continuo", tempesta: 520 },
+  pesante: { nome: "Gravità pesante", spiega: "si cade a tutta velocità", gravita: 1.6 },
+  scambi: { nome: "Cambio di posto", spiega: "ogni 8 secondi il primo finisce decimo", scambi: true },
+  comandi: { nome: "Comandi scatenati", spiega: "SALTA, SX e DX ogni secondo", riposo: 1 },
   scatole: { nome: "Pioggia di scatole", spiega: "sorprese a ogni tratto", scatole: 5 },
 };
 

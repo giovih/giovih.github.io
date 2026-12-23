@@ -1,5 +1,5 @@
 // Collegamento alla chat della live. Ogni fonte chiama messaggio({ tipo, id, nome, foto, ... }), dove tipo è
-// "chat" (testo), "follow", "condivide", "like" (quanti) o "dono" (monete, regalo),
+// "chat" (testo), "follow", "condivide", "like" (quanti) o "dono" (monete in tutto, unitario, regalo, icona),
 // e stato(tipo, spiegazione), dove tipo è "collego", "ok" o "errore". Se cade, si ricollega da sola.
 
 const TIKFINITY = "ws://localhost:21213/";
@@ -24,8 +24,12 @@ export function leggiTikTok(dati) {
     const genere = d.giftType ?? info.giftType ?? info.type;
     // i regali in serie arrivano più volte col conteggio che sale: vale solo l'ultimo messaggio
     if (!d.repeatEnd && (genere === 1 || (genere == null && d.repeatEnd != null))) return null;
-    e.monete = (Number(d.diamondCount ?? info.diamondCount) || 1) * (Number(d.repeatCount) || 1);
+    e.unitario = Number(d.diamondCount ?? info.diamondCount) || 1;
+    e.monete = e.unitario * (Number(d.repeatCount) || 1);
     e.regalo = String(d.giftName ?? info.giftName ?? info.name ?? "");
+    // l'immagine vera del regalo, da mostrare al posto dell'emoji
+    e.icona = [d.giftPictureUrl, info.giftPictureUrl, info.giftImage?.giftPictureUrl, info.image?.url?.[0], info.image?.urls?.[0]]
+      .find(f => typeof f === "string" && f.startsWith("https://")) ?? null;
   }
   return e;
 }

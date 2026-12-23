@@ -2,7 +2,7 @@
 import { Gara, REGOLE, vuoleEntrare } from "./gara.js";
 import { Disegno, scuro } from "./disegno.js";
 import { collega } from "./chat.js";
-import { POTERI, IN_VENDITA, SORPRESE, leggiComando } from "./poteri.js";
+import { POTERI, LISTINO, SORPRESE, leggiComando, scegli } from "./poteri.js";
 import * as suoni from "./suoni.js";
 
 const $ = id => document.getElementById(id);
@@ -11,7 +11,7 @@ const palco = $("palco"), corpo = document.body;
 // ---------- memoria ----------
 const CHIAVE = "biglie.v1";
 const memoria = (() => { try { return JSON.parse(localStorage.getItem(CHIAVE)) ?? {}; } catch { return {}; } })();
-const scelte = { fonte: "tiktok", canale: "", formato: "verticale", suoni: true, voce: false, ...memoria.scelte };
+const scelte = { fonte: "tiktok", canale: "", formato: "verticale", suoni: true, urla: true, ...memoria.scelte, icone: { ...memoria.scelte?.icone } };
 const regole = { ...REGOLE, ...memoria.regole };
 
 // per OBS: ?chat=twitch&canale=nome&formato=orizzontale&pulito=1
@@ -50,7 +50,11 @@ function avviso(evento, dati) {
   else if (evento === "podio") mostraPodio();
   else if (evento === "comando") suoni.salto();
   else if (evento === "portale") suoni.portale();
-  else if (evento === "potere") { suoni.effetto(dati.potere); if (dati.potere === "bomba") disegno.scossa = performance.now() + 400; }
+  else if (evento === "potere") {
+    suoni.effetto(dati.potere);
+    const trema = { bomba: 400, raffica: 400, leone: 1200, galassia: 1500 }[dati.potere];
+    if (trema) disegno.scossa = performance.now() + trema;
+  }
   else if (evento === "sorpresa") {
     suoni.effetto(dati);
     if (dati === "terremoto") disegno.scossa = performance.now() + 1500;
@@ -59,12 +63,16 @@ function avviso(evento, dati) {
     const f = evento === "follow";
     annuncia({ chi: dati, titolo: dati.nome, testo: f ? "ora ti segue: turbo in regalo!" : "ha condiviso: turbo in regalo!", suono: f ? suoni.follow : suoni.condivide, voce: `Grazie ${dati.nome}` });
   } else if (evento === "dono") {
-    const p = dati.potere && POTERI[dati.potere], cosa = `${dati.monete} ${moneta(dati.monete)}`;
+    const p = dati.potere && POTERI[dati.potere], { suo } = dati, quanti = Math.round(dati.monete / dati.unitario);
+    const nome = suo?.regalo ?? (dati.regalo && dati.regalo !== "bit" ? dati.regalo : "");
+    const cosa = nome ? (quanti > 1 ? `${quanti} x ${nome}` : nome) : `${dati.monete} ${moneta(dati.monete)}`;
+    if (suo && dati.icona && scelte.icone[suo.potere] !== dati.icona) { scelte.icone[suo.potere] = dati.icona; menuFatto = ""; }
+    const icona = { foto: dati.icona, emoji: suo?.icona ?? (scelte.fonte === "twitch" ? "💎" : "🎁") };
     annuncia({
-      chi: dati, titolo: dati.nome, classe: dati.monete >= gara.regole.prezzi.razzo ? "grande" : "",
+      chi: dati, titolo: dati.nome, icona, quanti, urlo: suo?.urlo, classe: dati.monete >= 1000 ? "grande enorme" : dati.monete >= 99 ? "grande" : "",
       testo: p ? `${cosa}: ${p.nome}, ${p.spiega}!` : `ha regalato ${cosa}, grazie!`,
-      suono: () => suoni.dono(dati.monete), voce: `Grazie ${dati.nome} per ${dati.regalo && dati.regalo !== "bit" ? dati.regalo : cosa}`,
-    }, dati.monete >= gara.regole.prezzi.gigante);
+      suono: () => suoni.dono(dati.monete, (suo ?? dati).potere), voce: `${suo?.urlo ?? ""} Grazie ${dati.nome}${suo ? "" : " per " + cosa}!`,
+    }, dati.monete >= 30);
     salva();
   }
 }
@@ -84,15 +92,46 @@ function giraAnnunci(ora) {
   if (ora < annuncioFino) return;
   const e = $("annuncio"), a = annunci.shift();
   if (!a) { e.hidden = true; return; }
-  annuncioFino = ora + (annunci.length > 1 ? 1300 : a.classe === "grande" ? 4000 : 2600);
+  annuncioFino = ora + (annunci.length > 1 ? 1300 : a.classe?.includes("enorme") ? 5200 : a.classe ? 4000 : 2600);
   const testi = crea("div");
   testi.append(crea("strong", "", a.titolo), crea("span", "", a.testo));
   e.className = "annuncio " + (a.classe ?? "");
-  e.replaceChildren(...(a.chi ? [volto(a.chi)] : []), testi);
+  e.replaceChildren(...(a.chi ? [volto(a.chi)] : []), testi, ...(a.icona ? [figura(a.icona)] : []));
+  if (a.icona) lancia(a);
   e.hidden = false;
   e.style.animation = "none"; void e.offsetWidth; e.style.animation = "";
   a.suono?.();
-  if (scelte.voce && a.voce) suoni.parla(a.voce);
+  if (scelte.urla && scelte.suoni && a.voce) suoni.parla(a.voce);
+}
+
+/** L'immagine vera del regalo se TikTok l'ha mandata, altrimenti l'emoji. */
+function figura({ foto, emoji }) {
+  const e = crea("span", "icona", emoji);
+  if (foto) {
+    const i = new Image();
+    i.referrerPolicy = "no-referrer"; i.alt = "";
+    i.onload = () => e.replaceChildren(i);
+    i.src = foto;
+  }
+  return e;
+}
+
+/** I regali volano sul palco: i piccoli salgono dal basso, i grandi riempiono lo schermo con il loro urlo. */
+function lancia({ icona, quanti = 1, classe, urlo }) {
+  const volo = $("volo");
+  const metti = e => { e.addEventListener("animationend", ev => { if (ev.target === e) e.remove(); }); volo.append(e); };
+  if (classe) {
+    const g = crea("div", "regalone " + classe);
+    g.append(figura(icona), ...(urlo ? [crea("b", "", urlo)] : []));
+    metti(g);
+  }
+  for (let i = classe ? 14 : Math.min(8, quanti); i > 0 && volo.children.length < 40; i--) {
+    const e = figura(icona);
+    e.style.left = 5 + Math.random() * 80 + "%";
+    e.style.animationDelay = Math.random() * 0.8 + "s";
+    e.style.setProperty("--giro", (Math.random() - 0.5) * 80 + "deg");
+    metti(e);
+  }
 }
 
 function numerone(testo, classe) {
@@ -168,9 +207,28 @@ function inviti() {
     if (!tw) giro.push("*Segui* e scatta il turbo");
   } else {
     if (!tw) giro.push("*Segui* e parti col turbo", `Ogni ${r.like} like una sorpresa in gara`);
-    for (const p of IN_VENDITA) giro.push(`*${r.prezzi[p]} ${moneta(r.prezzi[p])}* ${POTERI[p].nome}: ${POTERI[p].spiega}`);
   }
-  return giro;
+  // un regalo ogni due frasi, così si vedono tutti a rotazione
+  return vendita().flatMap((v, i) => [`${prezzo(v)} ${POTERI[v.potere].nome}: ${POTERI[v.potere].spiega}`, giro[i % giro.length]]);
+}
+
+const twitch = () => scelte.fonte === "twitch";
+/** Su Twitch ci sono solo i bit: restano i poteri che si raggiungono col prezzo. */
+const vendita = () => { const { voci } = gara; return twitch() ? voci.filter(v => scegli({ monete: v.monete }, voci) === v) : voci; };
+const prezzo = v => twitch() ? `*${v.monete} bit*` : `${v.icona} *${v.regalo}*`;
+
+/** Il menu dei regali: cinque alla volta. */
+let menuFatto = "";
+function menu(ora) {
+  const voci = vendita(), pagine = Math.ceil(voci.length / 5), pagina = Math.floor(ora / 5000) % pagine;
+  const questi = voci.slice(pagina * 5, pagina * 5 + 5), chiave = JSON.stringify([twitch(), questi]);
+  if (chiave === menuFatto) return;
+  menuFatto = chiave;
+  $("menu").replaceChildren(...questi.map(v => {
+    const li = crea("li");
+    li.append(twitch() ? crea("span", "bit", v.monete) : figura({ foto: scelte.icone[v.potere], emoji: v.icona }), crea("b", "", POTERI[v.potere].nome));
+    return li;
+  }));
 }
 function scriviInvito(ora) {
   const giro = inviti(), frase = giro[Math.floor(ora / 3500) % giro.length];
@@ -188,6 +246,7 @@ function scritte(ora) {
   ultimaScritta = ora;
   const r = gara.regole, PAROLA = r.parola.toUpperCase();
   scriviInvito(ora);
+  menu(ora);
   if (gara.stato === "attesa") {
     palco.querySelectorAll(".parola").forEach(e => scrivi(e, r.parola));
     scrivi($("dentro"), gara.giocatori.size);
@@ -321,7 +380,7 @@ regola("massimo", "massimo", intero(2, 200));
 regola("attesa", "attesa", intero(5, 600));
 regola("lunghezza", "lunghezza", v => v);
 regola("like", "like", intero(10, 100000));
-for (const [id, dove, chiave] of [["scatole", gara.regole, "scatole"], ["speciali", gara.regole, "speciali"], ["voce", scelte, "voce"]]) {
+for (const [id, dove, chiave] of [["scatole", gara.regole, "scatole"], ["speciali", gara.regole, "speciali"], ["urla", scelte, "urla"]]) {
   $("r-" + id).checked = dove[chiave];
   $("r-" + id).onchange = e => { dove[chiave] = e.target.checked; salva(); };
 }
@@ -332,15 +391,29 @@ function cavia() {
   const vivi = [...gara.giocatori.values()].filter(g => g.biglia.arrivo == null);
   return vivi[Math.floor(Math.random() * vivi.length)] ?? null;
 }
-for (const p of IN_VENDITA) {
-  const riga = crea("label", "", POTERI[p].nome), quanto = crea("input"), prova = crea("button", "", "Prova");
+for (const base of LISTINO) {
+  const p = base.potere, mia = () => gara.voci.find(v => v.potere === p);
+  const riga = crea("div", "voce"), nome = crea("input"), quanto = crea("input"), prova = crea("button", "", "Prova");
   riga.title = POTERI[p].spiega;
-  quanto.type = "number"; quanto.min = 1; quanto.max = 100000; quanto.value = gara.regole.prezzi[p];
-  quanto.onchange = () => { gara.regole.prezzi[p] = intero(1, 100000)(quanto.value) ?? gara.regole.prezzi[p]; quanto.value = gara.regole.prezzi[p]; salva(); };
+  const scriviRiga = () => { nome.value = mia().regalo; quanto.value = mia().monete; };
+  const cambia = () => {
+    const monete = intero(1, 100000)(quanto.value) ?? mia().monete, regalo = nome.value.trim() || base.regalo;
+    if (monete === base.monete && regalo === base.regalo) delete gara.regole.listino[p];
+    else gara.regole.listino[p] = { regalo, monete };
+    delete scelte.icone[p];
+    scriviRiga(); salva();
+  };
+  nome.maxLength = 30; nome.setAttribute("aria-label", "Regalo per " + POTERI[p].nome);
+  quanto.type = "number"; quanto.min = 1; quanto.max = 100000; quanto.setAttribute("aria-label", "Monete per " + POTERI[p].nome);
+  nome.onchange = quanto.onchange = cambia;
   prova.type = "button"; prova.setAttribute("aria-label", "Prova " + POTERI[p].nome);
-  prova.onclick = () => { const g = cavia(); if (g) gara.dono({ id: g.id, nome: g.nome, foto: g.foto, monete: gara.regole.prezzi[p] }, true); };
-  riga.append(quanto, prova);
+  prova.onclick = () => {
+    const g = cavia(), v = mia();
+    if (g) gara.dono({ id: g.id, nome: g.nome, foto: g.foto, monete: v.monete, regalo: v.regalo, icona: scelte.icone[p] }, true);
+  };
+  riga.append(crea("span", "", POTERI[p].nome), nome, quanto, prova);
   $("prezzi").append(riga);
+  scriviRiga();
 }
 $("provaFollow").onclick = () => { const g = cavia(); if (g) gara.ringrazia("follow", { id: g.id, nome: g.nome, foto: g.foto }, true); };
 $("provaLike").onclick = () => gara.metteLike(gara.regole.like);

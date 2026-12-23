@@ -13,14 +13,14 @@ import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastie
 import { useOra, coloreTono, NomeEx } from './comuni.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisura } from '../core/format.js';
 import { ATTREZZI, GRUPPI, REGOLE, NOTE_ESERCIZIO, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
-import { ultimaVolta, statistiche } from '../core/progression.js';
+import { statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 import { festeggia } from '../ui/festa.js';
 import { apriDischi, impDischi, testoDischi, DisegnoBilanciere } from './dischi.js';
 import { calcolaDischi } from '../core/dischi.js';
 
 const PASSO_KG = { bil: 2.5, man: 1, mac: 2.5, cav: 2.5, cl: 1.25 };
-const ICONA_TIPO = { rampa: 'arrowUpRight', sali: 'arrowUpRight', aggiungi: 'plus', ripeti: 'sync', fermo: 'arrowDownRight', scarico: 'moonZ', primo: 'sparkles' };
+const ICONA_TIPO = { rampa: 'arrowUpRight', sali: 'arrowUpRight', aggiungi: 'plus', ripeti: 'sync', fermo: 'sync', scarico: 'moonZ', primo: 'sparkles' };
 
 /* =====================================================================
    Riga di una serie
@@ -50,7 +50,7 @@ export function SetRow({ numero, prec, kg, reps, kgSugg, repsSugg, fatto, focus,
 function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
   const misura = misuraVoce(v);
   const sec = misura === 'sec';
-  const prec = ultimaVolta(sedute, v.ex, s.id, misura);
+  const prec = A.voltaPrima(sedute, s, v.ex, misura);
   const prossimaDaFare = v.sets.findIndex(x => !x.fatto);
   const A_ = ATTREZZI[v.eq] || ATTREZZI.mac;
   const conSucc = inSuperserie(s.voci, vi, 1);
@@ -269,6 +269,14 @@ export function apriRegole() {
       <div><div class="t-headline">${r.titolo}</div><p class="t-sub secondary mt-4">${r.testo}</p></div>
     </div>`)}
   </div>`, { titolo: 'Regole di esecuzione' });
+}
+
+/** Accende o spegne il rientro graduale mentre ti alleni: le serie ancora da fare cambiano subito. */
+function cambiaRientro(si) {
+  chiudiTastierino();
+  aptico('successo');
+  A.impostaRientro(si);
+  toast(!si ? 'Pesi pieni: rientro graduale spento' : A.statoRientro().pausa ? 'Rientro graduale acceso' : 'Acceso, ma non risulta una pausa: pesi pieni', 'dumbbell');
 }
 
 function conferma({ titolo, testo, ok, okKind = 'primary', annulla = 'Continua allenamento', onOk }) {
@@ -582,6 +590,7 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
   const menuTesta = e => apriMenu(e.currentTarget, [
     { label: 'Aggiungi esercizio', icona: 'plus', azione: () => apriAggiungi(s) },
     { label: 'Cambia scheda', icona: 'swap', azione: () => apriCambiaScheda(s) },
+    { label: S.impostazioni().rientro ? 'Spegni rientro graduale' : 'Accendi rientro graduale', icona: 'gauge', azione: () => cambiaRientro(!S.impostazioni().rientro) },
     { label: 'Regole di esecuzione', icona: 'info', azione: apriRegole },
     '-',
     { label: 'Annulla allenamento', icona: 'trash', pericolo: true, azione: () => conferma({
@@ -624,6 +633,10 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
           <${Chip}>Settimana ${s.settimana} · ciclo ${s.ciclo}/8<//>
           ${s.scarico && html`<${Chip} kind="warning" icon="moonZ">Scarico: metà serie, -10%<//>`}
         </div>
+        ${s.voci.some(v => v.tipo === 'rampa') && html`<div class="card tappa-acqua" style="margin:0 0 12px">
+          <span class="tappa-testo"><span class="t-headline">Rientro graduale</span><span class="t-foot secondary">Pesi ridotti dopo la pausa</span></span>
+          <${Button} kind="tinted" small onClick=${() => cambiaRientro(false)}>Disattiva<//>
+        </div>`}
         <button type="button" class="riscaldamento" onClick=${apriRegole}>
           <span class="co-icon"><${Icon} name="flame" /></span>
           <span class="grow"><b>Riscaldamento</b><span class="secondary"> · 5 min leggeri + 2 serie progressive</span></span>

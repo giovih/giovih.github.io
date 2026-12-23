@@ -42,7 +42,8 @@ export function impostazioniIniziali() {
     palette: 'classico', // classico | energia | oceano | viola | lime
     schedaCSenzaDip: false, // l'Upper C senza dip (panca presa stretta al loro posto) è già stato applicato
     scheda3: false, // il passaggio alla Scheda 3 (calendario, avambracci il giovedì, nuovo ciclo) è già stato fatto
-    senzaRampa: null, // inizio di un ciclo che NON è un rientro dopo una pausa: niente carichi ridotti nelle prime settimane
+    rientro: false, // rientro graduale: dopo una pausa vera (14 giorni) propone pesi ridotti per 3 settimane
+    senzaRampa: null, // non più usato (prima della 2.34.0): resta solo per non toccare i dati salvati
     ripartenza: null, // data di una ripartenza del programma già applicata (es. dopo una pausa)
     stile: 'sport', // sport | ios | neon | brutale | vetro | atleta | giocoso
     recuperoBase: null, // recupero uguale per tutti gli esercizi (secondi); null = quello di ogni esercizio

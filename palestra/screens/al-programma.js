@@ -21,6 +21,13 @@ const uguali = (a, b) => [1, 2, 3, 4, 5, 6, 7].every(d => (a[d] || null) === (b[
    Scheda e calendario
    ===================================================================== */
 
+function testoRientro() {
+  const { acceso, pausa } = A.statoRientro();
+  if (!acceso) return 'Spento: parti dall\'ultimo peso usato, +1 ripetizione ogni volta. Al massimo in tutte le serie sali di peso.';
+  return pausa ? `Acceso: ${pausa.pausa} giorni di pausa, sei alla settimana ${pausa.n} di 3 (70%, 85-90%, 100%).`
+    : 'Acceso, ma non risulta una pausa di almeno 14 giorni: i pesi sono pieni.';
+}
+
 export function PaginaSchede({ apri }) {
   const imp = S.impostazioni();
   const opzioni = [
@@ -74,6 +81,13 @@ export function PaginaSchede({ apri }) {
       </label>
     <//>
     <${SectionFoot}>Settimana 1 dal lunedì ${inizio ? formatDayShort(inizio) : ''}. Ogni 8 settimane una di scarico.<//>
+
+    <${SectionLabel}>Pesi proposti<//>
+    <${List}>
+      <${RigaInterruttore} title="Rientro graduale" sub="Pesi ridotti per 3 settimane dopo una pausa"
+        checked=${!!imp.rientro} onChange=${v => { aptico(); A.impostaRientro(v); }} />
+    <//>
+    <${SectionFoot}>${testoRientro()}<//>
 
     <${SectionLabel}>Recupero<//>
     <${List}>

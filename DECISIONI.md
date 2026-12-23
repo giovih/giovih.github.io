@@ -395,3 +395,13 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Scuola: lunedì-venerdì fuori dalle vacanze (date indicative), correggibile per il singolo giorno (`giorno.scuola`).
 - App per iPhone: tasto "Bevuto, segnalo" nella notifica; apre l'app per essere sicuri che il dato venga salvato.
 - I vecchi orari fissi restano salvati e tornano spegnendo "Piano a tappe".
+
+## 40. Rientro graduale solo dopo una pausa vera, e si può spegnere (2.34.0)
+
+- Prima la rampa (70%, 85-90%, 100%) partiva nelle prime 3 settimane da "Inizio programma", salvo un segno (`senzaRampa`) uguale a
+  quella data: bastava spostare la data per far tornare i pesi ridotti anche senza essersi fermati.
+- Ora la pausa si cerca nei giorni di allenamento (almeno 14 giorni vuoti, `trovaRientro`); se un esercizio è già tornato al peso
+  di prima la rampa non si usa. Interruttore `rientro` (spento di base) in Scheda e calendario e nel menu dell'allenamento.
+- Spento: ultimo peso usato e doppia progressione. Anche da fermi per 3 sedute il peso resta quello: il -10% è solo un consiglio.
+- Riepilogo e allenamento usano la stessa "volta prima" (`voltaPrima`) e la prossima seduta in calendario, scarico compreso.
+- Gli allenamenti finiti non si toccano; in quello aperto cambiano solo le proposte, non le serie fatte o i numeri scritti.

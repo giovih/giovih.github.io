@@ -196,7 +196,7 @@ export function spunti({ oggi = isoDay(), imp, sessioni = [], cibi = [], giorni 
   }
   if (fermi.length) {
     out.push({ id: 'fermi', icona: 'gauge', tono: 'consiglio', titolo: fermi.length === 1 ? `${fermi[0]} è fermo` : `${fermi.length} esercizi fermi`,
-      testo: `${fermi.join(', ')}: da 3 sedute senza miglioramenti. La prossima volta scendi del 10% e risali; dormi e mangia abbastanza.` });
+      testo: `${fermi.join(', ')}: da 3 sedute senza miglioramenti. Riprova con una ripetizione in più; se non riesci scendi del 10% e risali. Dormi e mangia abbastanza.` });
   }
   if (sali.length) {
     out.push({ id: 'sali', icona: 'arrowUp', tono: 'bene', titolo: sali.length === 1 ? 'Un esercizio sale di peso' : `${sali.length} esercizi salgono di peso`,

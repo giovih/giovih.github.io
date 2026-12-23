@@ -222,3 +222,15 @@ test('serie in programma: conta le sedute che restano, non quelle già fatte', (
   assert.deepEqual(serieInProgramma({ ...base, sessioni: [fatta] }), { petto: 7 });
   assert.deepEqual(serieInProgramma({ ...base, oggi: '2026-12-27', sessioni: [fatta] }), {});
 });
+
+test('rientro: conta solo una pausa vera, non la data di inizio programma', async () => {
+  const { trovaRientro, giaAPesoPieno } = await import('../core/progression.js');
+  assert.equal(trovaRientro(['2026-12-16', '2026-12-18', '2026-12-19'], '2026-12-23'), null); // mai fermo
+  assert.equal(trovaRientro([], '2026-12-23'), null);
+  assert.deepEqual(trovaRientro(['2026-10-24'], '2026-11-23'), { ritorno: '2026-11-23', n: 1, pausa: 30 });
+  assert.equal(trovaRientro(['2026-10-24', '2026-11-23', '2026-11-25'], '2026-12-02').n, 2);
+  assert.equal(trovaRientro(['2026-10-24', '2026-11-23', '2026-12-02', '2026-12-09'], '2026-12-16'), null); // settimana 4
+  const h = kg => ({ data: 'x', pulita: true, sets: [{ kg, reps: 8 }] });
+  assert.equal(giaAPesoPieno([h(40)], [h(40)]), true);
+  assert.equal(giaAPesoPieno([h(40)], [h(27.5)]), false);
+});

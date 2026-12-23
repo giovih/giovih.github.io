@@ -111,11 +111,12 @@ test('nessun miglioramento: stesso peso, riprova', () => {
   assert.equal(s.kg, 40);
 });
 
-test('fermo da 3 sedute: -10% e risalita', () => {
+test('fermo da 3 sedute: stesso peso, scendere è solo un consiglio', () => {
   const s = suggerisci(riga, [h(60, [7, 6, 6, 6]), h(60, [7, 6, 6, 6]), h(60, [7, 6, 6, 6])], 'bil');
   assert.equal(s.tipo, 'fermo');
-  assert.equal(s.kg, 55); // 54 arrotondato a 2,5
-  assert.ok(s.kg < 60);
+  assert.equal(s.kg, 60);
+  assert.deepEqual(s.reps, [8, 7, 7, 7]);
+  assert.match(s.msg, /scendi a 55 kg/);
 });
 
 test('trazioni a corpo libero: prima le ripetizioni, poi zavorra', () => {

@@ -4,13 +4,15 @@
 // - si parte dal minimo dell'intervallo (es. 4 × 6-8 → 6 ripetizioni) e si aggiunge 1 ripetizione a settimana a parità di peso;
 // - quando si fa il massimo delle ripetizioni in tutte le serie con tecnica pulita, la volta dopo si sale di peso e si riparte dal minimo;
 // - quanto salire dipende dall'attrezzo (bilanciere +2,5 kg, manubri +1-2 kg, macchine e cavi +1 tacca, trazioni e dip zavorra);
-// - se non si aggiunge una ripetizione si ripete lo stesso peso; fermi da 3 sedute → -10% e risalita;
+// - se non si aggiunge una ripetizione si ripete lo stesso peso; fermi da 3 sedute → stesso peso, con il consiglio di scendere del 10% se non riesci;
 // - le sedute di scarico (settimana 8) non contano: dopo lo scarico si riparte dai pesi di prima.
 // Esercizi a tempo (misura 'sec', es. plank): il campo reps contiene i secondi e si sale di 5 secondi invece di 1 ripetizione.
 // Lo storico tiene separate le due misure, così un esercizio segnato prima a ripetizioni non confonde quello a secondi.
 
 import { ATTREZZI, misuraVoce } from './scheda.js';
 import { fmtNum } from './format.js';
+import { daysBetween } from './dates.js';
+import { settimanaProgramma } from './cycle.js';
 
 /** Arrotonda al multiplo di `passo` più vicino. */
 export const arrotonda = (kg, passo = 0.5) => Math.round(kg / passo) * passo;
@@ -78,6 +80,10 @@ function testoSali(kg, eq, A) {
   return `${fmtNum(nuovo)} kg${kg === 0 ? ' di zavorra' : ''}`;
 }
 
+/** Le ripetizioni dell'ultima volta più una, serie per serie, dentro l'intervallo. */
+const ripetizioniDopo = (lavoro, riga, serie, passo) => Array.from({ length: serie }, (_, i) =>
+  Math.max(riga.min, Math.min((lavoro[i] ?? lavoro[lavoro.length - 1]).reps + passo, riga.max)));
+
 /**
  * Cosa fare oggi per un esercizio.
  * @param {{serie:number, min:number, max:number}} riga
@@ -113,15 +119,15 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
         ? `Hai tenuto ${riga.max} secondi in tutte le serie: sali di peso, la prossima volta ${testoSali(kg, eq, A)} e riparti da ${riga.min} secondi.`
         : `Hai fatto ${riga.max} in tutte le serie: sali di peso, la prossima volta ${testoSali(kg, eq, A)} e riparti da ${riga.min}.`;
     } else if (fermo && kg > 0) {
-      out.kg = Math.max(0, Math.min(kg - A.arrot, arrotonda(kg * 0.9, A.arrot)));
+      // il peso proposto resta l'ultimo usato: scendere del 10% è solo un consiglio, decidi tu
+      const giu = Math.max(0, Math.min(kg - A.arrot, arrotonda(kg * 0.9, A.arrot)));
+      out.kg = kg;
+      out.reps = ripetizioniDopo(lavoro, riga, serie, passoRip);
       out.tipo = 'fermo';
-      out.msg = `Fermo da 3 sedute: scendi a ${fmtNum(out.kg)} kg e poi risali.`;
+      out.msg = `Fermo da 3 sedute: riprova ${fmtNum(kg)} kg con ${sec ? '+5 secondi' : '+1 ripetizione'}. Se non riesci, scendi a ${fmtNum(giu)} kg e poi risali.`;
     } else {
       out.kg = kg;
-      out.reps = out.reps.map((_, i) => {
-        const prec = (lavoro[i] ?? lavoro[lavoro.length - 1]).reps;
-        return Math.max(riga.min, Math.min(prec + passoRip, riga.max));
-      });
+      out.reps = ripetizioniDopo(lavoro, riga, serie, passoRip);
       const migliorato = hist.length < 2 || totaleRip(hist[0]) > totaleRip(hist[1]);
       out.tipo = migliorato ? 'aggiungi' : 'ripeti';
       out.msg = sec
@@ -179,13 +185,41 @@ export function descriviSerie(sets, sec = false) {
 /** Dopo una pausa: quanta parte del carico di prima si usa nelle prime 3 settimane (1: 70%, 2: 85-90%, 3: 100%). */
 export const RAMPA_RIENTRO = { 1: 0.7, 2: 0.875, 3: 1 };
 
+/** Giorni senza allenamenti che contano come una pausa vera. */
+export const GIORNI_PAUSA = 14;
+
+/**
+ * Sei nelle prime 3 settimane dopo una pausa vera? Guarda solo i giorni in cui ti sei allenato:
+ * la data "Inizio programma" non c'entra (si può spostare anche senza essersi fermati).
+ * @param {Iterable<string>} giorni  giorni con un allenamento ("AAAA-MM-GG")
+ * @param {string} oggi
+ * @returns {{ritorno:string, n:number, pausa:number}|null} ritorno = primo allenamento dopo la pausa (o oggi), n = settimana 1-3
+ */
+export function trovaRientro(giorni, oggi) {
+  const g = [...new Set(giorni)].filter(x => x < oggi).sort();
+  g.push(oggi);
+  for (let i = g.length - 1; i > 0; i--) {
+    const pausa = daysBetween(g[i - 1], g[i]);
+    if (pausa < GIORNI_PAUSA) continue;
+    const { n } = settimanaProgramma(g[i], oggi);
+    return n <= 3 ? { ritorno: g[i], n, pausa } : null;
+  }
+  return null;
+}
+
+/** Dopo il ritorno hai già rifatto l'esercizio con il peso di prima (o di più)? Allora la rampa non serve. */
+export const giaAPesoPieno = (histPrima, histDopo) => {
+  const rif = histPrima.find(h => kgTop(h) > 0);
+  return !!rif && histDopo.some(h => kgTop(h) >= kgTop(rif));
+};
+
 /**
  * Suggerimento dopo una pausa: carico di prima ridotto (settimana 1 circa 70%, 2 circa 85-90%, 3 il 100%).
- * Dalla settimana 4 si torna alla progressione normale.
+ * Si usa solo se il rientro graduale è acceso. Dalla settimana 4 si torna alla progressione normale.
  * @param {{serie:number, min:number, max:number, ex?:string}} riga
  * @param {ReturnType<typeof storico>} histPrima  storico di prima della pausa (dal più recente)
  * @param {string} eq  attrezzo
- * @param {number} n  settimana del programma (1, 2, 3…)
+ * @param {number} n  settimana dal ritorno (1, 2, 3…)
  * @returns {{kg:number, reps:number[], tipo:string, msg:string}|null} null se non serve (nessun carico di prima, o settimana > 3)
  */
 export function rampaRientro(riga, histPrima, eq, n) {

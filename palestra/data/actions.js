@@ -5,7 +5,7 @@ import * as S from './store.js';
 import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
-import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
+import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, trovaRientro, giaAPesoPieno, ultimaVolta, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
 import { CALENDARIO_BASE, rigaPropria, recuperoDi, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { tappeAcqua } from '../core/acqua.js';
@@ -76,28 +76,63 @@ export function recenti(max = 25) {
 /** Recupero da usare per il timer: media dell'intervallo, arrotondata a 15 s. */
 export const recuperoSecondi = v => Math.round(((+v.recMin || 90) + (+v.recMax || +v.recMin || 90)) / 2 / 15) * 15;
 
-/** Cosa fare oggi per un esercizio: nelle prime 3 settimane dopo una pausa la rampa dei carichi, poi la progressione normale. */
-function suggerimento(riga, nome, eq, sedute, n, scarico) {
-  const imp = S.impostazioni();
-  // ciclo nuovo che non viene da una pausa (es. Scheda 3): progressione normale da subito
-  if (imp.senzaRampa && imp.senzaRampa === imp.inizioProgramma) return suggerisci(riga, storico(sedute, nome, misuraVoce(riga)), eq, scarico);
-  if (n <= 3 && !scarico) {
-    const inizio = imp.inizioProgramma;
-    const prima = storico(sedute.filter(s => s.data && isoDay(new Date(s.data)) < inizio), nome, misuraVoce(riga));
-    const rampa = rampaRientro(riga, prima, eq, n);
+/**
+ * Cosa fare in un certo giorno per un esercizio: doppia progressione dall'ultimo peso usato.
+ * Solo se il rientro graduale è acceso e c'è stata una pausa vera, nelle prime 3 settimane i carichi sono ridotti.
+ */
+function suggerimento(riga, nome, eq, sedute, giorno, scarico) {
+  const misura = misuraVoce(riga);
+  const r = S.impostazioni().rientro && !scarico ? trovaRientro(giorniAllenamento(), giorno) : null;
+  if (r) {
+    const prima = [], dopo = [];
+    for (const s of sedute) if (s.data) (isoDay(new Date(s.data)) < r.ritorno ? prima : dopo).push(s);
+    const hPrima = storico(prima, nome, misura);
+    const rampa = giaAPesoPieno(hPrima, storico(dopo, nome, misura)) ? null : rampaRientro(riga, hPrima, eq, r.n);
     if (rampa) return rampa;
   }
-  const sug = suggerisci(riga, storico(sedute, nome, misuraVoce(riga)), eq, scarico);
-  // dopo una pausa, nelle prime 3 settimane, per un esercizio senza storico non mostro nessuna nota
-  return n <= 3 && sug.tipo === 'primo' ? { ...sug, msg: '' } : sug;
+  return suggerisci(riga, storico(sedute, nome, misura), eq, scarico);
 }
 
-function creaVoce(r0, sedute, w, pers) {
+/** Il rientro graduale: acceso o no, e la pausa trovata (null = nessuna pausa recente). */
+export const statoRientro = () => ({ acceso: !!S.impostazioni().rientro, pausa: trovaRientro(giorniAllenamento(), isoDay()) });
+
+/** Accende o spegne il rientro graduale. Vale subito, anche per le serie ancora da fare dell'allenamento in corso. */
+export function impostaRientro(si) {
+  S.salvaImpostazioni(i => ({ ...i, rientro: !!si }));
+  ricalcolaSuggerimenti();
+}
+
+/** Rifà le proposte dell'allenamento in corso. Le serie fatte e i numeri scritti da te non si toccano, gli allenamenti finiti nemmeno. */
+export function ricalcolaSuggerimenti() {
+  const att = sessioneAttiva();
+  if (!att) return;
+  const sedute = sessioni().filter(x => x.id !== att.id);
+  modSessione(att.id, s => {
+    for (const v of s.voci) {
+      if (v.sets.every(x => x.fatto)) continue;
+      const sug = suggerimento(v, v.ex, v.eq, sedute, isoDay(new Date(s.data)), !!s.scarico);
+      Object.assign(v, { sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo });
+    }
+  });
+}
+
+/** All'avvio: un allenamento aperto con una versione vecchia può avere ancora i pesi ridotti. */
+export function togliRampaVecchia() {
+  if (!S.impostazioni().rientro && sessioneAttiva()?.voci.some(v => v.tipo === 'rampa')) ricalcolaSuggerimenti();
+}
+
+/** L'ultima volta che hai fatto un esercizio prima di una seduta (niente scarico, se si può): la stessa per allenamento e riepilogo. */
+export function voltaPrima(sedute, s, ex, misura) {
+  const prima = sedute.filter(x => x.fine && x.id !== s.id && x.data < s.data);
+  return ultimaVolta(prima.filter(x => !x.scarico), ex, null, misura) || ultimaVolta(prima, ex, null, misura);
+}
+
+function creaVoce(r0, sedute, w, pers) { // w: { giorno, scarico }
   // la misura (ripetizioni o secondi) viene dalla riga: se manca sono ripetizioni, come prima (le schede vecchie non cambiano)
   const misura = misuraVoce(r0);
   const r = { ...r0, misura, ...recuperoDi(r0, S.impostazioni()) };
   const eq = attrezzoDi(r.ex, pers);
-  const sug = suggerimento(r, r.ex, eq, sedute, w.n, w.scarico);
+  const sug = suggerimento(r, r.ex, eq, sedute, w.giorno, w.scarico);
   return {
     ex: r.ex, eq, gruppo: gruppoDi(r.ex, pers), ...(misura === 'sec' ? { misura } : {}),
     serie: r.serie, min: r.min, max: r.max, recMin: r.recMin, recMax: r.recMax,
@@ -117,7 +152,7 @@ export function avviaAllenamento(codice) {
   const imp = S.impostazioni();
   const sc = codice ? imp.schede[codice] : null;
   if (codice && !sc) return null;
-  const w = settimana();
+  const w = { ...settimana(), giorno: isoDay() };
   const sedute = sessioni();
   const pers = esercizi();
   const id = uuid();
@@ -255,7 +290,6 @@ export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {
     const fatte = v.sets.filter(x => x.fatto).length;
     if (fatte >= v.sets.length) return; // tutte le serie sono già fatte: niente da sostituire
     const resto = v.sets.length - fatte;
-    const n = s.settimana || settimana().n;
     // se cambia la misura (es. da ripetizioni a secondi) cambio anche l'intervallo
     const misura = misuraDi(nome, pers);
     // l'intervallo di ripetizioni e il recupero sono quelli dell'esercizio nuovo (es. Military press manubri 8-10), se è in una scheda
@@ -263,7 +297,7 @@ export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {
     const base = propria ? { min: propria.min, max: propria.max }
       : misura === misuraVoce(v) ? { min: v.min, max: v.max } : { min: rigaNuova(misura).min, max: rigaNuova(misura).max };
     Object.assign(base, recuperoDi(propria || { ex: nome, recMin: v.recMin, recMax: v.recMax }, S.impostazioni()));
-    const sug = suggerimento({ serie: resto, ...base, misura }, nome, eq, sedute, n, s.scarico);
+    const sug = suggerimento({ serie: resto, ...base, misura }, nome, eq, sedute, isoDay(new Date(s.data)), s.scarico);
     const nuova = { ...structuredClone(v), ex: nome, eq, gruppo: gruppoDi(nome, pers), serie: resto, nota: '', pulita: true, ...base, misura,
       sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo,
       sets: Array.from({ length: Math.max(resto, sug.reps.length) }, () => ({ kg: null, reps: null, fatto: false })) };
@@ -310,7 +344,7 @@ export function impostaMisura(nome, misura) {
 
 /* ---------- modifiche all'allenamento in corso ---------- */
 
-const settimanaDi = s => ({ n: s.settimana || settimana().n, scarico: !!s.scarico });
+const settimanaDi = s => ({ giorno: isoDay(new Date(s.data)), scarico: !!s.scarico });
 
 /** Aggiunge un esercizio in fondo (o dopo la posizione "dopo"), con i carichi suggeriti dallo storico. */
 export function aggiungiEsercizio(id, nome, dopo = null, misura = null) {
@@ -418,24 +452,34 @@ export function terminaAllenamento(id) {
 
 export function annullaAllenamento(id) { S.elimina('sessione', id); }
 
+/** Il prossimo giorno in calendario (entro una settimana) con quell'esercizio, e la sua riga nella scheda. */
+function prossimaInCalendario(imp, ex, misura, da) {
+  for (let i = 1; i <= 7; i++) {
+    const g = addDaysIso(da, i);
+    const riga = imp.schede[sedutaPrevista(g)]?.righe.find(r => r.ex === ex && misuraVoce(r) === misura);
+    if (riga) return { giorno: g, riga };
+  }
+  return null;
+}
+
 /** Riepilogo di un allenamento finito: statistiche, record e cosa fare la prossima volta. */
 export function riepilogo(s) {
   const sedute = sessioni();
   const imp = S.impostazioni();
   const sc = imp.schede[s.codice];
   const pers = esercizi();
-  // la volta prima = la seduta finita più recente prima di questa con lo stesso esercizio
-  const precedenti = sedute.filter(x => x.fine && x.id !== s.id && x.data < s.data && !x.scarico);
+  const finora = sedute.filter(x => x.data <= s.data);
   const fatti = s.voci.filter(v => serieFatte(v).length);
   const prossima = (fatti.length ? fatti : (sc?.righe || s.voci)).map(v => {
     const misura = misuraVoce(v);
-    // l'intervallo dell'esercizio nella sua scheda (non quello dell'esercizio che ha sostituito)
-    const r = rigaPropria(imp, v.ex, misura, s.codice) || v;
+    // la riga e il giorno della prossima volta in calendario: gli stessi numeri che troverai nell'allenamento
+    const p = prossimaInCalendario(imp, v.ex, misura, isoDay(new Date(s.data)));
+    const r = p?.riga || rigaPropria(imp, v.ex, misura, s.codice) || v;
     const eq = attrezzoDi(v.ex, pers);
-    const sug = suggerimento({ serie: r.serie, min: r.min, max: r.max, misura }, v.ex, eq, sedute.filter(x => x.data <= s.data), s.settimana || settimana().n, false);
+    const sug = suggerimento({ serie: r.serie, min: r.min, max: r.max, misura }, v.ex, eq, finora,
+      p?.giorno || addDaysIso(isoDay(new Date(s.data)), 7), p ? settimana(p.giorno).scarico : false);
     const oggi = serieFatte(v);
-    let prima = null;
-    for (const x of precedenti) { const pv = x.voci.find(y => y.ex === v.ex && misuraVoce(y) === misura); if (pv && serieFatte(pv).length) { prima = serieFatte(pv); break; } }
+    const prima = voltaPrima(sedute, s, v.ex, misura)?.sets || null;
     return { ex: v.ex, kg: sug.kg, reps: sug.reps, tipo: sug.tipo, msg: sug.msg, eq, misura, confronto: oggi.length ? confronto(oggi, prima, misura) : null };
   });
   return { sessione: s, stat: statistiche(s), record: recordBattuti(sedute, s), prossima };
@@ -716,7 +760,6 @@ export function passaAScheda3() {
     imp.calendario = { ...CALENDARIO_BASE };
     imp.avambracci = { ...imp.avambracci, attivo: true, giorno: 4 };
     imp.inizioProgramma = INIZIO_SCHEDA3;
-    imp.senzaRampa = INIZIO_SCHEDA3;
     imp.scheda3 = true;
     return imp;
   });

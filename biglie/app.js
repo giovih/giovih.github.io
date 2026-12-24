@@ -440,6 +440,7 @@ function regola(id, chiave, leggi) {
 const intero = (min, max) => v => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : null; };
 regola("parola", "parola", v => /^[\p{L}\p{N}]+$/u.test(v.trim()) ? v.trim().toLowerCase() : null);
 regola("massimo", "massimo", intero(2, 200));
+regola("bot", "bot", intero(0, 50));
 regola("attesa", "attesa", intero(5, 600));
 regola("lunghezza", "lunghezza", v => v);
 regola("like", "like", intero(10, 100000));

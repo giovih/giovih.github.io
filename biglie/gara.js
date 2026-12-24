@@ -1,9 +1,10 @@
 // Svolgimento della partita: attesa → via → corsa → podio, e da capo.
 import { Mondo, PASSO, casuale, LARGHEZZA } from "./fisica.js";
 import { creaMappa } from "./mappe.js";
+import { BOT } from "./bot.js";
 import { DESTINI, LISTINO, POTERI, REGALI_DA_RE, SORPRESE, listino, riconosci, scegli } from "./poteri.js";
 
-export const REGOLE = { parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media", speciali: true, scatole: true, like: 300, regali: {}, abbinati: {} };
+export const REGOLE = { bot: 0, parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media", speciali: true, scatole: true, like: 300, regali: {}, abbinati: {} };
 const CONTO_VIA = 3;
 const LIMITE_CORSA = 240;
 const CODA_MAX = 500;
@@ -76,7 +77,7 @@ export class Gara {
 
   /** Ricomincia con un'altra mappa, tenendo chi era già dentro. */
   cambiaMappa() {
-    const dentro = [...this.giocatori.values()].map(({ id, nome, foto, colore }) => [id, { id, nome, foto, colore }]);
+    const dentro = [...this.giocatori.values()].filter(g => !g.bot).map(({ id, nome, foto, colore }) => [id, { id, nome, foto, colore }]);
     this.coda = new Map([...dentro, ...this.coda]);
     this.nuova();
   }
@@ -88,6 +89,7 @@ export class Gara {
     const p = { id, nome: pulisciNome(nome), foto, colore: coloreDi(id) };
     if (this.stato === "attesa") {
       if (this.giocatori.has(id)) return "gia";
+      if (this.giocatori.size >= Math.min(this.regole.bot, this.regole.massimo - 1)) this.viaUnBot(); // lascia il posto a una persona
       if (this.giocatori.size < this.regole.massimo) { this.metti(p); return "dentro"; }
     }
     if (this.coda.has(id)) return "gia";
@@ -112,6 +114,29 @@ export class Gara {
   /** Toglie un giocatore e non lo fa più rientrare (nomi offensivi, disturbatori). */
   togli(id) {
     this.banditi.add(id);
+    this.leva(id);
+  }
+
+  viaUnBot() {
+    const b = [...this.giocatori.values()].findLast(g => g.bot);
+    if (b) this.leva(b.id);
+  }
+
+  /** Quando c'è poca gente fa entrare i bot, uno alla volta. In gara ogni tanto saltano. */
+  muoviBot(dt) {
+    if ((this.pausaBot = (this.pausaBot ?? 1) - dt) > 0) return;
+    this.pausaBot = 0.4 + this.caso() * 1.8;
+    if (this.stato === "attesa" && this.giocatori.size < Math.min(this.regole.bot, this.regole.massimo - 1)) {
+      const liberi = BOT.filter(b => !this.giocatori.has(b.id) && !this.banditi.has(b.id));
+      const b = liberi[Math.floor(this.caso() * liberi.length)];
+      if (b) this.metti({ ...b, colore: coloreDi(b.id) });
+    } else if (this.stato === "corsa") {
+      const bot = [...this.giocatori.values()].filter(g => g.bot), b = bot[Math.floor(this.caso() * bot.length)];
+      if (b) this.comanda(b.id, ["salta", "sx", "dx"][Math.floor(this.caso() * 3)]);
+    }
+  }
+
+  leva(id) {
     this.coda.delete(id);
     this.scorta.delete(id);
     this.donatori.delete(id);
@@ -141,6 +166,7 @@ export class Gara {
   }
 
   avanza(dt) {
+    if (this.regole.bot) this.muoviBot(dt);
     const prima = this.conto;
     if (this.conto != null) this.conto -= dt;
 
@@ -366,6 +392,7 @@ export class Gara {
   }
 
   vince(g) {
+    if (g.bot) { this.avvisa("vince", g); return; } // le vittorie dei bot non vanno in classifica
     const v = this.vittorie.get(g.id) ?? { nome: g.nome, colore: g.colore, n: 0 };
     this.vittorie.set(g.id, { nome: g.nome, colore: g.colore, n: v.n + 1 });
     this.avvisa("vince", g);

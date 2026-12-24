@@ -66,6 +66,7 @@ Come "sorgente browser" di OBS: `https://giovih.github.io/biglie/?chat=twitch&ca
 ## File
 - `fisica.js` motore fisico, `mappe.js` tratti e temi, `gara.js` svolgimento della partita (senza DOM, si provano con Node)
 - `poteri.js` poteri, regali (`LISTINO`) e comandi
+- `bot.js` nomi e faccine dei bot che riempiono la pista quando c'è poca gente (si accendono dalla regia, hanno 🤖 nel nome, non contano nelle vittorie)
 - `disegno.js` pista, `chat.js` TikFinity e Twitch, `suoni.js` audio, `app.js` scritte e regia
 - Per aggiungere un ostacolo: una funzione in `TRATTI` e il suo nome in `TITOLI`, dentro `mappe.js`. Ambienti in `TEMI`, regole in `SPECIALI`.
 - Prove: `npm test`

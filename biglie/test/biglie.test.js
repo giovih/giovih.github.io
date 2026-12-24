@@ -309,3 +309,21 @@ test("botole e geyser rimandano su, lo scudo protegge", () => {
     assert.equal(b.y < y - 500, atteso);
   }
 });
+
+test("i bot riempiono la pista, si riconoscono e lasciano il posto alle persone", () => {
+  const g = new Gara({ bot: 10, attesa: 60 }, () => {}, casuale(5));
+  const bot = () => [...g.giocatori.values()].filter(x => x.bot);
+  for (let i = 0; i < 60 * 30; i++) g.avanza(1 / 60);
+  assert.equal(bot().length, 10);
+  assert.ok(bot().every(b => b.nome.includes("🤖") && b.foto));
+  riempi(g, 4);
+  assert.equal(bot().length, 6);
+  assert.equal(g.mondo.biglie.length, 10);
+  riempi(g, 20);
+  assert.equal(bot().length, 0);
+  assert.equal(g.giocatori.size, 20);
+  g.vince({ id: "bot:1", nome: "x", bot: true });
+  assert.equal(g.vittorie.size, 0);
+  g.cambiaMappa();
+  assert.equal(g.giocatori.size, 20);
+});

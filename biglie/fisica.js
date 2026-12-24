@@ -137,6 +137,7 @@ export class Mondo {
     const { tempesta } = this.regola, g = GRAVITA * this.regola.gravita;
     let vento = this.t < this.ventoFino ? this.vento : 0;
     if (tempesta && this.aperto) vento += tempesta * Math.sin(this.t * 0.9) * Math.sin(this.t * 0.37 + 1);
+    for (const b of B) { b.px = b.x; b.py = b.y; }
     this.rMax = 0;
     if (this.nuvole.length) this.nuvole = this.nuvole.filter(n => this.t < n.fino);
     if (this.buco && this.t >= this.buco.fino) this.buco = null;

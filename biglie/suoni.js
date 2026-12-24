@@ -1,5 +1,5 @@
 // Suoni generati dal browser: nessun file audio, nessun problema di diritti in live.
-let ctx, uscita, forza = 1, acceso = true, ultimoUrto = 0;
+let ctx, uscita, forza = 1, pubblico = true, acceso = true, ultimoUrto = 0;
 
 /** Il browser permette l'audio solo dopo un clic o un tasto. */
 export function sveglia() {
@@ -17,6 +17,7 @@ export function sveglia() {
   if (ctx.state === "suspended") ctx.resume();
 }
 export const accendi = si => { acceso = si; };
+export const conPubblico = si => { pubblico = si; };
 
 function nota(freq, durata, { tipo = "triangle", volume = 0.3, dopo = 0, scivola = 1 } = {}) {
   if (!acceso || !ctx || ctx.state !== "running") return;
@@ -90,6 +91,7 @@ function gola(da, a, durata, vocale, { volume = 0.3, dopo = 0, ruvida = 0 } = {}
 
 /** Il pubblico che urla: tante gole insieme, ognuna un po' diversa. */
 function folla(vocale = "e", durata = 1.4, quante = 9, dopo = 0) {
+  if (!pubblico) { applausi(Math.min(durata, 1.2), dopo); return; }
   for (let i = 0; i < quante; i++) {
     const f = 190 + Math.random() * 330;
     gola(f, f * (1.15 + Math.random() * 0.3), durata * (0.7 + Math.random() * 0.4), vocale, { volume: 0.55 / Math.sqrt(quante) / 2, dopo: dopo + Math.random() * 0.18 });
@@ -202,11 +204,18 @@ const EFFETTI = {
 };
 export const effetto = nome => EFFETTI[nome]?.();
 
-/** Voce del browser che urla il regalo e ringrazia. */
-export function parla(testo) {
+// ---------- voce che ringrazia ----------
+const bravura = v => (/natural|online/i.test(v.name) ? 3 : /google|enhanced|premium/i.test(v.name) ? 2 : 1);
+/** Le voci italiane del browser, dalla più naturale. */
+export const voci = () => (window.speechSynthesis?.getVoices() ?? []).filter(v => /^it/i.test(v.lang)).sort((a, b) => bravura(b) - bravura(a));
+export const naturale = v => bravura(v) === 3;
+
+/** Dice una frase con la voce scelta, o con la migliore che c'è. */
+export function parla(testo, quale = "") {
   const v = window.speechSynthesis;
   if (!v || v.pending) return;   // se sta già parlando e c'è una frase in coda, salta
-  const u = new SpeechSynthesisUtterance(testo);
-  u.lang = "it-IT"; u.rate = 1.15; u.pitch = 1.35; u.volume = 1;
+  const u = new SpeechSynthesisUtterance(testo), lista = voci();
+  u.voice = lista.find(x => x.name === quale) ?? lista[0] ?? null;
+  u.lang = "it-IT"; u.rate = 1.05;
   v.speak(u);
 }

@@ -5,13 +5,14 @@ import { collega } from "./chat.js";
 import { POTERI, LISTINO, FIGURE, SORPRESE, leggiComando, normale, scegli } from "./poteri.js";
 import * as suoni from "./suoni.js";
 
-const $ = id => document.getElementById(id);
-const palco = $("palco"), corpo = document.body;
+// il palco può stare in un'altra finestra: gli elementi si cercano anche lì
+const palco = document.getElementById("palco"), corpo = document.body, spazio = document.getElementById("spazio");
+const $ = id => document.getElementById(id) ?? spazio.querySelector("#" + id);
 
 // ---------- memoria ----------
 const CHIAVE = "biglie.v1";
 const memoria = (() => { try { return JSON.parse(localStorage.getItem(CHIAVE)) ?? {}; } catch { return {}; } })();
-const scelte = { fonte: "tiktok", canale: "", formato: "verticale", suoni: true, urla: true, ...memoria.scelte, sconosciuti: memoria.scelte?.sconosciuti ?? [] };
+const scelte = { fonte: "tiktok", canale: "", formato: "verticale", suoni: true, urla: true, voce: "", pubblico: true, ...memoria.scelte, sconosciuti: memoria.scelte?.sconosciuti ?? [] };
 const regole = { ...REGOLE, ...memoria.regole };
 
 // per OBS: ?chat=twitch&canale=nome&formato=orizzontale&pulito=1
@@ -102,7 +103,7 @@ function giraAnnunci(ora) {
   e.hidden = false;
   e.style.animation = "none"; void e.offsetWidth; e.style.animation = "";
   a.suono?.();
-  if (scelte.urla && scelte.suoni && a.voce) suoni.parla(a.voce);
+  if (scelte.urla && scelte.suoni && a.voce) suoni.parla(a.voce, scelte.voce);
 }
 
 /** La figura del regalo: quella di regali.webp, o l'immagine mandata da TikTok, o l'emoji. */
@@ -320,7 +321,7 @@ function binario() {
 
 // ---------- misure ----------
 function misura() {
-  const s = $("spazio"), orizzontale = scelte.formato === "orizzontale", forma = orizzontale ? 16 / 9 : 9 / 16;
+  const s = spazio, orizzontale = scelte.formato === "orizzontale", forma = orizzontale ? 16 / 9 : 9 / 16;
   const w = Math.floor(Math.min(s.clientWidth, s.clientHeight * forma)), h = Math.floor(w / forma);
   palco.style.width = w + "px"; palco.style.height = h + "px";
   palco.classList.toggle("orizzontale", orizzontale);
@@ -329,7 +330,45 @@ function misura() {
   $("pista").style.width = lw + "px"; $("pista").style.height = h + "px";
   disegno.misura(lw, h);
 }
-new ResizeObserver(misura).observe($("spazio"));
+new ResizeObserver(misura).observe(spazio);
+
+// ---------- finestra per la live: solo il gioco, già nel formato giusto. La regia resta qui. ----------
+let vetrina = null;
+function apriVetrina() {
+  if (vetrina) { vetrina.close(); return; }
+  const orizzontale = scelte.formato === "orizzontale";
+  const h = orizzontale ? Math.min(720, Math.round((screen.availWidth - 40) * 9 / 16)) : Math.min(1280, screen.availHeight - 90), w = Math.round(orizzontale ? h * 16 / 9 : h * 9 / 16);
+  const f = window.open("", "biglie-live", `popup,width=${w},height=${h},left=20,top=0`);
+  if (!f) { alert("Il browser ha bloccato la finestra. Consenti i popup per questa pagina e riprova."); return; }
+  vetrina = f;
+  const d = f.document;
+  d.title = "Corsa di biglie LIVE";
+  d.documentElement.lang = "it";
+  const base = d.createElement("base");
+  base.href = location.href;
+  d.head.append(base, ...[...document.querySelectorAll("style, link[rel=stylesheet]")].map(e => d.importNode(e, true)));
+  d.body.className = "vetrina";
+  d.body.append(spazio);
+  corpo.classList.add("fuori");
+  corpo.classList.remove("pulito");
+  $("vetrina").textContent = "Riporta qui il gioco";
+  f.addEventListener("resize", misura);
+  f.addEventListener("pagehide", chiudiVetrina);
+  d.querySelector("link")?.addEventListener("load", misura);
+  misura();
+  gira();
+}
+function chiudiVetrina() {
+  if (!vetrina) return;
+  vetrina = null;
+  corpo.prepend(spazio);
+  corpo.classList.remove("fuori");
+  $("vetrina").textContent = "Apri la finestra per la live";
+  misura();
+  gira();
+}
+$("vetrina").onclick = apriVetrina;
+addEventListener("pagehide", () => vetrina?.close());
 
 // ---------- regia ----------
 function elenco() {
@@ -354,7 +393,7 @@ $("mostra").onclick = () => pulito(false);
 addEventListener("keydown", e => {
   suoni.sveglia();
   if (e.target.closest?.("input, select") || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key.toLowerCase() === "r") pulito(!corpo.classList.contains("pulito"));
+  if (e.key.toLowerCase() === "r" && !vetrina) pulito(!corpo.classList.contains("pulito"));
 });
 addEventListener("pointerdown", suoni.sveglia);
 let fermo;
@@ -395,9 +434,9 @@ regola("massimo", "massimo", intero(2, 200));
 regola("attesa", "attesa", intero(5, 600));
 regola("lunghezza", "lunghezza", v => v);
 regola("like", "like", intero(10, 100000));
-for (const [id, dove, chiave] of [["scatole", gara.regole, "scatole"], ["speciali", gara.regole, "speciali"], ["urla", scelte, "urla"]]) {
+for (const [id, dove, chiave] of [["scatole", gara.regole, "scatole"], ["speciali", gara.regole, "speciali"], ["urla", scelte, "urla"], ["pubblico", scelte, "pubblico"]]) {
   $("r-" + id).checked = dove[chiave];
-  $("r-" + id).onchange = e => { dove[chiave] = e.target.checked; salva(); };
+  $("r-" + id).onchange = e => { dove[chiave] = e.target.checked; suoni.conPubblico(scelte.pubblico); salva(); };
 }
 
 // prove: su qualcuno che sta giocando, o su un giocatore finto se non c'è nessuno
@@ -455,6 +494,20 @@ $("provaLike").onclick = () => gara.metteLike(gara.regole.like);
 
 $("r-formato").value = scelte.formato;
 $("r-formato").onchange = e => { scelte.formato = e.target.value; misura(); salva(); };
+// voci: il browser le carica con calma e avvisa quando ci sono
+function mostraVoci() {
+  const lista = suoni.voci();
+  $("r-voce").replaceChildren(opzione("", lista[0] ? `La migliore (${lista[0].name.replace(/ - .*/, "")})` : "Nessuna voce italiana"), ...lista.map(v => opzione(v.name, v.name.replace(/ - .*/, ""))));
+  $("r-voce").value = lista.some(v => v.name === scelte.voce) ? scelte.voce : "";
+  $("aiutoVoce").hidden = lista.some(suoni.naturale);
+}
+mostraVoci();
+window.speechSynthesis?.addEventListener?.("voiceschanged", mostraVoci);
+$("r-voce").onchange = e => { scelte.voce = e.target.value; salva(); provaVoce(); };
+const provaVoce = () => { window.speechSynthesis?.cancel(); suoni.parla("Rosa! Grazie Giulia!", scelte.voce); };
+$("provaVoce").onclick = provaVoce;
+suoni.conPubblico(scelte.pubblico);
+
 $("r-suoni").checked = scelte.suoni;
 suoni.accendi(scelte.suoni);
 $("r-suoni").onchange = e => { scelte.suoni = e.target.checked; suoni.accendi(scelte.suoni); salva(); };
@@ -494,17 +547,23 @@ if (url.get("chat")) attacca();
 // ---------- ciclo ----------
 colora();
 misura();
-let prima = performance.now();
-function ciclo(ora) {
-  const dt = Math.min(0.1, Math.max(0, (ora - prima) / 1000));
-  prima = ora;
-  gara.avanza(dt);
-  disegno.fotogramma(gara, dt);
-  scritte(ora);
-  giraAnnunci(ora);
-  requestAnimationFrame(ciclo);
+let prima = performance.now(), turno = 0;
+/** I fotogrammi li scandisce la finestra in cui si vede il gioco: quando cambia, il ciclo riparte da lì. */
+function gira() {
+  const mio = ++turno, f = vetrina ?? window, scarto = f.performance.timeOrigin - performance.timeOrigin; // ogni finestra ha il suo orologio
+  const ciclo = t => {
+    if (mio !== turno) return;
+    f.requestAnimationFrame(ciclo);
+    const ora = t + scarto, dt = Math.min(0.1, Math.max(0, (ora - prima) / 1000));
+    prima = ora;
+    gara.avanza(dt);
+    disegno.fotogramma(gara, dt);
+    scritte(ora);
+    giraAnnunci(ora);
+  };
+  f.requestAnimationFrame(ciclo);
 }
-document.fonts.load('20px "Archivo Black"').catch(() => {}).finally(() => requestAnimationFrame(ciclo));
+document.fonts.load('20px "Archivo Black"').catch(() => {}).finally(() => gira());
 
 // lo schermo non si spegne durante la live
 const sveglio = () => { if (!document.hidden) navigator.wakeLock?.request("screen").catch(() => {}); };

@@ -46,6 +46,12 @@
     </header>
 
     <fieldset>
+      <legend>Finestra per la live</legend>
+      <p class="aiuto">Apre solo il gioco, già nel formato giusto. In LIVE Studio cattura quella finestra, senza ingrandire. La regia resta qui.</p>
+      <button id="vetrina" type="button" class="forte">Apri la finestra per la live</button>
+    </fieldset>
+
+    <fieldset>
       <legend>Chat della live</legend>
       <div class="scelta" role="radiogroup" aria-label="Piattaforma">
         <label><input type="radio" name="fonte" value="tiktok"> TikTok</label>
@@ -87,7 +93,13 @@
         <button id="provaLike" type="button">Prova like</button>
       </div>
       <label class="riga">Scatole a sorpresa <input id="r-scatole" type="checkbox"></label>
-      <label class="riga">Voce che urla i regali <input id="r-urla" type="checkbox"></label>
+      <label class="riga">Voce che ringrazia <input id="r-urla" type="checkbox"></label>
+      <div class="insieme">
+        <select id="r-voce" aria-label="Quale voce"></select>
+        <button id="provaVoce" type="button">Ascolta</button>
+      </div>
+      <p id="aiutoVoce" class="aiuto" hidden>Questo browser non ha voci naturali. Se apri il gioco con Microsoft Edge trovi Isabella, Elsa e Diego, che sembrano persone vere.</p>
+      <label class="riga">Pubblico che urla <input id="r-pubblico" type="checkbox"></label>
     </fieldset>
 
     <fieldset>

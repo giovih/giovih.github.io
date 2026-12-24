@@ -48,9 +48,10 @@ Su Twitch valgono i bit (1 bit = 1 moneta) e gli abbonamenti (250). Follow e lik
 1. Installa e apri **TikFinity** sul computer, accedi e collega la tua live.
 2. Apri il gioco in Chrome sullo stesso computer, scegli TikTok e premi **Collega**.
    Se Chrome chiede di accedere alla rete locale, premi **Consenti**.
-3. Premi `R` per nascondere la regia e cattura la finestra con TikTok LIVE Studio o OBS.
+3. Premi **Apri la finestra per la live** e cattura quella con TikTok LIVE Studio o OBS: è già 9:16, non va ingrandita. La regia resta nell'altra finestra.
 
-La finestra deve restare visibile: se è ridotta a icona il browser ferma il gioco.
+La finestra del gioco deve restare visibile: se è ridotta a icona o del tutto coperta il browser la ferma. Se il computer non sta al passo, il gioco abbassa da solo la risoluzione.
+La voce che ringrazia è quella del browser: con Microsoft Edge ci sono voci italiane molto più naturali.
 
 ## In live su Twitch
 Scegli Twitch, scrivi il canale e premi **Collega**. Non servono password.

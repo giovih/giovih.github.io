@@ -139,6 +139,10 @@ body { background: var(--nero); color: #f3f3f5; font: 500 15px/1.4 Barlow, syste
 /* ---------- regia: solo per chi conduce ---------- */
 #regia { width: var(--regia); flex: none; overflow-y: auto; background: #22242b; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 body.pulito #regia { display: none; }
+body.fuori #regia { width: min(100%, 420px); margin: auto; height: 100%; }
+body.fuori #nascondi { display: none; }
+body.vetrina { height: 100vh; }
+body.vetrina #spazio { height: 100%; }
 #regia header { display: flex; justify-content: space-between; align-items: center; }
 #regia h2 { font-size: 19px; }
 #regia fieldset { border: 0; padding: 14px; background: #2b2e37; border-radius: 8px; display: grid; gap: 10px; min-width: 0; }

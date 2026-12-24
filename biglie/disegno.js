@@ -1,10 +1,33 @@
-// Disegno della pista su canvas. Legge lo stato della gara e non lo cambia mai.
-import { LARGHEZZA, BORDO, velNastro } from "./fisica.js";
+// Disegno della pista su canvas. Legge lo stato della gara e lo lascia com'è.
+import { LARGHEZZA, BORDO, PASSO, muovi, velNastro } from "./fisica.js";
 import { Y_CANCELLO } from "./mappe.js";
 
 const LATO = 128;                  // lato delle figurine delle biglie, in pixel
 const figurine = new WeakMap();
 const foto = new Map();
+const etichette = new Map();       // nomi già disegnati: scriverli da capo a ogni fotogramma costa troppo
+
+// La live non mostra più di così: oltre, si sprecano pixel e il computer va a scatti.
+const LARGO_MAX = { verticale: 720, orizzontale: 1230 };
+const QUALITA = [1, 0.85, 0.72], LARGO_MIN = 480;
+
+function etichetta(testo, corpo, scala, colore, bordo) {
+  const px = Math.max(8, Math.round(corpo * scala)), chiave = `${testo}|${px}|${colore}|${bordo}`;
+  let e = etichette.get(chiave);
+  if (!e) {
+    if (etichette.size > 800) etichette.clear();
+    const tela = document.createElement("canvas"), c = tela.getContext("2d"), font = `700 ${px}px Barlow, sans-serif`, orlo = bordo ? 6 * scala : 0;
+    c.font = font;
+    const l = c.measureText(testo).width;
+    tela.width = Math.ceil(l + orlo * 2 + 4); tela.height = Math.ceil(px * 1.4 + orlo);
+    c.font = font; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+    if (bordo) { c.lineWidth = orlo; c.strokeStyle = bordo; c.strokeText(testo, tela.width / 2, tela.height / 2); }
+    c.fillStyle = colore; c.fillText(testo, tela.width / 2, tela.height / 2);
+    e = { tela, l: l / scala };
+    etichette.set(chiave, e);
+  }
+  return e;
+}
 
 function caricaFoto(url) {
   if (!foto.has(url)) {
@@ -148,13 +171,24 @@ function ostacolo(c, o, tema, t) {
 }
 
 export class Disegno {
-  constructor(tela) { this.tela = tela; this.c = tela.getContext("2d"); this.cam = null; }
+  constructor(tela) { this.tela = tela; this.c = tela.getContext("2d", { alpha: false }); this.cam = null; this.qualita = 0; this.lento = this.buono = 0; }
 
   misura(w, h) {
-    const d = Math.min(2, window.devicePixelRatio || 1);
-    this.tela.width = Math.round(w * d); this.tela.height = Math.round(h * d);
+    this.misure = [w, h];
+    const d = Math.min(this.tela.ownerDocument.defaultView?.devicePixelRatio || 1, LARGO_MAX[h > w ? "verticale" : "orizzontale"] / w), q = Math.max(d * QUALITA[this.qualita], Math.min(d, LARGO_MIN / w));
+    this.tela.width = Math.round(w * q); this.tela.height = Math.round(h * q);
     this.scala = this.tela.width / LARGHEZZA;
     this.alto = this.tela.height / this.scala;      // altezza visibile in unità di gioco
+  }
+
+  /** Se il computer non sta al passo per un paio di secondi, abbassa la risoluzione. */
+  adatta(dt) {
+    if (dt > 0.09) return;         // finestra coperta o appena riaperta: non conta
+    this.media = (this.media ?? 1 / 60) * 0.97 + dt * 0.03;
+    this.lento = this.media > 1 / 48 ? this.lento + dt : 0;
+    if (this.lento < 2 || this.qualita >= QUALITA.length - 1) return;
+    this.qualita++; this.lento = 0; this.media = 1 / 60;
+    this.misura(...this.misure);
   }
 
   /** La telecamera segue chi è in testa e si ferma sul traguardo. */
@@ -173,6 +207,17 @@ export class Disegno {
 
   fotogramma(gara, dt) {
     if (!this.scala) return;
+    this.adatta(dt);
+    // la fisica va a passi fissi: si disegna la posizione intermedia, se no a 75 o 144 Hz il moto trema
+    const { mondo } = gara, k = Math.min(1, gara.avanzo / PASSO), vere = mondo.biglie.map(b => [b, b.x, b.y]);
+    for (const [b, x, y] of vere) if (b.px != null && Math.abs(x - b.px) + Math.abs(y - b.py) < 40) { b.x = b.px + (x - b.px) * k; b.y = b.py + (y - b.py) * k; }
+    for (const o of mondo.mobili) muovi(o, mondo.t - (1 - k) * PASSO);
+    this.disegna(gara, dt);
+    for (const [b, x, y] of vere) { b.x = x; b.y = y; }
+    for (const o of mondo.mobili) muovi(o, mondo.t);
+  }
+
+  disegna(gara, dt) {
     this.telecamera(gara, dt);
     const { c, scala } = this, { mappa, mondo } = gara, tema = mappa.tema, t = mondo.t;
     const trema = Math.max(0, (this.scossa ?? 0) - performance.now()) / 1000;
@@ -410,8 +455,8 @@ export class Disegno {
       const b = g.biglia, primo = g === inTesta;
       if (b.y < su || b.y > giu + 40) return;
       const corpo = primo ? 34 : i < 5 ? 27 : 23;
-      c.font = `700 ${corpo}px Barlow, sans-serif`;
-      const l = c.measureText(g.nome).width + (primo ? 28 : 6), a = corpo * 1.05;
+      const scritta = etichetta(g.nome, corpo, this.scala, primo ? "#17181d" : "#fff", primo ? null : tema.ombra);
+      const l = scritta.l + (primo ? 28 : 6), a = corpo * 1.05;
       const x = Math.max(BORDO + l / 2, Math.min(LARGHEZZA - BORDO - l / 2, b.x)), y = b.y - b.r - a / 2 - (primo ? 10 : 2) - (g.re || gara.donatori.get(g.id)?.re ? b.r * 0.9 : 0);
       // un nome che coprirebbe quello di chi è più avanti non si scrive
       if (presi.some(p => Math.abs(p.x - x) < (p.l + l) / 2 && Math.abs(p.y - y) < (p.a + a) / 2)) return;
@@ -419,12 +464,9 @@ export class Disegno {
       if (primo) {
         c.fillStyle = tema.pieno;
         c.beginPath(); c.roundRect(x - l / 2, y - a / 2 - 3, l, a + 6, 8); c.fill();
-        c.fillStyle = "#17181d";
-      } else {
-        c.lineWidth = 6; c.strokeStyle = tema.ombra; c.strokeText(g.nome, x, y);
-        c.fillStyle = "#fff";
       }
-      c.fillText(g.nome, x, y + 1);
+      const tl = scritta.tela.width / this.scala, ta = scritta.tela.height / this.scala;
+      c.drawImage(scritta.tela, x - tl / 2, y + 1 - ta / 2, tl, ta);
     });
   }
 

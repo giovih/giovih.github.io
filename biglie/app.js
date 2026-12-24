@@ -553,6 +553,21 @@ $("collega").onclick = () => scollega ? stacca() : attacca();
 mostraFonte();
 if (url.get("chat")) attacca();
 
+// ---------- quanto va veloce il gioco, e perché rallenta ----------
+function senzaScheda() {
+  try {
+    const g = document.createElement("canvas").getContext("webgl"), i = g?.getExtension("WEBGL_debug_renderer_info");
+    return !g || /swiftshader|software|basic render|llvmpipe/i.test(g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER));
+  } catch { return false; }
+}
+const lentoDaSolo = senzaScheda();
+setInterval(() => {
+  if (!disegno.media || corpo.classList.contains("pulito")) return;
+  const fps = Math.round(1 / disegno.media), t = $("pista");
+  scrivi($("andatura"), `Va a ${fps} fotogrammi al secondo, ${t.width} x ${t.height}.` + (lentoDaSolo ? " Il browser non usa la scheda grafica: nelle impostazioni, sezione Sistema, attiva l'accelerazione grafica e riavvialo."
+    : fps < 45 ? " È lento: collega il caricatore, spegni il risparmio energetico del browser e chiudi le altre schede." : ""));
+}, 1000);
+
 // ---------- ciclo ----------
 colora();
 misura();

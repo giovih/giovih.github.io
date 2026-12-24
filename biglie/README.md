@@ -56,7 +56,7 @@ Su Twitch valgono i bit (1 bit = 1 moneta) e gli abbonamenti (250). Follow e lik
    Se Chrome chiede di accedere alla rete locale, premi **Consenti**.
 3. Premi **Apri la finestra per la live** e cattura quella con TikTok LIVE Studio o OBS: è già 9:16, non va ingrandita. La regia resta nell'altra finestra.
 
-La finestra del gioco deve restare visibile: se è ridotta a icona o del tutto coperta il browser la ferma. Se il computer non sta al passo, il gioco abbassa da solo la risoluzione.
+La finestra del gioco deve restare visibile: se è ridotta a icona o del tutto coperta il browser la ferma. Se il computer non sta al passo, il gioco abbassa da solo la risoluzione e la rialza appena può; la regia mostra quanto va veloce.
 La voce che ringrazia è quella del browser: con Microsoft Edge ci sono voci italiane molto più naturali.
 
 ## In live su Twitch

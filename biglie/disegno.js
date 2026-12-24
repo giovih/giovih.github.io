@@ -2,13 +2,14 @@
 import { LARGHEZZA, BORDO, PASSO, attivo, muovi, velNastro } from "./fisica.js";
 import { Y_CANCELLO } from "./mappe.js";
 
-const LATO = 128;                  // lato delle figurine delle biglie, in pixel
+const LATO = 128;                  // lato del disegno di una biglia, poi portato alla misura dello schermo
+const STRISCIA = 256;              // altezza in pixel delle strisce di sfondo
 const figurine = new WeakMap();
 const foto = new Map();
 const etichette = new Map();       // nomi già disegnati: scriverli da capo a ogni fotogramma costa troppo
 
 // La live non mostra più di così: oltre, si sprecano pixel e il computer va a scatti.
-const LARGO_MAX = { verticale: 720, orizzontale: 1230 };
+const LARGO_MAX = { verticale: 1080, orizzontale: 1230 };
 const QUALITA = [1, 0.85, 0.72], LARGO_MIN = 480;
 
 function etichetta(testo, corpo, scala, colore, bordo) {
@@ -23,7 +24,7 @@ function etichetta(testo, corpo, scala, colore, bordo) {
     c.font = font; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
     if (bordo) { c.lineWidth = orlo; c.strokeStyle = bordo; c.strokeText(testo, tela.width / 2, tela.height / 2); }
     c.fillStyle = colore; c.fillText(testo, tela.width / 2, tela.height / 2);
-    e = { tela, l: l / scala };
+    e = { tela: pronta(tela), l: l / scala };
     etichette.set(chiave, e);
   }
   return e;
@@ -45,17 +46,28 @@ export function scuro(hex) {
   return (n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 < 140;
 }
 
-function figurina(g) {
+/** Immagine pronta e immutabile: il browser la copia molto più in fretta di una tela. */
+function pronta(tela) {
+  const o = new OffscreenCanvas(tela.width, tela.height);
+  o.getContext("2d").drawImage(tela, 0, 0);
+  return o.transferToImageBitmap();
+}
+
+/** La biglia già disegnata alla misura esatta dello schermo: rimpicciolirla a ogni fotogramma costa troppo. */
+function figurina(g, scala) {
+  const b = g.biglia, lato = Math.max(12, Math.ceil(2 * b.base * (b.r > b.base * 1.15 ? 1.45 : 1) * scala));
   const img = g.foto ? caricaFoto(g.foto) : null;
-  const pronta = !!(img && img.complete && img.naturalWidth);
+  const conFoto = !!(img && img.complete && img.naturalWidth);
   const gia = figurine.get(g);
-  if (gia && gia.pronta === pronta) return gia.tela;
+  if (gia && gia.conFoto === conFoto && gia.lato === lato) return gia.immagine;
   const tela = document.createElement("canvas");
-  tela.width = tela.height = LATO;
+  tela.width = tela.height = lato;
   const c = tela.getContext("2d"), m = LATO / 2;
+  c.scale(lato / LATO, lato / LATO);
+  c.imageSmoothingQuality = "high";
   c.beginPath(); c.arc(m, m, m - 1, 0, 7); c.fillStyle = "#17181d"; c.fill();
   c.beginPath(); c.arc(m, m, m - 6, 0, 7); c.fillStyle = g.colore; c.fill();
-  if (pronta) {
+  if (conFoto) {
     c.save();
     c.beginPath(); c.arc(m, m, m - 13, 0, 7); c.clip();
     const l = Math.min(img.naturalWidth, img.naturalHeight), d = LATO - 26;
@@ -67,8 +79,10 @@ function figurina(g) {
     c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText([...g.nome][0].toUpperCase(), m, m + LATO * 0.04);
   }
-  figurine.set(g, { pronta, tela });
-  return tela;
+  gia?.immagine.close();
+  const immagine = pronta(tela);
+  figurine.set(g, { conFoto, lato, immagine });
+  return immagine;
 }
 
 function trama(c, tema, su, giu) {
@@ -171,7 +185,7 @@ function ostacolo(c, o, tema, t) {
 }
 
 export class Disegno {
-  constructor(tela) { this.tela = tela; this.c = tela.getContext("2d", { alpha: false }); this.cam = null; this.qualita = 0; this.lento = this.buono = 0; }
+  constructor(tela) { this.tela = tela; this.c = tela.getContext("2d", { alpha: false }); this.cam = null; this.qualita = 0; this.lento = this.bene = 0; this.pausa = 0; this.prova = null; }
 
   misura(w, h) {
     this.misure = [w, h];
@@ -181,14 +195,26 @@ export class Disegno {
     this.alto = this.tela.height / this.scala;      // altezza visibile in unità di gioco
   }
 
-  /** Se il computer non sta al passo per un paio di secondi, abbassa la risoluzione. */
+  /**
+   * Se il computer non sta al passo abbassa la risoluzione, ma solo se serve davvero: quando i fotogrammi non
+   * aumentano (li frena il browser o la cattura) la rimette com'era. Se poi va bene per un po', la rialza.
+   */
   adatta(dt) {
-    if (dt > 0.09) return;         // finestra coperta o appena riaperta: non conta
-    this.media = (this.media ?? 1 / 60) * 0.97 + dt * 0.03;
-    this.lento = this.media > 1 / 48 ? this.lento + dt : 0;
-    if (this.lento < 2 || this.qualita >= QUALITA.length - 1) return;
-    this.qualita++; this.lento = 0; this.media = 1 / 60;
-    this.misura(...this.misure);
+    if (dt > 0.2) return;          // finestra coperta o appena riaperta: non conta
+    this.media = (this.media ?? 1 / 60) * 0.98 + dt * 0.02;
+    const cambia = q => { this.qualita = q; this.lento = this.bene = 0; this.misura(...this.misure); };
+    this.pausa = Math.max(0, this.pausa - dt);
+    if (this.prova) {
+      if ((this.prova.manca -= dt) > 0) return;
+      const inutile = this.media > this.prova.media * 0.87;
+      this.prova = null;
+      if (inutile) { cambia(this.qualita - 1); this.pausa = 60; }
+      return;
+    }
+    this.lento = this.media > 1 / 45 ? this.lento + dt : 0;
+    this.bene = this.media < 1 / 55 ? this.bene + dt : 0;
+    if (this.lento > 3 && !this.pausa && this.qualita < QUALITA.length - 1) { this.prova = { manca: 4, media: this.media }; cambia(this.qualita + 1); }
+    else if (this.bene > 15 && this.qualita > 0) cambia(this.qualita - 1);
   }
 
   /** La telecamera segue chi è in testa e si ferma sul traguardo. */
@@ -221,18 +247,16 @@ export class Disegno {
     this.telecamera(gara, dt);
     const { c, scala } = this, { mappa, mondo } = gara, tema = mappa.tema, t = mondo.t;
     const trema = Math.max(0, (this.scossa ?? 0) - performance.now()) / 1000;
-    const su = this.cam + (trema ? (Math.random() - 0.5) * 34 * trema : 0), giu = su + this.alto;
+    const su = Math.round((this.cam + (trema ? (Math.random() - 0.5) * 34 * trema : 0)) * scala) / scala, giu = su + this.alto;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = tema.sfondo;
-    c.fillRect(0, 0, this.tela.width, this.tela.height);
+    this.fondale(mappa, tema, Math.round(su * scala));
     c.setTransform(scala, 0, 0, scala, 0, -su * scala);
-    trama(c, tema, su, giu);
     for (const z of mappa.zone) if (z.y2 > su && z.y1 < giu) this.zona(z, tema, t);
     this.traguardo(mappa, tema, giu);
 
     c.lineCap = "round"; c.lineJoin = "round";
     for (const p of mappa.portali) this.portale(p, su, giu, t);
-    const visibili = mappa.ostacoli.filter(o => o.tipo === "seg"
+    const visibili = this.vivi.filter(o => o.tipo === "seg"
       ? Math.max(o.ay, o.by) > su - 60 && Math.min(o.ay, o.by) < giu + 60
       : o.y + o.r > su - 60 && o.y - o.r < giu + 60);
     c.save();
@@ -306,6 +330,43 @@ export class Disegno {
     c.restore();
   }
 
+  /** Sfondo, ombre e ostacoli fermi: disegnati una volta a strisce, poi si fanno solo scorrere. */
+  fondale(mappa, tema, su) {
+    const { c, scala } = this, w = this.tela.width, h = this.tela.height;
+    if (this.strisce?.mappa !== mappa || this.strisce.w !== w || this.strisce.h !== h) {
+      for (const s of this.strisce?.fatte.values() ?? []) s.close();
+      this.strisce = { mappa, w, h, fatte: new Map() };
+      // quello che si muove, o che sta sopra una zona animata, si disegna ogni volta
+      const inZona = o => { const su = o.tipo === "seg" ? Math.min(o.ay, o.by) - o.s : o.y - o.r, giu = o.tipo === "seg" ? Math.max(o.ay, o.by) + o.s : o.y + o.r; return mappa.zone.some(z => z.y1 < giu + 20 && z.y2 > su - 20); };
+      const fermo = o => !(o.moto || o.nastro || o.giro || o.spinta || o.perno) && !inZona(o);
+      this.fermi = mappa.ostacoli.filter(fermo);
+      this.vivi = mappa.ostacoli.filter(o => !fermo(o));
+    }
+    const { fatte } = this.strisce;
+    for (let i = Math.floor(su / STRISCIA); i * STRISCIA < su + h; i++) {
+      if (!fatte.has(i)) {
+        if (fatte.size > h / STRISCIA + 4) { const [k, s] = fatte.entries().next().value; s.close(); fatte.delete(k); }
+        fatte.set(i, this.striscia(tema, i, w));
+      }
+      c.drawImage(fatte.get(i), 0, i * STRISCIA - su);
+    }
+  }
+
+  striscia(tema, i, w) {
+    const o = new OffscreenCanvas(w, STRISCIA), c = o.getContext("2d", { alpha: false }), { scala } = this;
+    c.fillStyle = tema.sfondo; c.fillRect(0, 0, w, STRISCIA);
+    c.setTransform(scala, 0, 0, scala, 0, -i * STRISCIA);
+    const su = i * STRISCIA / scala, giu = su + STRISCIA / scala;
+    trama(c, tema, su, giu);
+    c.lineCap = "round"; c.lineJoin = "round";
+    const qui = this.fermi.filter(o => o.tipo === "seg" ? Math.max(o.ay, o.by) > su - 60 && Math.min(o.ay, o.by) < giu + 60 : o.y + o.r > su - 60 && o.y - o.r < giu + 60);
+    c.save(); c.translate(7, 11); c.strokeStyle = c.fillStyle = tema.ombra;
+    for (const x of qui) sagoma(c, x);
+    c.restore();
+    for (const x of qui) ostacolo(c, x, tema, 0);
+    return o.transferToImageBitmap();
+  }
+
   zona(z, tema, t) {
     if (z.getto) { this.c.lineCap = this.c.lineJoin = "round"; this.geyser(z, tema, t); return; }
     const { c } = this, w = z.x2 - z.x1, h = z.y2 - z.y1;
@@ -355,18 +416,24 @@ export class Disegno {
 
   /** Buio con un alone di luce attorno a ogni biglia (su una tela piccola, costa poco). */
   buio(gara, su, giu) {
-    const m = this.maschera ??= document.createElement("canvas"), k = 0.2;
-    m.width = LARGHEZZA * k; m.height = Math.ceil(this.alto * k);
+    const k = 0.1, w = LARGHEZZA * k, h = Math.ceil(this.alto * k);
+    const m = this.maschera ??= document.createElement("canvas");
+    if (m.width !== w || m.height !== h) { m.width = w; m.height = h; }
     const o = m.getContext("2d");
-    o.fillStyle = "rgba(4,5,14,.93)"; o.fillRect(0, 0, m.width, m.height);
+    if (!this.luce) {
+      const t = document.createElement("canvas"), q = t.getContext("2d");
+      t.width = t.height = 48;
+      const g = q.createRadialGradient(24, 24, 8, 24, 24, 24);
+      g.addColorStop(0, "#000"); g.addColorStop(1, "transparent");
+      q.fillStyle = g; q.fillRect(0, 0, 48, 48);
+      this.luce = pronta(t);
+    }
+    o.globalCompositeOperation = "copy";
+    o.fillStyle = "rgba(4,5,14,.93)"; o.fillRect(0, 0, w, h);
     o.globalCompositeOperation = "destination-out";
-    const lista = gara.classifica();
-    lista.forEach((g, i) => {
-      const b = g.biglia, r = (i === 0 ? 230 : 120) * k, x = b.x * k, y = (b.y - su) * k;
-      if (b.y < su - 230 || b.y > giu + 230) return;
-      const luce = o.createRadialGradient(x, y, r * 0.35, x, y, r);
-      luce.addColorStop(0, "#000"); luce.addColorStop(1, "transparent");
-      o.fillStyle = luce; o.fillRect(x - r, y - r, r * 2, r * 2);
+    gara.classifica().forEach((g, i) => {
+      const b = g.biglia, r = (i === 0 ? 230 : 120) * k;
+      if (b.y > su - 230 && b.y < giu + 230) o.drawImage(this.luce, b.x * k - r, (b.y - su) * k - r, r * 2, r * 2);
     });
     this.c.drawImage(m, 0, su, LARGHEZZA, this.alto);
   }
@@ -452,7 +519,7 @@ export class Disegno {
     c.save();
     c.translate(b.x, b.y);
     c.rotate(b.a);
-    c.drawImage(figurina(g), -b.r, -b.r, b.r * 2, b.r * 2);
+    c.drawImage(figurina(g, this.scala), -b.r, -b.r, b.r * 2, b.r * 2);
     c.restore();
     c.fillStyle = "rgba(255,255,255,.55)";
     c.beginPath(); c.ellipse(b.x - b.r * 0.34, b.y - b.r * 0.5, b.r * 0.26, b.r * 0.14, -0.6, 0, 7); c.fill();

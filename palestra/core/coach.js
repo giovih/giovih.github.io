@@ -56,7 +56,7 @@ export function riassuntoDati({ oggi = isoDay(), imp, sessioni = [], cibi = [], 
   const cal = [];
   for (let g = 1; g <= 7; g++) {
     const c = sedutaDelGiorno(imp, g);
-    cal.push(`${GIORNI[g]} ${c ? `${imp.schede[c]?.nome || c} (palestra alle ${oraPalestra(imp, g)})` : 'riposo'}`);
+    cal.push(`${GIORNI[g]} ${c ? `${imp.schede[c]?.nome || c} (${c === 'F' ? 'a casa' : `palestra alle ${oraPalestra(imp, g)}`})` : 'riposo'}`);
   }
   out.push('\nCALENDARIO: ' + cal.join('; ') + '.');
   out.push('SCHEDE:');
@@ -81,8 +81,13 @@ export function riassuntoDati({ oggi = isoDay(), imp, sessioni = [], cibi = [], 
 
   // cosa fare la prossima volta (doppia progressione)
   const prossime = [];
-  for (const sc of Object.values(imp.schede)) {
+  const visti = new Set();
+  const inUso = new Set(Object.values(imp.calendario || {}));
+  for (const [cod, sc] of Object.entries(imp.schede)) {
+    if (sc.archivio && !inUso.has(cod)) continue; // la scheda vecchia conta solo se è in calendario
     for (const r of sc.righe) {
+      if (visti.has(r.ex)) continue;
+      visti.add(r.ex);
       const h = storico(sessioni, r.ex, r.misura === 'sec' ? 'sec' : 'reps');
       if (!h.length) continue;
       const s = suggerisci(r, h, attrezzoDi(r.ex, esercizi), w.scarico);

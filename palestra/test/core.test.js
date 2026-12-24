@@ -465,3 +465,10 @@ test('promemoria per andare a letto la sera prima della scuola', () => {
   const venerdi = notte.find(x => x.tag.endsWith('2026-12-11'));
   assert.equal(new Date(venerdi.invio).getHours(), 22);
 });
+
+test('peso: con pesate vecchie chiede di pesarsi, non dà consigli sulle calorie', () => {
+  const p = [{ giorno: '2026-10-01', kg: 56 }, { giorno: '2026-10-15', kg: 55 }];
+  assert.equal(consiglioPeso(p, impostazioniIniziali().obiettivi, '2026-10-20').tipo, 'aumenta');
+  const c = consiglioPeso(p, impostazioniIniziali().obiettivi, '2026-12-24');
+  assert.equal(c.tipo, 'dati'); assert.equal(c.delta, 0); assert.match(c.testo, /10 settimane/);
+});

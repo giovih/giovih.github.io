@@ -5,13 +5,12 @@ import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
 import { Card, Button, Segmented, EmptyState } from '../ui/kit.js';
 import { GraficoTempo } from '../ui/charts.js';
-import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { useBlob, pref, setPref } from './comuni.js';
 import { previsionePeso, MISURE, riepilogoMisure } from '../core/extra.js';
-import { fmtKg1, fmtNum, fmtDelta, parseNum, plural } from '../core/format.js';
-import { parseDay, formatDayShort, formatDayLong, cap, isoDay, addDaysIso, MESI } from '../core/dates.js';
+import { fmtKg1, fmtNum, fmtDelta, parseNum } from '../core/format.js';
+import { parseDay, formatDayShort, formatDayLong, cap, MESI } from '../core/dates.js';
 
 const giornoBreve = g => formatDayShort(parseDay(g));
 const meseAnno = g => { const d = parseDay(g); return `${MESI[d.getMonth()]} ${d.getFullYear()}`; };

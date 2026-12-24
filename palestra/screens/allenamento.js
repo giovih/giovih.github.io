@@ -12,7 +12,7 @@ import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
 import { useOra, coloreTono, NomeEx } from './comuni.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisura } from '../core/format.js';
-import { ATTREZZI, GRUPPI, REGOLE, NOTE_ESERCIZIO, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
+import { ATTREZZI, REGOLE, NOTE_ESERCIZIO, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 import { festeggia } from '../ui/festa.js';

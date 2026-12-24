@@ -167,12 +167,16 @@ export function avviaAllenamento(codice) {
 
 const modSessione = (id, fn) => S.modifica('sessione', id, s => { fn(s); return s; });
 
-/** Valore mostrato in una serie: quello scritto o il suggerimento. */
+/**
+ * Valore mostrato in una serie: quello scritto o il suggerimento.
+ * Se in una serie prima hai scritto un peso più alto di quello proposto (o non c'era una proposta), vale anche per le serie dopo.
+ */
 export function valoriSerie(v, i) {
   const x = v.sets[i] || {};
+  const scritto = v.sets.slice(0, i).findLast(y => y.kg != null)?.kg;
   const sugReps = v.sugReps?.[i] ?? v.sugReps?.at?.(-1) ?? v.min;
   return {
-    kg: x.kg ?? v.sugKg ?? null,
+    kg: x.kg ?? (scritto != null && (v.sugKg == null || scritto > v.sugKg) ? scritto : v.sugKg) ?? null,
     reps: x.reps ?? sugReps ?? null,
     kgSuggerito: x.kg == null,
     repsSuggerito: x.reps == null,

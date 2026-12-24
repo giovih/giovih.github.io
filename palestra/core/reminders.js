@@ -3,9 +3,9 @@
 // Testi brevi e senza emoji.
 
 import { isoDay, addDays, atTime, weekdayIt, timeToMinutes, minutesToTime, GIORNI } from './dates.js';
-import { oraPalestra, sedutaDelGiorno } from './settings.js';
+import { oraPalestra, sedutaDelGiorno, sedutaInPalestra } from './settings.js';
 import { fmtLitri } from './format.js';
-import { tappeAcqua } from './acqua.js';
+import { tappeAcqua, giornoDiScuola } from './acqua.js';
 
 const MIN = 60000;
 
@@ -45,6 +45,8 @@ export function calcolaPromemoria(imp, opz = {}) {
     const gs = weekdayIt(d);
     const cod = sedutaDelGiorno(imp, gs);
     const scheda = cod ? imp.schede?.[cod] : null;
+    const inPalestra = !!sedutaInPalestra(imp, gs);
+    const scuola = g => giornoDiScuola(g, fatti.scuola?.[g]);
     const palestra = oraPalestra(imp, gs);
     const allenato = !!fatti.allenamento?.[giorno];
 
@@ -58,9 +60,9 @@ export function calcolaPromemoria(imp, opz = {}) {
     // Pasti.
     const pasti = [
       ['colazione', 'Colazione', 'È ora di fare colazione.'],
-      ['spuntino', 'Spuntino a scuola', 'Non saltare lo spuntino.'],
-      ['pranzo', scheda ? 'Pranzo pre-allenamento' : 'Pranzo', scheda ? `Mangia ora: alle ${palestra} hai ${scheda.nome}.` : 'È ora di pranzo.'],
-      ['merenda', scheda ? 'Merenda post-allenamento' : 'Merenda', scheda ? 'Appena torni a casa: proteine e carboidrati.' : 'È ora della merenda.'],
+      ['spuntino', scuola(giorno) ? 'Spuntino a scuola' : 'Spuntino', 'Non saltare lo spuntino.'],
+      ['pranzo', inPalestra ? 'Pranzo pre-allenamento' : 'Pranzo', inPalestra ? `Mangia ora: alle ${palestra} hai ${scheda.nome}.` : 'È ora di pranzo.'],
+      ['merenda', inPalestra ? 'Merenda post-allenamento' : 'Merenda', inPalestra ? 'Appena torni a casa: proteine e carboidrati.' : 'È ora della merenda.'],
       ['cena', 'Cena', 'È ora di cena.'],
       ['notte', 'Prima di dormire', 'Uno spuntino prima di andare a letto.'],
     ];
@@ -72,7 +74,7 @@ export function calcolaPromemoria(imp, opz = {}) {
     if (idea) pasti[0] = ['colazione', 'Colazione: un\'idea per oggi', idea];
 
     // Ora di andare a letto (la sera prima di un giorno di scuola, se scelto).
-    const letto = serataSonno(imp, gs) ? n.sonno.letto : null;
+    const letto = serataSonno(imp, gs, scuola(isoDay(addDays(d, 1)))) ? n.sonno.letto : null;
     if (letto) {
       const anticipo = Math.max(0, +n.sonno.anticipo || 0);
       const ore = oreDiSonno(letto, n.sonno.sveglia);
@@ -89,8 +91,8 @@ export function calcolaPromemoria(imp, opz = {}) {
       let orario = cfg.ora;
       // lo spuntino prima di dormire non può arrivare dopo l'ora di andare a letto
       if (k === 'notte' && letto) orario = orarioSpuntinoNotte(cfg.ora, letto);
-      if (k === 'pranzo' && cfg.auto && scheda) orario = minutesToTime(timeToMinutes(palestra) - (+cfg.anticipo || 90));
-      if (k === 'merenda' && cfg.auto && scheda) orario = minutesToTime(timeToMinutes(palestra) + (+cfg.dopo || 105));
+      if (k === 'pranzo' && cfg.auto && inPalestra) orario = minutesToTime(timeToMinutes(palestra) - (+cfg.anticipo || 90));
+      if (k === 'merenda' && cfg.auto && inPalestra) orario = minutesToTime(timeToMinutes(palestra) + (+cfg.dopo || 105));
       add('pasti', `pasto-${k}:${giorno}`, atTime(giorno, orario), titolo, testo, './#cibo');
     }
 
@@ -125,11 +127,11 @@ export function calcolaPromemoria(imp, opz = {}) {
   return out.sort((a, b) => a.invio.localeCompare(b.invio));
 }
 
-/** Sera con il promemoria del sonno: se "solo scuola", da domenica a giovedì (il giorno dopo c'è scuola). */
-export function serataSonno(imp, giornoSett) {
+/** Sera con il promemoria del sonno: se "solo scuola", da domenica a giovedì (il giorno dopo c'è scuola), vacanze escluse. */
+export function serataSonno(imp, giornoSett, scuolaDomani = [7, 1, 2, 3, 4].includes(giornoSett)) {
   const z = imp?.notifiche?.sonno;
   if (!z?.on || !z.letto) return false;
-  return !z.soloScuola || [7, 1, 2, 3, 4].includes(giornoSett);
+  return !z.soloScuola || scuolaDomani;
 }
 
 /** Ore tra l'ora di letto e la sveglia (anche a cavallo della mezzanotte). */

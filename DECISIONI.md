@@ -405,3 +405,11 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Spento: ultimo peso usato e doppia progressione. Anche da fermi per 3 sedute il peso resta quello: il -10% è solo un consiglio.
 - Riepilogo e allenamento usano la stessa "volta prima" (`voltaPrima`) e la prossima seduta in calendario, scarico compreso.
 - Gli allenamenti finiti non si toccano; in quello aperto cambiano solo le proposte, non le serie fatte o i numeri scritti.
+
+## 41. Controllo generale (2.34.1)
+
+- Scuola e avambracci: una regola sola per tutta l'app (`giornoDiScuola`, `sedutaInPalestra`). Nelle vacanze lo spuntino non è "a scuola"
+  e non arriva l'avviso di andare a letto; il giovedì degli avambracci pranzo e merenda sono quelli di un giorno di riposo.
+- Acqua: se sei indietro di più tappe, Oggi dice quanto bere adesso (massimo 500 ml) invece della tappa della mattina.
+- Allenamento: un peso scritto più alto di quello proposto (o il primo, senza proposta) vale anche per le serie dopo.
+- Coach: legge i consigli solo delle schede in uso, senza doppioni. Peso: con l'ultima pesata di oltre 3 settimane chiede di pesarsi.

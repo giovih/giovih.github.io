@@ -18,7 +18,7 @@ import { SCENE, disegnaScena, riquadro, momento } from '../core/manichino.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { serieFatte } from '../core/progression.js';
 import { giornoSeduta } from '../core/stats.js';
-import { fmtNum, plural, fmtSerie } from '../core/format.js';
+import { plural, fmtSerie } from '../core/format.js';
 import { parseDay, addDaysIso, formatDayShort } from '../core/dates.js';
 
 /* ---------- calcoli ---------- */

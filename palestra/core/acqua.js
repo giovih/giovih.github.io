@@ -2,7 +2,7 @@
 // I promemoria arrivano solo se a quell'ora sei indietro.
 
 import { weekdayIt, parseDay, timeToMinutes, minutesToTime } from './dates.js';
-import { sedutaDelGiorno, oraPalestra } from './settings.js';
+import { sedutaInPalestra, oraPalestra } from './settings.js';
 
 const SCUOLA_ML = 1000; // quello che bevi già a scuola
 
@@ -25,8 +25,7 @@ export const giornoDiScuola = (giorno, scelta) =>
 export function tappeAcqua(imp, giorno, opz = {}) {
   const obiettivo = imp?.obiettivi?.acquaMl || 2500;
   const gs = weekdayIt(parseDay(giorno));
-  const cod = sedutaDelGiorno(imp, gs);
-  const palestra = !!opz.allenato || (!!cod && cod !== 'F'); // gli avambracci si fanno a casa: vale come riposo
+  const palestra = !!opz.allenato || !!sedutaInPalestra(imp, gs);
   const scuola = giornoDiScuola(giorno, opz.scuola);
   const n = imp?.notifiche || {};
   const inizio = timeToMinutes(oraPalestra(imp, gs));
@@ -60,6 +59,17 @@ export function tappeAcqua(imp, giorno, opz = {}) {
   t.at(-1).ml += obiettivo - t.at(-1).entro;
   t.at(-1).entro = obiettivo;
   return t.filter(x => x.ml > 0);
+}
+
+/**
+ * Quanto dovresti aver bevuto a quest'ora, se sei indietro di più di una tappa (altrimenti null).
+ * Serve per non mostrare la sera la tappa della mattina.
+ */
+export function arretrato(tappe, bevuti, ora) {
+  const passate = tappe.filter(t => t.ora < ora);
+  if (passate.filter(t => t.entro > (bevuti || 0)).length < 2) return null;
+  const atteso = passate.at(-1).entro;
+  return { atteso, ml: Math.min(500, atteso - (bevuti || 0)) }; // mai più di mezzo litro in un colpo
 }
 
 /** La prossima tappa da bere (null se hai finito) e quanto manca per chiuderla. */

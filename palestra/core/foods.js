@@ -6,7 +6,7 @@ import { ALIMENTI_EXTRA } from './alimenti-extra.js';
 /** I pasti della giornata. */
 export const PASTI = [
   { key: 'colazione', nome: 'Colazione', icona: 'sunrise' },
-  { key: 'spuntino', nome: 'Spuntino a scuola', icona: 'bag' },
+  { key: 'spuntino', nome: 'Spuntino', icona: 'bag' },
   { key: 'pranzo', nome: 'Pranzo', sotto: 'Pre-allenamento', icona: 'sun' },
   { key: 'merenda', nome: 'Merenda', sotto: 'Post-allenamento', icona: 'cup' },
   { key: 'cena', nome: 'Cena', icona: 'forkKnife' },

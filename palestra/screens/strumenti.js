@@ -4,15 +4,15 @@
 import { html, useState } from '../lib/preact.js';
 import * as S from '../data/store.js';
 import * as A from '../data/actions.js';
-import { Button, Segmented, EmptyState } from '../ui/kit.js';
+import { Button, EmptyState } from '../ui/kit.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { fmtNum, fmtInt, parseNum, plural } from '../core/format.js';
 import { PASTI, nomePasto, pastoPerOra } from '../core/foods.js';
 import { forzaStimata } from '../core/progression.js';
-import { isoDay, addDaysIso, parseDay, formatDayShort, daysBetween } from '../core/dates.js';
-import { tabellaRipetizioni, proposteMancanti, FUORI_CASA, daCucinare, riepilogoCosti, chiavePrezzo } from '../core/extra.js';
+import { isoDay, parseDay, formatDayShort, daysBetween } from '../core/dates.js';
+import { tabellaRipetizioni, proposteMancanti, FUORI_CASA, daCucinare, riepilogoCosti } from '../core/extra.js';
 
 const euro = x => (x == null ? '–' : `${x.toFixed(2).replace('.', ',')} €`);
 const giornoBreve = (g, oggi = isoDay()) => { const d = daysBetween(oggi, g); return d === 0 ? 'oggi' : d === 1 ? 'domani' : formatDayShort(parseDay(g)); };

@@ -2,7 +2,7 @@
 
 import { html, useState } from '../lib/preact.js';
 import * as S from '../data/store.js';
-import { Segmented, Button } from '../ui/kit.js';
+import { Segmented } from '../ui/kit.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';

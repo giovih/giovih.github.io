@@ -16,7 +16,8 @@ import { PASTI, nomePasto, obiettivoPasto } from '../core/foods.js';
 import { quota, totali } from '../core/nutrition.js';
 import { fmtInt, fmtNum } from '../core/format.js';
 import { addDaysIso, parseDay, weekdayIt, GIORNI, MESI, cap, daysBetween, isoDay } from '../core/dates.js';
-import { sedutaDelGiorno } from '../core/settings.js';
+import { sedutaInPalestra } from '../core/settings.js';
+import { giornoDiScuola } from '../core/acqua.js';
 import { toast } from '../ui/overlay.js';
 
 function titoloGiorno(g, oggi) {
@@ -63,7 +64,8 @@ function Pasto({ p, giorno, vai, allenamento }) {
   const ieri = voci.length ? [] : A.pastoDiIeri(giorno, p.key);
   const solito = A.solito(p.key);
   const ob = obiettivoPasto(p.key, S.impostazioni().obiettivi);
-  const sotto = p.key === 'pranzo' ? (allenamento ? 'Pre-allenamento' : null) : p.key === 'merenda' ? (allenamento ? 'Post-allenamento' : null) : null;
+  const sotto = p.key === 'pranzo' ? (allenamento ? 'Pre-allenamento' : null) : p.key === 'merenda' ? (allenamento ? 'Post-allenamento' : null)
+    : p.key === 'spuntino' && giornoDiScuola(giorno, A.giorno(giorno).scuola) ? 'A scuola' : null;
   return html`<section class="card flush pasto" aria-label=${p.nome}>
     <div class="pasto-testa">
       <span class="pasto-icona"><${Icon} name=${p.icona} size=${18} /></span>
@@ -132,7 +134,7 @@ export function Cibo({ hidden, vai }) {
     addEventListener('vai-sotto', f);
     return () => removeEventListener('vai-sotto', f);
   }, []);
-  const allenamento = !!sedutaDelGiorno(S.impostazioni(), weekdayIt(parseDay(giorno)));
+  const allenamento = !!sedutaInPalestra(S.impostazioni(), weekdayIt(parseDay(giorno)));
   const ultimo = addDaysIso(oggi, 7); // si pianifica fino a una settimana avanti
   const cambia = n => { aptico(); setGiorno(g => (n > 0 && g >= ultimo ? g : addDaysIso(g, n))); };
 

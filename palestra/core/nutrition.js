@@ -68,6 +68,10 @@ export function consiglioPeso(pesiIn, obiettivi, oggi) {
     return out('dati', 0, 'Pesati una volta a settimana', 'Al mattino a digiuno, dopo il bagno. Con due pesate vedi l\'andamento.');
   }
   const ult = pesi[pesi.length - 1];
+  const vecchia = daysBetween(ult.giorno, oggi);
+  if (vecchia > 21) {
+    return out('dati', 0, 'È ora di pesarti', `L'ultima pesata è di ${Math.floor(vecchia / 7)} settimane fa: con una nuova vedo se le calorie bastano.`);
+  }
   const primo = pesi[0];
   const giorniTot = Math.max(1, daysBetween(primo.giorno, ult.giorno));
   const ritmoTot = (ult.kg - primo.kg) / (giorniTot / 7);

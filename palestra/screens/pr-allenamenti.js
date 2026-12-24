@@ -115,7 +115,6 @@ function Semestre({ primo, ultimo, giorni, oggi }) {
 }
 
 function Anno({ sedute, oggi }) {
-  const imp = S.impostazioni();
   const giorni = new Set([...sedute.map(giornoSeduta), ...A.giorniAllenamento()]);
   const anni = [...new Set([...giorni].map(g => +g.slice(0, 4)))];
   const annoOggi = +oggi.slice(0, 4);

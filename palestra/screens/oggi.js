@@ -12,7 +12,7 @@ import { parseDay, weekdayIt, mondayOf, addDays, isoDay, GIORNI, GIORNI_INIZIALI
 import { fmtInt, fmtLitri, fmtSetsReps, fmtDuration, fmtMinutes } from '../core/format.js';
 import { durataStimata, ordineSchede, schedeArchivio, siglaScheda } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
-import { prossimaTappa, giornoDiScuola } from '../core/acqua.js';
+import { prossimaTappa, arretrato, giornoDiScuola } from '../core/acqua.js';
 import { statistiche } from '../core/progression.js';
 import { consiglioPeso, quota } from '../core/nutrition.js';
 import { apriRiepilogo } from './allenamento.js';
@@ -263,15 +263,19 @@ function TappaAcqua({ giorno }) {
   useOra(60000);
   const g = A.giorno(giorno);
   if (S.impostazioni().notifiche.acqua.piano === false) return null;
-  const t = prossimaTappa(A.acquaTappe(giorno), g.acquaMl);
+  const tappe = A.acquaTappe(giorno);
+  const t = prossimaTappa(tappe, g.acquaMl);
   if (!t) return null;
-  const tardi = new Date().toTimeString().slice(0, 5) > t.ora;
+  const ora = new Date().toTimeString().slice(0, 5);
+  const tardi = ora > t.ora;
+  const dietro = arretrato(tappe, g.acquaMl, ora);
+  const ml = dietro ? dietro.ml : t.manca;
   return html`<div class="card tappa-acqua">
     <button type="button" class="tappa-testo" onClick=${() => apriAcqua(giorno)}>
-      <span class="t-headline">${t.nome}: ${t.manca} ml</span>
-      <span class="t-foot secondary">${tardi ? `Sei indietro: era entro le ${t.ora}` : `Da bere entro le ${t.ora}`}</span>
+      <span class="t-headline">${dietro ? 'Bevi adesso' : t.nome}: ${ml} ml</span>
+      <span class="t-foot secondary">${dietro ? `A quest'ora l'obiettivo è ${fmtLitri(dietro.atteso)}` : tardi ? `Sei indietro: era entro le ${t.ora}` : `Da bere entro le ${t.ora}`}</span>
     </button>
-    <${Button} kind="tinted" small icon="drop" onClick=${() => { aptico('successo'); A.aggiungiAcqua(giorno, t.manca); }}>Bevuto<//>
+    <${Button} kind="tinted" small icon="drop" onClick=${() => { aptico('successo'); A.aggiungiAcqua(giorno, ml); }}>Bevuto<//>
   </div>`;
 }
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tappeAcqua, prossimaTappa, giornoDiScuola } from '../core/acqua.js';
+import { tappeAcqua, prossimaTappa, arretrato, giornoDiScuola } from '../core/acqua.js';
 import { impostazioniIniziali } from '../core/settings.js';
 import { calcolaPromemoria } from '../core/reminders.js';
 
@@ -55,4 +55,25 @@ test('acqua: senza piano restano i tuoi orari', () => {
   const x = structuredClone(imp); x.notifiche.acqua.piano = false;
   const p = calcolaPromemoria(x, { ora: new Date(`${MAR}T06:00:00`), giorni: 1 }).filter(y => y.categoria === 'acqua');
   assert.equal(p.length, 4);
+});
+
+test('acqua: in arretrato di più tappe dice quanto bere adesso, mai più di 500 ml', () => {
+  const t = tappeAcqua(imp, DOM);
+  assert.equal(arretrato(t, 0, '08:00'), null);
+  assert.equal(arretrato(t, 0, '10:00'), null); // una sola tappa: si mostra quella
+  assert.deepEqual(arretrato(t, 0, '18:30'), { atteso: 2250, ml: 500 });
+  assert.deepEqual(arretrato(t, 1500, '18:30'), { atteso: 2250, ml: 500 });
+  assert.equal(arretrato(t, 1750, '18:30'), null);
+  assert.equal(arretrato(t, 2500, '22:00'), null);
+});
+
+test('promemoria: vacanze senza scuola, avambracci a casa come un riposo', () => {
+  const tutti = (g, giorni = 1) => calcolaPromemoria(imp, { ora: new Date(`${g}T06:00:00`), giorni });
+  const di = (l, tag) => l.find(x => x.tag.startsWith(tag));
+  assert.equal(di(tutti('2026-12-28'), 'pasto-spuntino').titolo, 'Spuntino');
+  assert.equal(di(tutti(MAR), 'pasto-spuntino').titolo, 'Spuntino a scuola');
+  assert.equal(di(tutti('2026-12-28'), 'sonno'), undefined); // domani niente sveglia
+  assert.ok(di(tutti('2027-01-06'), 'sonno')); // il 7 si torna a scuola
+  assert.equal(di(tutti('2026-11-12'), 'pasto-pranzo').titolo, 'Pranzo'); // giovedì, avambracci
+  assert.equal(di(tutti(MER), 'pasto-pranzo').titolo, 'Pranzo pre-allenamento');
 });

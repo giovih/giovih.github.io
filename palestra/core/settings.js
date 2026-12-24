@@ -110,6 +110,9 @@ export function sedutaDelGiorno(imp, giornoSett) {
   return null;
 }
 
+/** Seduta che si fa davvero in palestra: gli avambracci si fanno a casa, quindi per pasti e acqua è un giorno di riposo. */
+export const sedutaInPalestra = (imp, giornoSett) => { const c = sedutaDelGiorno(imp, giornoSett); return c === 'F' ? null : c; };
+
 /** Palette dei colori (Altro, Aspetto): sfondo scuro, sfondo chiaro e accento per l'anteprima. */
 export const PALETTE = [
   { id: 'classico', nome: 'Classico', scuro: '#0b0b0d', chiaro: '#f2f2f7', accento: '#3d8bff' },

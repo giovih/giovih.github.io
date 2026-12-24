@@ -116,8 +116,8 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
       out.kg = kg + A.passo;
       out.tipo = 'sali';
       out.msg = sec
-        ? `Hai tenuto ${riga.max} secondi in tutte le serie: sali di peso, la prossima volta ${testoSali(kg, eq, A)} e riparti da ${riga.min} secondi.`
-        : `Hai fatto ${riga.max} in tutte le serie: sali di peso, la prossima volta ${testoSali(kg, eq, A)} e riparti da ${riga.min}.`;
+        ? `Hai tenuto ${riga.max} secondi in tutte le serie: sali di peso, ${testoSali(kg, eq, A)}, e riparti da ${riga.min} secondi.`
+        : `Hai fatto ${riga.max} in tutte le serie: sali di peso, ${testoSali(kg, eq, A)}, e riparti da ${riga.min}.`;
     } else if (fermo && kg > 0) {
       // il peso proposto resta l'ultimo usato: scendere del 10% è solo un consiglio, decidi tu
       const giu = Math.max(0, Math.min(kg - A.arrot, arrotonda(kg * 0.9, A.arrot)));

@@ -51,6 +51,15 @@ function avviso(evento, dati) {
   else if (evento === "podio") mostraPodio();
   else if (evento === "comando") suoni.salto();
   else if (evento === "portale") suoni.portale();
+  else if (evento === "ritrovo") {
+    if (dati) { suoni.via(); numerone("VIA!", "via"); }
+    else { suoni.alt(); annuncia({ classe: "sorpresa", titolo: "Tutti fermi!", testo: "Si riparte quando arriva il gruppo" }, true); }
+  }
+  else if (evento === "risale") {
+    suoni.risale();
+    // si annuncia solo il primo che cade, e mai sopra l'annuncio di un regalo
+    if (dati.primo && !annunci.length && $("annuncio").hidden) annuncia({ classe: "sorpresa", titolo: `${dati.g.nome} torna su!`, testo: "Era in testa: gara riaperta" }, true);
+  }
   else if (evento === "potere") {
     suoni.effetto(dati.potere);
     const trema = { bomba: 400, raffica: 400, leone: 1200, galassia: 1500, fuochi: 400, superbomba: 900, pugno: 250 }[dati.potere];

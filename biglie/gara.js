@@ -5,11 +5,12 @@ import { DESTINI, LISTINO, POTERI, REGALI_DA_RE, SORPRESE, listino, riconosci, s
 
 export const REGOLE = { parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media", speciali: true, scatole: true, like: 300, regali: {}, abbinati: {} };
 const CONTO_VIA = 3;
-const LIMITE_CORSA = 180;
+const LIMITE_CORSA = 240;
 const CODA_MAX = 500;
 const VALORE = {};                 // quanto costa ogni potere
 for (const v of LISTINO) VALORE[v.potere] ??= v.monete;
 const OGNI_SCAMBIO = 8;             // regola "scambi"
+const SALVO = 30;                  // regali da queste monete in su: niente botole e geyser fino all'arrivo
 const RIPOSO_COMANDO = 3;          // secondi tra un comando e l'altro della stessa persona
 const RIPOSO_SORPRESA = 7;
 const RIPOSO_PICCOLI = 6;          // pausa tra due poteri da una moneta della stessa persona
@@ -162,7 +163,21 @@ export class Gara {
       this.mondo.passo();
       if (this.mondo.urti.length) this.avvisa("urti", this.mondo.urti);
       if (this.mondo.passaggi.length) this.avvisa("portale");
-      if (this.stato === "corsa") { this.controllaPoteri(); this.controllaArrivi(); }
+      if (this.mondo.risalite.length) this.risalgono();
+      if (this.stato === "corsa") {
+        const r = this.mondo.ritrovo;
+        if (r && r.da === this.mondo.t) this.avvisa("ritrovo", false);
+        else if (r && r.aperto === this.mondo.t) this.avvisa("ritrovo", true);
+        this.controllaPoteri(); this.controllaArrivi(); }
+    }
+  }
+
+  /** Qualcuno è stato rimandato su: se era in testa lo si annuncia. */
+  risalgono() {
+    for (const { b, da } of this.mondo.risalite) {
+      const altri = this.mondo.biglie.some(x => x !== b && x.arrivo == null && x.y > da);
+      const g = [...this.giocatori.values()].find(x => x.biglia === b);
+      if (g) this.avvisa("risale", { g, primo: !altri });
     }
   }
 
@@ -285,6 +300,7 @@ export class Gara {
     const m = this.mondo;
     if (tipo === "terremoto") for (const b of m.biglie) { if (b.arrivo == null && m.t >= b.scudo) { b.vx += (this.caso() - 0.5) * 1100; b.vy -= 150 + this.caso() * 300; } }
     else if (tipo === "vento") { m.vento = this.caso() < 0.5 ? -800 : 800; m.ventoFino = m.t + 2.5; }
+    else if (tipo === "risalita") for (const g of this.classifica().filter(x => x.biglia.arrivo == null).slice(0, 5)) m.risali(g.biglia, 1.1);
     else for (const g of this.classifica().filter(x => x.biglia.arrivo == null).slice(0, 3)) this.gela(g, m.t + 2.2);
     this.avvisa("sorpresa", tipo);
   }
@@ -304,11 +320,13 @@ export class Gara {
     }
     for (const g of this.giocatori.values()) {
       const b = g.biglia;
-      if (b.arrivo != null || t < g.prossimoPotere || t < b.gelo) continue;
+      // chi è fermo alla ripartenza tiene i poteri per dopo: lì andrebbero sprecati
+      if (b.arrivo != null || t < g.prossimoPotere || t < b.gelo || t < b.sale || this.mondo.aspetta(b)) continue;
       const lista = this.scorta.get(g.id) ?? [], i = lista.findIndex(p => !POTERI[p].piccolo || t >= g.prossimoPiccolo);
       if (i >= 0) {
         const [potere] = lista.splice(i, 1);
         if (POTERI[potere].piccolo) g.prossimoPiccolo = t + POTERI[potere].durata + RIPOSO_PICCOLI;
+        if (VALORE[potere] >= SALVO) b.salvo = true;
         this.usa(g, potere);
         continue;
       }

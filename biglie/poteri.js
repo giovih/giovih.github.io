@@ -3,7 +3,7 @@
 export const POTERI = {
   mini: { nome: "Mini turbo", durata: 1, spiega: "una spintarella", piccolo: true },
   turbo: { nome: "Turbo", durata: 2.2, spiega: "scende a tutta velocità" }, // scatole e destino
-  scudo: { nome: "Scudo", durata: 8, piccolo: true, spiega: "niente gelo, bombe o nuvole" },
+  scudo: { nome: "Scudo", durata: 8, piccolo: true, spiega: "niente gelo, bombe o botole" },
   bomba: { nome: "Bomba", durata: 0.5, piccolo: true, spiega: "fa saltare le biglie vicine" },
   superturbo: { nome: "Super turbo", durata: 3, spiega: "turbo lungo, a tutta velocità" },
   nuvola: { nome: "Nuvola", durata: 1, spiega: "chi ci passa dentro rallenta" },
@@ -138,4 +138,5 @@ export const SORPRESE = {
   terremoto: "Terremoto!",
   vento: "Raffica di vento!",
   gelo: "I primi 3 congelati!",
+  risalita: "I primi 5 tornano su!",
 };

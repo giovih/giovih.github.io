@@ -9,6 +9,11 @@ const VEL_MAX = 1500;
 const FASCIA = 120;                // altezza delle fasce con cui si cercano gli ostacoli vicini
 export const PASSO = 1 / 240;
 const GIGANTE = 1.45;
+const RIMONTA = 0.3;               // spinta in più per chi è indietro, in rapporto alla gravità
+const DISTACCO = 1800;             // distanza dal primo a cui la spinta è piena
+const ATTESA_RITROVO = 12;         // secondi al massimo davanti al cancello della ripartenza
+const CADUTE = 3;                  // dopo tante volte rimandata su, una biglia non ci cade più
+const GRUPPO = 0.65;               // parte delle biglie che basta per ripartire
 const RAGGIO_MAX = 40;             // oltre non passerebbe più tra gli ostacoli
 
 /** Generatore casuale con seme: stesso seme, stessa mappa. */
@@ -69,6 +74,9 @@ export class Mondo {
     this.buco = null;             // { b, fino }: tira indietro tutti tranne b
     this.urti = [];               // urti forti dell'ultimo passo, per i suoni
     this.mobili = mappa.ostacoli.filter(o => o.moto);
+    // cancello a metà pista: ferma chi arriva finché il gruppo non si ricompatta
+    this.ritrovo = mappa.ritrovo ? { y: mappa.ritrovo, da: null, aperto: null, qui: 0, servono: 0 } : null;
+    this.risalite = [];           // biglie rimandate su nell'ultimo passo: { b, da }
     this.fasce = new Map();
     for (const o of mappa.ostacoli) {
       if (o.moto) continue;
@@ -87,7 +95,8 @@ export class Mondo {
       r, x, y, vx: (this.caso() - 0.5) * 120, vy: 0, a: 0, w: 0,
       yMax: y, tMax: 0, xRif: x, yRif: y, tRif: 0, spinte: 0, fantasma: 0, arrivo: null,
       // effetti dei poteri: istante in cui finiscono
-      base: r, m: 1, mini: 0, turbo: 0, gigante: 0, gelo: 0, razzo: 0, scudo: 0, portale: 0,
+      base: r, m: 1, mini: 0, turbo: 0, gigante: 0, gelo: 0, razzo: 0, scudo: 0, portale: 0, sale: 0, getto: 0,
+      cadute: 0, salvo: false,     // salvo: niente botole e geyser (regalo importante, o già rimandata su abbastanza)
     };
     this.biglie.push(b);
     return b;
@@ -116,6 +125,30 @@ export class Mondo {
     b.yMax = b.y; b.tMax = b.tRif = this.t;
   }
 
+  /** Fa risalire una biglia attraverso gli ostacoli per un po' di secondi. Restituisce false se è protetta. */
+  risali(b, secondi) {
+    if (this.t < b.scudo || this.t < b.razzo || b.arrivo != null) return false;
+    b.sale = this.t + secondi; b.getto = b.sale + 5; b.turbo = b.mini = 0;
+    this.risalite.push({ b, da: b.y });
+    return true;
+  }
+
+  /** Vero se la biglia è ferma (o quasi) davanti al cancello della ripartenza. */
+  aspetta(b) { const r = this.ritrovo; return !!r && r.aperto == null && b.y > r.y - 330 && b.y < r.y; }
+
+  controllaRitrovo() {
+    const r = this.ritrovo;
+    if (!r || r.aperto != null) return;
+    const qui = r.qui = this.biglie.filter(b => this.aspetta(b)).length;
+    r.servono = Math.ceil(this.biglie.length * GRUPPO);
+    if (r.da == null) { if (qui) r.da = this.t; return; }
+    const da = this.t - r.da;
+    if (da < ATTESA_RITROVO && !(da > 2.5 && qui >= r.servono)) return;
+    r.aperto = this.t;
+    for (const o of this.mobili) if (o.moto.ritrovo) o.moto.aperto = this.t;
+    for (const b of this.biglie) { b.yMax = b.y; b.tMax = b.tRif = this.t; }
+  }
+
   /** Porta una biglia accanto a un'altra, appena più in alto. */
   tira(b, verso) {
     b.x = verso.x; b.y = verso.y - verso.r - b.r - 6; b.vx = verso.vx; b.vy = verso.vy;
@@ -123,7 +156,9 @@ export class Mondo {
   }
 
   apriCancello() {
-    for (const o of this.mobili) if (o.moto.tipo === "cancello") o.moto.aperto = this.t;
+    for (const o of this.mobili) if (o.moto.tipo === "cancello" && !o.moto.ritrovo) o.moto.aperto = this.t;
+    // ogni botola ha posto per poche biglie, poi si chiude: così ci cade soprattutto chi è davanti
+    for (const p of this.mappa.portali) if (p.botola) p.posti = Math.max(1, Math.round(this.biglie.length / 25));
     for (const b of this.biglie) { b.yMax = b.y; b.tMax = b.tRif = this.t; }
     this.aperto = true;
   }
@@ -131,13 +166,18 @@ export class Mondo {
   passo() {
     const dt = PASSO, B = this.biglie;
     this.t += dt;
-    this.urti.length = this.passaggi.length = 0;
+    this.urti.length = this.passaggi.length = this.risalite.length = 0;
     for (const o of this.mobili) muovi(o, this.t);
 
     const { tempesta } = this.regola, g = GRAVITA * this.regola.gravita;
     let vento = this.t < this.ventoFino ? this.vento : 0;
     if (tempesta && this.aperto) vento += tempesta * Math.sin(this.t * 0.9) * Math.sin(this.t * 0.37 + 1);
     for (const b of B) { b.px = b.x; b.py = b.y; }
+    if (this.aperto) this.controllaRitrovo();
+    const limite = this.ritrovo && this.ritrovo.aperto == null ? this.ritrovo.y - 12 : Infinity;
+    let testa = -Infinity;
+    const rimonta = g * (this.ritrovo?.da != null && limite < Infinity ? 1.4 : RIMONTA); // chi manca alla ripartenza si sbriga
+    if (this.aperto) for (const b of B) if (b.arrivo == null && b.y > testa) testa = b.y;
     this.rMax = 0;
     if (this.nuvole.length) this.nuvole = this.nuvole.filter(n => this.t < n.fino);
     if (this.buco && this.t >= this.buco.fino) this.buco = null;
@@ -148,7 +188,11 @@ export class Mondo {
       if (b.r > this.rMax) this.rMax = b.r;
       b.m = (b.r / b.base) ** 4;
       if (this.t < b.gelo) { b.vx = b.vy = b.w = 0; b.m = 1e5; b.tRif = b.tMax = this.t; continue; }
-      if (this.t < b.razzo) { b.vy = 950; b.vx *= 0.99; b.fantasma = 0.02; }
+      if (this.t < b.sale) {
+        if (b.y < this.mappa.inizi[0]) b.sale = 0;
+        b.vy = -1000; b.vx *= 0.99; b.fantasma = 0.02; b.yMax = b.y; b.tMax = b.tRif = this.t;
+      }
+      else if (this.t < b.razzo) { b.vy = 950; b.vx *= 0.99; b.fantasma = 0.02; }
       else if (this.buco && b !== this.buco.b && b.arrivo == null && b.y > this.mappa.inizi[0]) {
         b.vy = Math.max(-720, b.vy - (g + 2200) * dt); b.fantasma = 0.02;
         b.yMax = b.y; b.tMax = b.tRif = this.t;
@@ -160,16 +204,23 @@ export class Mondo {
       for (const n of this.nuvole) if (b !== n.b && this.t >= b.scudo && Math.hypot(b.x - n.x, b.y - n.y) < n.r) { b.vx *= 1 - 4.5 * dt; b.vy *= 1 - 4.5 * dt; }
       b.vx += vento * dt;
       b.vy += g * dt;
+      if (testa > b.y && b.arrivo == null) b.vy += rimonta * Math.min(1, (testa - b.y) / DISTACCO) * dt;
       for (const z of this.mappa.zone) {
         if (b.y < z.y1 || b.y > z.y2 || b.x < z.x1 || b.x > z.x2) continue;
+        if (z.getto) { if (!b.salvo && this.t > b.getto && attivo(z.getto, this.t) && this.risali(b, z.getto.su) && ++b.cadute >= CADUTE) b.salvo = true; continue; }
         b.vx += (z.fx ?? 0) * dt; b.vy += (z.fy < 0 ? z.fy * this.regola.gravita : z.fy ?? 0) * dt; // il vento in su non deve vincere sulla gravità
         if (z.freno) { b.vx *= 1 - z.freno * dt; b.vy *= 1 - z.freno * dt; }
       }
       if (this.t > b.portale) for (const p of this.mappa.portali) {
         if (Math.hypot(p.x - b.x, p.y - b.y) > p.r) continue;
+        if (p.botola) {
+          if (!p.posti || b.salvo || this.t < b.scudo || this.t < b.razzo) continue;
+          p.posti--;
+          if (++b.cadute >= CADUTE) b.salvo = true;
+          this.risalite.push({ b, da: b.y });
+        } else this.passaggi.push(p);
         b.x = p.ax; b.y = p.ay; b.vx = (this.caso() - 0.5) * 260; b.vy = 180;
-        b.portale = this.t + 0.8; b.yMax = b.y; b.tMax = b.tRif = this.t;
-        this.passaggi.push(p);
+        b.portale = this.t + 0.8; b.yMax = b.y; b.tMax = b.tRif = b.lampo = this.t;
         break;
       }
       const k = 1 - ATTRITO_ARIA * dt;
@@ -177,6 +228,7 @@ export class Mondo {
       const v = Math.hypot(b.vx, b.vy);
       if (v > VEL_MAX) { b.vx *= VEL_MAX / v; b.vy *= VEL_MAX / v; }
       b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+      if (b.y > limite - b.r && b.py <= limite) { b.y = limite - b.r; b.vy = Math.min(0, b.vy); } // nemmeno chi vola passa il cancello chiuso
       if (b.fantasma > 0) b.fantasma -= dt;
     }
 
@@ -278,7 +330,7 @@ export class Mondo {
   /** Chi resta incastrato riceve una spinta; se non basta, attraversa l'ostacolo. */
   sblocca() {
     for (const b of this.biglie) {
-      if (b.arrivo != null) continue;
+      if (b.arrivo != null || this.aspetta(b)) continue;
       if (b.y > b.yMax + 40) { b.yMax = b.y; b.tMax = this.t; }
       if (Math.hypot(b.x - b.xRif, b.y - b.yRif) > 70) { b.xRif = b.x; b.yRif = b.y; b.tRif = this.t; b.spinte = 0; }
       const ferma = this.t - b.tRif > 3.5, gira = this.t - b.tMax > 12;
@@ -291,6 +343,9 @@ export class Mondo {
     }
   }
 }
+
+/** Un geyser erutta a intervalli regolari. */
+export const attivo = (g, t) => ((t + g.fase) % g.periodo) < g.dura;
 
 export function velNastro(o, t) {
   return o.inverti ? o.nastro * Math.max(-1, Math.min(1, 4 * Math.sin((t + o.inverti.fase) * 2 * Math.PI / o.inverti.periodo))) : o.nastro;

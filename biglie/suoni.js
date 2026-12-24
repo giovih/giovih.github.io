@@ -169,8 +169,11 @@ export function dono(monete, quale) {
   if (monete >= 99) setTimeout(() => folla("e", 1.6, 10), 500);
 }
 export const portale = () => nota(300, 0.35, { tipo: "sine", scivola: 4, volume: 0.16 });
+export const risale = () => { soffio(300, 2600, 0.7, 0.3); nota(180, 0.7, { tipo: "sine", scivola: 5, volume: 0.22 }); };
+export const alt = () => [660, 440].forEach((f, i) => nota(f, 0.22, { dopo: i * 0.2, tipo: "square", volume: 0.16 }));
 export const salto = () => nota(330, 0.16, { tipo: "sine", scivola: 2, volume: 0.2 });
 const EFFETTI = {
+  risalita: () => { soffio(300, 2600, 0.9, 0.35); nota(140, 0.9, { tipo: "sine", scivola: 6, volume: 0.25 }); },
   mini: () => soffio(700, 2200, 0.3, 0.16),
   turbo: () => soffio(500, 3000, 0.5),
   razzo: () => { soffio(200, 5000, 1.3, 0.4); nota(110, 1.2, { tipo: "sawtooth", scivola: 4, volume: 0.12 }); },

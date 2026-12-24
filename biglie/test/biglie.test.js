@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Gara, vuoleEntrare, pulisciNome } from "../gara.js";
 import { casuale, PASSO } from "../fisica.js";
-import { creaMappa, SPECIALI, TEMI, TRATTI } from "../mappe.js";
+import { creaMappa, RITORNI, SPECIALI, TEMI, TRATTI } from "../mappe.js";
 import { DESTINI, FIGURE, leggiComando, LISTINO, listino, POTERI, riconosci, scegli } from "../poteri.js";
 import { leggiTikTok, leggiTwitch, pulisciCanale } from "../chat.js";
 
@@ -260,4 +260,52 @@ test("ogni mappa cambia tratti, ambiente e regola rispetto a quella prima, e pri
   for (const x of [...Object.keys(TRATTI), ...Object.keys(SPECIALI), ...TEMI.map(t => t.nome)]) assert.ok(visti.has(x), x);
   assert.ok(gruppi.size > 290, `solo ${gruppi.size} gruppi diversi su 299`);
   assert.equal(creaMappa(1, { speciali: false }).speciale, null);
+});
+
+test("in ogni mappa si torna su almeno tre volte, due dopo la ripartenza", () => {
+  for (const lunghezza of ["corta", "media", "lunga"]) for (let s = 0; s < 40; s++) {
+    const m = creaMappa(s, { lunghezza }), botole = m.portali.filter(p => p.botola), bocche = m.zone.filter(z => z.getto);
+    assert.ok(botole.length && bocche.length);
+    assert.equal(botole.length / 3 + bocche.length / 4, 3);
+    assert.ok(botole.every(p => p.ay < p.y - 300 && p.ay >= m.inizi[0] - 40));
+    assert.ok([...botole.map(p => p.y), ...bocche.map(z => z.y1)].some(y => y > m.ritrovo));
+    assert.ok(m.ritrovo > m.traguardo * 0.4 && m.ritrovo < m.traguardo * 0.75);
+  }
+  assert.deepEqual(Object.keys(RITORNI), ["botole", "geyser"]);
+});
+
+test("alla ripartenza ci si ferma tutti, anche in volo, e i poteri restano da parte", () => {
+  const eventi = [], g = new Gara({ scatole: false, speciali: false }, (e, d) => { if (e === "ritrovo") eventi.push(d); }, casuale(12));
+  riempi(g, 20); g.parti(); finoA(g, "corsa");
+  const r = g.mondo.ritrovo, b = g.giocatori.get("u4").biglia;
+  Object.assign(b, { x: 500, y: r.y - 700, vx: 0, vy: 0, razzo: g.mondo.t + 3 });
+  for (let i = 0; i < 60 * 2; i++) g.avanza(1 / 60);
+  assert.deepEqual(eventi, [false]);
+  assert.ok(b.y < r.y && g.mondo.aspetta(b));
+  g.accredita({ id: "u4", nome: "x" }, "superturbo");
+  for (let i = 0; i < 60; i++) g.avanza(1 / 60);
+  assert.deepEqual(g.scorta.get("u4"), ["superturbo"]);
+  for (let i = 0; i < 60 * 12 && eventi.length < 2; i++) g.avanza(1 / 60);
+  assert.deepEqual(eventi, [false, true]);
+  for (let i = 0; i < 60 * 3; i++) g.avanza(1 / 60);
+  assert.ok(b.y > r.y || b.sale > 0);
+  assert.deepEqual(g.scorta.get("u4"), []);
+});
+
+test("botole e geyser rimandano su, lo scudo protegge", () => {
+  for (const [scudo, atteso] of [[0, true], [1e9, false]]) {
+    const g = new Gara({ scatole: false, speciali: false }, () => {}, casuale(3));
+    riempi(g, 2); g.parti(); finoA(g, "corsa");
+    const p = g.mappa.portali.find(x => x.botola), [a, b] = g.mondo.biglie;
+    g.mondo.ritrovo.aperto = 0;
+    Object.assign(a, { x: p.x, y: p.y, scudo });
+    g.mondo.passo();
+    assert.equal(a.y < p.y - 200, atteso);
+    assert.equal(p.posti, atteso ? 0 : 1);
+    b.scudo = scudo;
+    const y = b.y = g.mappa.traguardo - 900;
+    assert.equal(g.mondo.risali(b, 1), atteso);
+    for (let i = 0; i < 200; i++) g.mondo.passo();
+    assert.equal(b.y < y - 500, atteso);
+  }
 });

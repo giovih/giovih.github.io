@@ -6,9 +6,15 @@ si apre il cancello, le biglie scendono tra gli ostacoli e la prima al traguardo
 Indirizzo, una volta pubblicato: https://giovih.github.io/biglie/
 
 ## Mappe
-Ogni gara ha una mappa generata sul momento: 10 tratti presi da 27 tipi, con misure e velocità a caso, uno dei 16 ambienti
+Ogni gara ha una mappa generata sul momento: 12 tratti presi da 27 tipi, con misure e velocità a caso, uno dei 16 ambienti
 e, 6 volte su 10, una regola speciale (gravità lunare, corsa al buio, tempesta, biglie enormi...). Di una mappa all'altra
 restano al massimo 3 tratti, e ambiente e regola cambiano sempre. Le regole speciali si spengono dalla regia.
+
+Per non far vincere sempre chi parte bene:
+- **Ripartenza**: oltre metà pista un cancello ferma tutti finché non arriva il 65% delle biglie (12 secondi al massimo). Chi è fermo lì tiene i poteri per dopo.
+- **Botole** (freccia in su) e **geyser**: rimandano in alto. Ce ne sono tre in ogni mappa, l'ultimo poco prima del traguardo. Ogni botola prende poche biglie e poi si chiude, e dopo 3 volte una biglia non ci cade più.
+- Chi è indietro va un po' più veloce.
+- Lo scudo, il volo e i regali da 30 monete in su proteggono da botole e geyser (i regali per tutta la gara).
 
 ## Cosa può fare la chat
 | Cosa | Effetto |
@@ -16,7 +22,7 @@ restano al massimo 3 tratti, e ambiente e regola cambiano sempre. Le regole spec
 | `ME` | entra in gara |
 | `SALTA`, `SX`, `DX` | muove la propria biglia, una volta ogni 3 secondi |
 | Follow o condivisione | suono, annuncio e un mini turbo in regalo (una volta a persona) |
-| Like | riempiono una barra: quando è piena arriva terremoto, vento o gelo sui primi 3 |
+| Like | riempiono una barra: quando è piena arriva terremoto, vento, gelo sui primi 3 o i primi 5 rimandati su |
 | Regali | ognuno ha il suo potere, il suo suono e il suo urlo (tabella sotto) |
 
 Chi regala o segue entra in gara da solo; se la gara è già partita, il potere lo usa in quella dopo.

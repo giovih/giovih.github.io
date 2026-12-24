@@ -295,6 +295,30 @@ export const TRATTI = {
   },
 };
 
+/** Tratti che rimandano indietro. Ce ne sono sempre alcuni in ogni mappa, in più rispetto a quelli scelti a caso. */
+export const RITORNI = {
+  botole(y, caso) {
+    // cinque corridoi: in fondo ad alcuni c'è una botola che riporta su
+    const o = [], portali = [], quali = mescola([0, 1, 2, 3, 4], caso).slice(0, 3);
+    for (let i = 1; i < 5; i++) o.push(seg(SIN + i * 192, y + 60, SIN + i * 192, y + 330));
+    for (const i of quali) portali.push({ x: SIN + 96 + i * 192, y: y + 250, r: 70, botola: true, posti: 1 });
+    return { o, portali, alto: 380 };
+  },
+
+  geyser(y, caso) {
+    // quattro bocche che eruttano a turno: chi ci passa nel momento sbagliato vola su
+    const o = [], zone = [], periodo = tra(caso, 2.4, 3.2);
+    const fasi = mescola([0, 0.25, 0.5, 0.75], caso);
+    for (let i = 0; i < 4; i++) {
+      const cx = SIN + 120 + i * 240;
+      zone.push({ x1: cx - 72, x2: cx + 72, y1: y + 150, y2: y + 330, getto: { periodo, fase: fasi[i] * periodo, dura: periodo * 0.42, su: tra(caso, 1, 1.35) } });
+      if (i) { const m = cx - 120; o.push(seg(m, y + 90, m - 46, y + 150), seg(m, y + 90, m + 46, y + 150), seg(m - 46, y + 150, m - 46, y + 330), seg(m + 46, y + 150, m + 46, y + 330)); }
+    }
+    o.push(seg(SIN, y + 110, SIN + 46, y + 150), seg(SIN + 46, y + 150, SIN + 46, y + 330), seg(DES, y + 110, DES - 46, y + 150), seg(DES - 46, y + 150, DES - 46, y + 330));
+    return { o, zone, alto: 380 };
+  },
+};
+
 const TITOLI = {
   chiodi: "dei chiodi", zigzag: "a zig zag", mulini: "dei mulini", respingenti: "dei respingenti", imbuto: "dell'imbuto",
   tettoie: "dei tetti ballerini", bivio: "del bivio", martello: "del martello", rulli: "dei rulli", nastri: "dei nastri",
@@ -339,7 +363,7 @@ export const SPECIALI = {
   scatole: { nome: "Pioggia di scatole", spiega: "sorprese a ogni tratto", scatole: 5 },
 };
 
-export const LUNGHEZZE = { corta: 6, media: 10, lunga: 16 };
+export const LUNGHEZZE = { corta: 7, media: 12, lunga: 18 };
 export const Y_CANCELLO = 420;
 
 /** Sceglie dall'elenco evitando, se si può, quelli già usati. */
@@ -368,9 +392,22 @@ export function creaMappa(seme, { lunghezza = "media", speciali = true, evita = 
   ];
   const inizi = [], scatole = [], zone = [], portali = [];
   const perRiga = speciale?.scatole ?? 3, largo = 660 / (perRiga - 1);
-  let y = Y_CANCELLO + 210;
-  for (const nome of scelti) {
-    const t = TRATTI[nome](y, caso, caso() < 0.5 ? -1 : 1);
+  let y = Y_CANCELLO + 210, ritrovo = null;
+  // dove si torna su: una volta nella prima parte e due nel finale, dopo la ripartenza
+  const giri = mescola(Object.keys(RITORNI), caso), fila = [...scelti];
+  fila.push(giri[0]);
+  fila.splice(Math.round(quanti * 0.75), 0, giri[1]);
+  fila.splice(Math.round(quanti * 0.6), 0, "ritrovo");
+  fila.splice(Math.round(quanti * 0.3), 0, giri[Math.floor(caso() * giri.length)]);
+  for (const nome of fila) {
+    if (nome === "ritrovo") {
+      ritrovo = y + 330;
+      for (const [ax, bx, verso] of [[SIN - 30, CENTRO, -1], [CENTRO, DES + 30, 1]]) ostacoli.push(mobile(seg(ax, ritrovo, bx, ritrovo, { s: 12 }), { tipo: "cancello", verso, aperto: null, ritrovo: true }));
+      y += 330 + 230;
+      continue;
+    }
+    const t = (TRATTI[nome] ?? RITORNI[nome])(y, caso, caso() < 0.5 ? -1 : 1);
+    for (const p of t.portali ?? []) if (p.botola) { p.ax = tra(caso, 150, 850); p.ay = inizi[Math.max(0, inizi.length - 2)] - 40; }
     // scatole a sorpresa nello spazio libero tra un tratto e l'altro
     if (inizi.length % 2 || speciale?.scatole) {
       for (let i = 0; i < perRiga; i++) scatole.push({ x: 170 + i * largo + (caso() - 0.5) * largo / 2, y: y - 62, r: 25, torna: 0 });
@@ -392,6 +429,6 @@ export function creaMappa(seme, { lunghezza = "media", speciali = true, evita = 
   const simbolo = (nuovi.length ? nuovi : scelti)[Math.floor(caso() * (nuovi.length || scelti.length))];
   return {
     seme, nome: `${tema.nome} ${TITOLI[simbolo]}`,
-    tratti: scelti, inizi, scatole, zone, portali, ostacoli, traguardo, fondo: traguardo + 520, tema, speciale,
+    tratti: scelti, inizi, scatole, zone, portali, ostacoli, ritrovo, traguardo, fondo: traguardo + 520, tema, speciale,
   };
 }

@@ -1,5 +1,5 @@
 // Disegno della pista su canvas. Legge lo stato della gara e lo lascia com'è.
-import { LARGHEZZA, BORDO, PASSO, muovi, velNastro } from "./fisica.js";
+import { LARGHEZZA, BORDO, PASSO, attivo, muovi, velNastro } from "./fisica.js";
 import { Y_CANCELLO } from "./mappe.js";
 
 const LATO = 128;                  // lato delle figurine delle biglie, in pixel
@@ -241,6 +241,7 @@ export class Disegno {
     for (const o of visibili) sagoma(c, o);
     c.restore();
     for (const o of visibili) ostacolo(c, o, tema, t);
+    if (mondo.ritrovo && mondo.ritrovo.y > su && mondo.ritrovo.y < giu + 300) this.ritrovo(mondo.ritrovo, tema);
 
     if (gara.regole.scatole) for (const s of mappa.scatole) if (t >= s.torna && s.y > su - 40 && s.y < giu + 40) this.scatola(s, tema, t);
     if (t < mondo.ventoFino) this.vento(mondo.vento, su, giu, t);
@@ -263,7 +264,50 @@ export class Disegno {
   }
 
   /** Zone delle corsie e dei ventilatori: frecce che scorrono nel verso della spinta, fango a chiazze. */
+  /** Cancello della ripartenza: quante biglie sono arrivate e quante ne servono. */
+  ritrovo(r, tema) {
+    if (r.aperto != null) return;
+    const { c } = this;
+    c.fillStyle = tema.mobile;
+    for (let x = BORDO; x < LARGHEZZA - BORDO; x += 80) { c.beginPath(); c.moveTo(x, r.y + 12); c.lineTo(x + 40, r.y + 12); c.lineTo(x + 24, r.y - 12); c.lineTo(x - 16 < BORDO ? BORDO : x - 16, r.y - 12); c.fill(); }
+    c.fillStyle = tema.pieno; c.textAlign = "center"; c.textBaseline = "middle";
+    c.font = '46px "Archivo Black", sans-serif';
+    c.fillText(r.da == null ? "Ripartenza" : `Arrivate ${Math.min(r.qui, r.servono)} su ${r.servono}`, LARGHEZZA / 2, r.y + 62);
+  }
+
+  geyser(z, tema, t) {
+    const { c } = this, w = z.x2 - z.x1, m = (z.x1 + z.x2) / 2, si = attivo(z.getto, t), sta = !si && attivo(z.getto, t + 0.5);
+    c.fillStyle = tema.ombra; c.globalAlpha = 0.45; c.fillRect(z.x1, z.y1, w, z.y2 - z.y1); c.globalAlpha = 1;
+    if (si) {
+      c.fillStyle = "rgba(255,255,255,.3)"; c.fillRect(z.x1 + 6, z.y1 - 240, w - 12, z.y2 - z.y1 + 240);
+      c.fillStyle = "rgba(255,255,255,.75)";
+      for (let i = 0; i < 14; i++) { const k = (t * 1.9 + i / 14) % 1; c.beginPath(); c.arc(m + Math.sin(i * 5 + t * 7) * w * 0.36, z.y2 - k * (z.y2 - z.y1 + 240), 10 + i % 4 * 4, 0, 7); c.fill(); }
+    }
+    // freccia in su: accesa quando erutta, lampeggia poco prima
+    c.strokeStyle = si || (sta && t * 12 % 2 < 1) ? tema.mobile : "rgba(255,255,255,.4)"; c.lineWidth = 13;
+    c.beginPath();
+    for (const y of [z.y2 - 40, z.y2 - 85]) { c.moveTo(m - 28, y); c.lineTo(m, y - 28); c.lineTo(m + 28, y); }
+    c.stroke();
+  }
+
+  botola(p, su, giu, t) {
+    if (p.y < su - 80 || p.y > giu + 80) return;
+    const { c } = this, k = p.posti ? 1 : 0.35;
+    c.save();
+    c.translate(p.x, p.y);
+    c.globalAlpha = k;
+    c.fillStyle = "#17181d"; c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.fill();
+    c.strokeStyle = "#ff4d4d"; c.lineWidth = 10; c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.stroke();
+    if (p.posti) {
+      const d = Math.sin(t * 6) * 5;
+      c.strokeStyle = "#fff"; c.lineWidth = 11;
+      c.beginPath(); c.moveTo(0, 30 + d); c.lineTo(0, -28 + d); c.moveTo(-24, -6 + d); c.lineTo(0, -30 + d); c.lineTo(24, -6 + d); c.stroke();
+    }
+    c.restore();
+  }
+
   zona(z, tema, t) {
+    if (z.getto) { this.c.lineCap = this.c.lineJoin = "round"; this.geyser(z, tema, t); return; }
     const { c } = this, w = z.x2 - z.x1, h = z.y2 - z.y1;
     c.save();
     c.beginPath(); c.rect(z.x1, z.y1, w, h); c.clip();
@@ -293,6 +337,7 @@ export class Disegno {
   }
 
   portale(p, su, giu, t) {
+    if (p.botola) { this.botola(p, su, giu, t); return; }
     const { c } = this;
     const anello = (x, y, r, pieno) => {
       if (y < su - 80 || y > giu + 80) return;

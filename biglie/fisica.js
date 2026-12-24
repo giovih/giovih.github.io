@@ -86,7 +86,7 @@ export class Mondo {
       r, x, y, vx: (this.caso() - 0.5) * 120, vy: 0, a: 0, w: 0,
       yMax: y, tMax: 0, xRif: x, yRif: y, tRif: 0, spinte: 0, fantasma: 0, arrivo: null,
       // effetti dei poteri: istante in cui finiscono
-      base: r, m: 1, turbo: 0, gigante: 0, gelo: 0, razzo: 0, scudo: 0, portale: 0,
+      base: r, m: 1, mini: 0, turbo: 0, gigante: 0, gelo: 0, razzo: 0, scudo: 0, portale: 0,
     };
     this.biglie.push(b);
     return b;
@@ -138,6 +138,7 @@ export class Mondo {
         b.yMax = b.y; b.tMax = b.tRif = this.t;
       }
       if (this.t < b.turbo) b.vy += g * 1.8 * dt;
+      else if (this.t < b.mini) b.vy += g * 0.9 * dt;
       for (const n of this.nuvole) if (b !== n.b && this.t >= b.scudo && Math.hypot(b.x - n.x, b.y - n.y) < n.r) { b.vx *= 1 - 4.5 * dt; b.vy *= 1 - 4.5 * dt; }
       b.vx += vento * dt;
       b.vy += g * dt;

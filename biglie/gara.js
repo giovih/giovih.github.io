@@ -11,6 +11,7 @@ const VALORE = Object.fromEntries(LISTINO.map((v, i) => [v.potere, i]));
 const OGNI_SCAMBIO = 8;             // regola "scambi"
 const RIPOSO_COMANDO = 3;          // secondi tra un comando e l'altro della stessa persona
 const RIPOSO_SORPRESA = 7;
+const RIPOSO_PICCOLI = 6;          // pausa tra due poteri da una moneta della stessa persona
 
 const PALETTE = ["#ff4d4d", "#ff9f1c", "#ffe14d", "#7bd84a", "#1fbf8f", "#36c5f0", "#3d6bff", "#8b5cf6", "#e056c1", "#ff8fab", "#ffffff", "#2b2b33"];
 
@@ -99,7 +100,7 @@ export class Gara {
     // chi entra insieme parte ad altezze diverse, così non si sovrappone
     const y = -260 - (this.giocatori.size % 10) * r * 2.2;
     const x = 60 + r + this.caso() * (LARGHEZZA - 120 - 2 * r);
-    const g = { ...p, biglia: this.mondo.aggiungi(r, x, y), prossimoPotere: 0, prossimoComando: 0 };
+    const g = { ...p, biglia: this.mondo.aggiungi(r, x, y), prossimoPotere: 0, prossimoPiccolo: 0, prossimoComando: 0 };
     this.giocatori.set(p.id, g);
     if (this.conto == null && this.giocatori.size >= this.regole.minimo) this.conto = this.regole.attesa;
     this.avvisa("entra", g);
@@ -166,12 +167,12 @@ export class Gara {
 
   // ---------- interazioni della chat ----------
 
-  /** Follow o condivisione: un turbo in regalo, una volta sola a persona. */
+  /** Follow o condivisione: un mini turbo in regalo, una volta sola a persona. */
   ringrazia(tipo, chi, prova = false) {
     const chiave = tipo + ":" + chi.id;
     if (this.banditi.has(String(chi.id)) || (!prova && this.premiati.has(chiave))) return false;
     if (!prova) this.premiati.add(chiave);
-    this.accredita(chi, "turbo");
+    this.accredita(chi, "mini");
     this.avvisa(tipo, { ...chi, nome: pulisciNome(chi.nome), colore: coloreDi(chi.id) });
     return true;
   }
@@ -197,6 +198,7 @@ export class Gara {
     const id = String(chi.id), g = this.giocatori.get(id);
     if (!g || g.biglia.arrivo != null) this.iscrivi(chi);
     const lista = this.scorta.get(id) ?? [];
+    if (POTERI[potere].piccolo && lista.includes(potere)) return;
     // prima i regali più preziosi; oltre i sei in attesa si perdono i più piccoli
     lista.push(potere);
     lista.sort((a, b) => VALORE[b] - VALORE[a]);
@@ -225,7 +227,8 @@ export class Gara {
     const b = g.biglia, t = this.mondo.t, fine = t + POTERI[potere].durata;
     g.prossimoPotere = fine + 0.4;
     const vivi = () => this.classifica().filter(x => x.biglia.arrivo == null);
-    if (potere === "turbo" || potere === "superturbo") b.turbo = fine;
+    if (potere === "mini") b.mini = fine;
+    else if (potere === "turbo" || potere === "superturbo") b.turbo = fine;
     else if (potere === "scudo") b.scudo = fine;
     else if (potere === "nuvola") this.mondo.nuvole.push({ x: b.x, y: b.y, r: 190, fino: t + 5, b });
     else if (potere === "festa") for (const x of vivi()) x.biglia.turbo = Math.max(x.biglia.turbo, fine);
@@ -276,8 +279,13 @@ export class Gara {
     for (const g of this.giocatori.values()) {
       const b = g.biglia;
       if (b.arrivo != null || t < g.prossimoPotere || t < b.gelo) continue;
-      const lista = this.scorta.get(g.id);
-      if (lista?.length) { this.usa(g, lista.shift()); continue; }
+      const lista = this.scorta.get(g.id) ?? [], i = lista.findIndex(p => !POTERI[p].piccolo || t >= g.prossimoPiccolo);
+      if (i >= 0) {
+        const [potere] = lista.splice(i, 1);
+        if (POTERI[potere].piccolo) g.prossimoPiccolo = t + POTERI[potere].durata + RIPOSO_PICCOLI;
+        this.usa(g, potere);
+        continue;
+      }
       if (!this.regole.scatole) continue;
       for (const s of this.mappa.scatole) {
         if (t < s.torna || Math.abs(s.y - b.y) > s.r + b.r || Math.hypot(s.x - b.x, s.y - b.y) > s.r + b.r) continue;

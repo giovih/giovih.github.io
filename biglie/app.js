@@ -61,7 +61,7 @@ function avviso(evento, dati) {
     annuncia({ classe: "sorpresa", titolo: SORPRESE[dati], testo: "Merito dei vostri like" }, true);
   } else if (evento === "follow" || evento === "condivide") {
     const f = evento === "follow";
-    annuncia({ chi: dati, titolo: dati.nome, testo: f ? "ora ti segue: turbo in regalo!" : "ha condiviso: turbo in regalo!", suono: f ? suoni.follow : suoni.condivide, voce: `Grazie ${dati.nome}` });
+    annuncia({ chi: dati, titolo: dati.nome, testo: f ? "ora ti segue: piccolo turbo in regalo!" : "ha condiviso: piccolo turbo in regalo!", suono: f ? suoni.follow : suoni.condivide, voce: `Grazie ${dati.nome}` });
   } else if (evento === "dono") {
     const p = dati.potere && POTERI[dati.potere], { suo } = dati, quanti = Math.round(dati.monete / dati.unitario);
     const nome = suo?.regalo ?? (dati.regalo && dati.regalo !== "bit" ? dati.regalo : "");
@@ -204,9 +204,9 @@ function inviti() {
   const giro = ["In gara scrivi *SALTA*, *SX* o *DX*"];
   if (gara.stato === "corsa") {
     giro.push(`Scrivi *${r.parola.toUpperCase()}* per la prossima gara` + (gara.coda.size ? `: ${gara.coda.size} in attesa` : ""));
-    if (!tw) giro.push("*Segui* e scatta il turbo");
+    if (!tw) giro.push("*Segui*: piccolo turbo in regalo");
   } else {
-    if (!tw) giro.push("*Segui* e parti col turbo", `Ogni ${r.like} like una sorpresa in gara`);
+    if (!tw) giro.push("*Segui*: piccolo turbo in regalo", `Ogni ${r.like} like una sorpresa in gara`);
   }
   // un regalo ogni due frasi, così si vedono tutti a rotazione
   return vendita().flatMap((v, i) => [`${prezzo(v)} ${POTERI[v.potere].nome}: ${POTERI[v.potere].spiega}`, giro[i % giro.length]]);
@@ -217,11 +217,11 @@ const twitch = () => scelte.fonte === "twitch";
 const vendita = () => { const { voci } = gara; return twitch() ? voci.filter(v => scegli({ monete: v.monete }, voci) === v) : voci; };
 const prezzo = v => twitch() ? `*${v.monete} bit*` : `${v.icona} *${v.regalo}*`;
 
-/** Il menu dei regali: cinque alla volta. */
+/** Il menu dei regali, a rotazione. Su TikTok la prima casella è sempre il follow. */
 let menuFatto = "";
 function menu(ora) {
-  const voci = vendita(), pagine = Math.ceil(voci.length / 5), pagina = Math.floor(ora / 5000) % pagine;
-  const questi = voci.slice(pagina * 5, pagina * 5 + 5), chiave = JSON.stringify([twitch(), questi]);
+  const voci = vendita(), posti = twitch() ? 5 : 4, pagina = Math.floor(ora / 5000) % Math.ceil(voci.length / posti);
+  const questi = voci.slice(pagina * posti, (pagina + 1) * posti), chiave = JSON.stringify([twitch(), questi]);
   if (chiave === menuFatto) return;
   menuFatto = chiave;
   $("menu").replaceChildren(...questi.map(v => {
@@ -229,6 +229,7 @@ function menu(ora) {
     li.append(twitch() ? crea("span", "bit", v.monete) : figura({ foto: scelte.icone[v.potere], emoji: v.icona }), crea("b", "", POTERI[v.potere].nome));
     return li;
   }));
+  if (!twitch()) { const li = crea("li", "segui"); li.append(crea("span", "", "Segui"), crea("b", "", POTERI.mini.nome)); $("menu").prepend(li); }
 }
 function scriviInvito(ora) {
   const giro = inviti(), frase = giro[Math.floor(ora / 3500) % giro.length];

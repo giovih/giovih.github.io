@@ -15,7 +15,7 @@ restano al massimo 3 tratti, e ambiente e regola cambiano sempre. Le regole spec
 |---|---|
 | `ME` | entra in gara |
 | `SALTA`, `SX`, `DX` | muove la propria biglia, una volta ogni 3 secondi |
-| Follow o condivisione | suono, annuncio e un turbo in regalo (una volta a persona) |
+| Follow o condivisione | suono, annuncio e un mini turbo in regalo (una volta a persona) |
 | Like | riempiono una barra: quando è piena arriva terremoto, vento o gelo sui primi 3 |
 | Regali | ognuno ha il suo potere, il suo suono e il suo urlo (tabella sotto) |
 
@@ -23,7 +23,7 @@ Chi regala o segue entra in gara da solo; se la gara è già partita, il potere 
 
 | Regalo | Monete | Potere |
 |---|---|---|
-| Rosa (Rose) | 1 | Turbo |
+| Rosa (Rose) | 1 | Mini turbo |
 | Heart Me | 1 | Scudo: niente gelo, bombe o nuvole |
 | GG | 1 | Bomba |
 | Finger Heart | 5 | Super turbo |
@@ -38,7 +38,8 @@ Chi regala o segue entra in gara da solo; se la gara è già partita, il potere 
 | Galassia (Galaxy) | 1000 | Buco nero: gli altri volano indietro |
 | Leone (Lion) | 29999 | Travolge tutti e vola verso il traguardo |
 
-Le serie valgono per il totale (30 rose = potere della ciambella); un regalo fuori elenco prende il potere più caro che si può permettere.
+Le serie valgono per il totale (6 Finger Heart = potere della ciambella), tranne i regali da meno di 5 monete: 100 rose danno sempre un solo mini turbo.
+Rosa, Heart Me e GG si possono usare una volta ogni tanto: se ne tiene uno in attesa e c'è una pausa di 6 secondi. Un regalo fuori elenco prende il potere più caro che si può permettere.
 I regali disponibili cambiano da paese a paese: nome e prezzo si cambiano dalla regia, che ha anche i pulsanti "Prova".
 Si vedono emoji finché non arriva il primo regalo di quel tipo, poi l'immagine vera mandata da TikTok. I suoni sono generati dal gioco, non sono quelli di TikTok.
  Sulla pista ci sono scatole "?" con poteri a caso.

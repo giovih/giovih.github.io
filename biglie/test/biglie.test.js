@@ -116,15 +116,26 @@ test("comandi e prezzi", () => {
 test("ogni regalo dà il suo potere; serie e regali sconosciuti valgono per le monete", () => {
   const p = (regalo, unitario, quanti = 1, voci = LISTINO) => scegli({ regalo, unitario, monete: unitario * quanti }, voci)?.potere;
   for (const v of LISTINO) { assert.ok(POTERI[v.potere]); for (const n of v.nomi) assert.equal(p(n.toUpperCase(), v.monete), v.potere, n); }
-  assert.equal(p("Rose", 1, 30), "gigante");
+  assert.equal(p("Rose", 1, 500), "mini", "una valanga di rose non deve far vincere");
+  assert.equal(p("Regalo da poco", 1, 500), "mini");
+  assert.equal(p("Finger Heart", 5, 6), "gigante");
   assert.equal(p("Confetti", 100), "festa");
   assert.equal(p("Rosa", 10), "superturbo", "su TikTok c'è anche un'altra Rosa, da 10 monete");
   assert.equal(p("Regalo mai visto", 1500), "galassia");
-  assert.equal(p("bit", 1, 100), "scambio");
+  assert.equal(p("bit", 100), "scambio");
   assert.equal(p("x", 0), undefined);
   const miei = listino({ festa: { regalo: "Cap", monete: 99 } });
   assert.equal(p("cap", 99, 1, miei), "festa");
   assert.equal(p("Paper Crane", 99, 1, miei), "razzo");
+});
+
+test("chi manda rose a raffica ha un mini turbo ogni tanto, non di continuo", () => {
+  const usati = [];
+  const g = new Gara({ scatole: false, speciali: false }, (e, d) => { if (e === "potere") usati.push(g.mondo.t); }, casuale(12));
+  riempi(g, 10); g.parti(); finoA(g, "corsa");
+  for (let i = 0; i < 900; i++) { g.dono({ id: "u3", nome: "x", monete: 1, regalo: "Rose" }); g.avanza(1 / 60); }
+  assert.ok(usati.length >= 2 && usati.length <= 3, `${usati.length} in 15 secondi`);
+  for (let i = 1; i < usati.length; i++) assert.ok(usati[i] - usati[i - 1] >= 7);
 });
 
 test("ogni potere fa quello che promette", () => {
@@ -166,7 +177,7 @@ test("un regalo fa entrare in gara e il potere scatta dopo il via", () => {
   assert.equal(usati.length, 0);
   g.parti(); finoA(g, "corsa");
   for (let i = 0; i < 240; i++) g.avanza(1 / 60);
-  assert.deepEqual(usati.sort(), [["ricco", "razzo"], ["u1", "turbo"]]);
+  assert.deepEqual(usati.sort(), [["ricco", "razzo"], ["u1", "mini"]]);
   assert.equal(g.donatori.get("ricco").monete, 99);
 });
 

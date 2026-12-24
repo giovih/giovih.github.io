@@ -338,9 +338,9 @@ export class Disegno {
 
   /** Fiamme dietro a chi ha turbo o razzo. */
   scia(g, t) {
-    const b = g.biglia, razzo = t < b.razzo;
-    if (!razzo && t >= b.turbo) return;
-    const { c } = this, v = Math.hypot(b.vx, b.vy) || 1, lungo = b.r * (razzo ? 4.6 : 2.8);
+    const b = g.biglia, razzo = t < b.razzo, turbo = t < b.turbo;
+    if (!razzo && !turbo && t >= b.mini) return;
+    const { c } = this, v = Math.hypot(b.vx, b.vy) || 1, lungo = b.r * (razzo ? 4.6 : turbo ? 2.8 : 1.5);
     c.save();
     c.translate(b.x, b.y); c.rotate(Math.atan2(-b.vy / v, -b.vx / v));
     [["#ff4d2e", 1], ["#ffb02e", 0.68], ["#fff3b0", 0.36]].forEach(([colore, k]) => {

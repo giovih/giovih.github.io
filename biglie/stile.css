@@ -85,6 +85,7 @@ body { background: var(--nero); color: #f3f3f5; font: 500 15px/1.4 Barlow, syste
 .menu li { text-align: center; min-width: 0; font-size: calc(9 * var(--u)); line-height: 1; }
 .menu .icona img { margin: auto; }
 .menu b { display: block; margin-top: calc(1 * var(--u)); font: 700 calc(3.4 * var(--u))/1 Barlow, sans-serif; }
+.menu .segui span { display: block; font: 400 calc(4.4 * var(--u))/calc(10.5 * var(--u)) "Archivo Black", sans-serif; color: var(--mobile); }
 .menu .bit { font: 400 calc(6 * var(--u))/1.4 "Archivo Black", sans-serif; color: var(--mobile); }
 
 #binario { position: absolute; inset: 4cqh auto auto 5cqw; width: 90cqw; height: 5cqw; display: none; }
@@ -125,6 +126,7 @@ body { background: var(--nero); color: #f3f3f5; font: 500 15px/1.4 Barlow, syste
 #palco.orizzontale .menu { --u: .36cqw; left: 66cqw; right: 2.5cqw; top: 62cqh; padding: 0; background: none; }
 #palco.orizzontale[data-stato="attesa"] .menu { top: auto; bottom: 6cqh; }
 #palco.orizzontale .menu li { font-size: calc(12 * var(--u)); }
+#palco.orizzontale .menu .segui span { font-size: calc(5 * var(--u)); line-height: calc(14 * var(--u)); }
 #palco.orizzontale .menu b { font-size: calc(3.9 * var(--u)); }
 #palco.orizzontale .volo { right: 36cqw; }
 #palco.orizzontale .regalone { top: 30cqh; }

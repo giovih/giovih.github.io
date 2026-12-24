@@ -101,7 +101,7 @@ const dolce = (note, passo, altro) => melodia(note, passo, { tipo: "sine", volum
 
 // Un suono per ogni regalo, fatto a somiglianza di ciò che rappresenta.
 const REGALI = {
-  turbo: () => dolce([1047, 1319, 1568], 0.08),
+  mini: () => dolce([1047, 1319, 1568], 0.08),
   scudo: () => { for (const d of [0, 0.5]) { nota(70, 0.16, { tipo: "sine", volume: 0.5, dopo: d }); nota(58, 0.2, { tipo: "sine", volume: 0.42, dopo: d + 0.17 }); } dolce([1175, 1480], 0.12, { dopo: 0 }); },
   bomba: () => { melodia([392, 523, 659, 784], 0.07, { tipo: "square", volume: 0.12 }); nota(1568, 0.3, { tipo: "square", volume: 0.1, dopo: 0.32 }); },
   superturbo: () => { dolce([1568, 2093], 0.13); folla("o", 0.7, 5, 0.15); },
@@ -117,7 +117,7 @@ const REGALI = {
   leone: () => { gola(150, 62, 2.3, "o", { volume: 0.95, ruvida: 0.45 }); gola(98, 45, 2.5, "a", { volume: 0.8, ruvida: 0.5 }); soffio(700, 160, 2.3, 0.6); folla("e", 2.8, 16, 2); applausi(2.8, 2.2); },
 };
 // i regali devono sentirsi sopra al resto: quanto alzare ognuno
-const ALZA = { turbo: 2.4, scudo: 1.2, bomba: 3.2, superturbo: 2.6, nuvola: 2.8, gigante: 2, razzo: 2.6, scambio: 2.6, festa: 2, re: 2, raffica: 2.6, sorpasso: 2.6, galassia: 2.1, leone: 1 };
+const ALZA = { mini: 2.4, scudo: 1.2, bomba: 3.2, superturbo: 2.6, nuvola: 2.8, gigante: 2, razzo: 2.6, scambio: 2.6, festa: 2, re: 2, raffica: 2.6, sorpasso: 2.6, galassia: 2.1, leone: 1 };
 /** Il suono di quel regalo; per quelli sconosciuti una fanfara più lunga se il regalo è grande. */
 export function dono(monete, quale) {
   if (REGALI[quale]) {
@@ -133,6 +133,7 @@ export function dono(monete, quale) {
 export const portale = () => nota(300, 0.35, { tipo: "sine", scivola: 4, volume: 0.16 });
 export const salto = () => nota(330, 0.16, { tipo: "sine", scivola: 2, volume: 0.2 });
 const EFFETTI = {
+  mini: () => soffio(700, 2200, 0.3, 0.16),
   turbo: () => soffio(500, 3000, 0.5),
   razzo: () => { soffio(200, 5000, 1.3, 0.4); nota(110, 1.2, { tipo: "sawtooth", scivola: 4, volume: 0.12 }); },
   gigante: () => { nota(220, 0.5, { tipo: "square", scivola: 0.35, volume: 0.2 }); },

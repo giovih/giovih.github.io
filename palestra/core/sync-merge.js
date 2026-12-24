@@ -44,6 +44,22 @@ export function applicaRemoti(mappa, remoti) {
   return cambiati;
 }
 
+/**
+ * Primo collegamento di un telefono: unisce lo stesso giorno salvato qui e online senza perdere niente.
+ * Vale quello online; di qui prendo solo quello che online manca (o l'acqua, se qui ne è segnata di più).
+ */
+export function unisciGiorno(locale, remoto) {
+  const out = { ...remoto };
+  for (const [k, v] of Object.entries(locale || {})) {
+    const r = out[k];
+    if (k === 'acquaMl') out[k] = Math.max(+r || 0, +v || 0);
+    else if (k === 'creatina') out[k] = !!(r || v);
+    else if (k === 'nota') out[k] = !r || r === v ? v || '' : v && !r.includes(v) ? `${r} · ${v}` : r;
+    else if (r == null) out[k] = v;
+  }
+  return out;
+}
+
 /** Il prossimo "updated" per un record: sempre crescente anche se l'orologio torna indietro. */
 export const prossimoUpdated = (precedente, ora = Date.now()) => Math.max(ora, (precedente || 0) + 1);
 

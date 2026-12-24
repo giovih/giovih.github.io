@@ -472,3 +472,13 @@ test('peso: con pesate vecchie chiede di pesarsi, non dà consigli sulle calorie
   const c = consiglioPeso(p, impostazioniIniziali().obiettivi, '2026-12-24');
   assert.equal(c.tipo, 'dati'); assert.equal(c.delta, 0); assert.match(c.testo, /10 settimane/);
 });
+
+import { unisciGiorno } from '../core/sync-merge.js';
+test('primo collegamento: un giorno segnato dall\'app nuova non copre quello vero online', () => {
+  const vero = { acquaMl: 2250, creatina: true, nota: 'nota vera', sonnoOre: 8 };
+  assert.deepEqual(unisciGiorno({ acquaMl: 0, creatina: false, nota: '', allenato: true }, vero), { ...vero, allenato: true });
+  assert.equal(unisciGiorno({ allenato: true }, { allenato: false }).allenato, false); // tolto a mano: resta tolto
+  assert.equal(unisciGiorno({ acquaMl: 500 }, { acquaMl: 250 }).acquaMl, 500);
+  assert.equal(unisciGiorno({ nota: 'b' }, { nota: 'a' }).nota, 'a · b');
+  assert.deepEqual(unisciGiorno({ acquaMl: 0, creatina: false, nota: '' }, vero), vero);
+});

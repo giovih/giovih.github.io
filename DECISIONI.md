@@ -413,3 +413,8 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Acqua: se sei indietro di più tappe, Oggi dice quanto bere adesso (massimo 500 ml) invece della tappa della mattina.
 - Allenamento: un peso scritto più alto di quello proposto (o il primo, senza proposta) vale anche per le serie dopo.
 - Coach: legge i consigli solo delle schede in uso, senza doppioni. Peso: con l'ultima pesata di oltre 3 settimane chiede di pesarsi.
+
+## 42. Accesso da un'app appena installata (2.34.2)
+
+- Un'app nuova segna da sola gli allenamenti di settembre-ottobre: al primo accesso quei giorni, più recenti, coprivano online acqua,
+  creatina e note vere. Ora al primo collegamento i giorni si uniscono (`unisciGiorno`): vale quello online, di qui solo ciò che manca.

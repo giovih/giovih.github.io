@@ -84,7 +84,7 @@ async function ricevi(primoGiro) {
     const righe = r?.righe || [];
     if (righe.length) {
       // al primo collegamento valgono le impostazioni salvate online (non quelle iniziali di questo telefono)
-      S.applicaDalServer(righe, { forza: primoGiro ? ['impostazioni'] : [] });
+      S.applicaDalServer(righe, { forza: primoGiro ? ['impostazioni'] : [], unisciGiorni: primoGiro });
       await eliminaFotoLocaliCancellate(righe);
       const u = righe[righe.length - 1];
       cur = { ts: +u.server_ts, kind: u.kind, id: u.id };

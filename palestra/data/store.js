@@ -2,7 +2,7 @@
 // con il flag "dirty" per sapere cosa inviare online.
 
 import * as idb from './idb.js';
-import { applicaRemoti, prossimoUpdated, segnaInviati } from '../core/sync-merge.js';
+import { applicaRemoti, prossimoUpdated, segnaInviati, unisciGiorno, uguali } from '../core/sync-merge.js';
 import { normalizzaImpostazioni, impostazioniIniziali } from '../core/settings.js';
 import { daVecchioStato, pesiIniziali, eVecchioStato, eBackupNuovo } from '../core/migrate.js';
 import { isoDay } from '../core/dates.js';
@@ -191,8 +191,26 @@ export function segnaComeInviati(inviati) {
 /**
  * Applica i record arrivati dal server (vince il più recente).
  * forza: tipi per cui vince comunque il server (al primo collegamento le impostazioni salvate online).
+ * unisciGiorni: al primo collegamento i giorni si uniscono, così quelli segnati da un'app appena installata
+ * non coprono acqua, creatina e note salvate online.
  */
-export function applicaDalServer(righe, { forza = [] } = {}) {
+export function applicaDalServer(righe, { forza = [], unisciGiorni = false } = {}) {
+  if (unisciGiorni) {
+    for (const r of righe) {
+      if (r.kind !== 'giorno' || r.deleted || !r.data) continue;
+      const k = chiave(r.kind, r.id);
+      const loc = recs.get(k);
+      if (!loc?.dirty || loc.deleted || !loc.data) continue;
+      const data = unisciGiorno(loc.data, r.data);
+      const ts = +r.updated || 0;
+      const uguale = uguali(data, r.data);
+      const rec = { ...loc, data, updated: uguale ? ts - 1 : Math.max(loc.updated, ts + 1), dirty: !uguale };
+      recs.set(k, rec);
+      cache.delete(r.kind);
+      accoda(rec);
+      notifica();
+    }
+  }
   if (forza.length) {
     for (const r of righe) {
       if (!forza.includes(r.kind)) continue;

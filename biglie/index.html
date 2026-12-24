@@ -75,8 +75,12 @@
 
     <fieldset>
       <legend>Follow, like e regali</legend>
-      <p class="aiuto">Quale regalo di TikTok dà ogni potere e quante monete costa. Se da te un regalo non c'è, scrivi il nome di un altro col suo prezzo. "Prova" non conta nulla.</p>
-      <div id="prezzi" class="prezzi"></div>
+      <p class="aiuto">Per ogni regalo: il potere che dà e quante monete costa. "Prova" non conta nulla.</p>
+      <div id="prezzi" class="prezzi" tabindex="0" role="group" aria-label="Regali"></div>
+      <div id="sconosciuti" class="sconosciuti" hidden>
+        <p class="aiuto">Questi sono arrivati in live con un nome che non conosco. Scegli a quale corrispondono: dalla volta dopo il gioco lo sa.</p>
+        <div></div>
+      </div>
       <label class="riga">Like per una sorpresa <input id="r-like" type="number" min="10" max="100000"></label>
       <div class="due">
         <button id="provaFollow" type="button">Prova follow</button>

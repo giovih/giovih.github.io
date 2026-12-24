@@ -65,8 +65,9 @@ body { background: var(--nero); color: #f3f3f5; font: 500 15px/1.4 Barlow, syste
 .annuncio.sorpresa strong { font-size: calc(8 * var(--u)); }
 .annuncio span { font-weight: 700; font-size: calc(4 * var(--u)); line-height: 1.15; }
 
-.annuncio .icona { margin-left: auto; font-size: calc(11 * var(--u)); line-height: 1; }
+.annuncio .icona { flex: none; margin-left: auto; font-size: calc(11 * var(--u)); line-height: 1; }
 .icona { display: inline-block; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; line-height: 1; }
+.icona.disegnata { width: 1.15em; height: 1.15em; background: url(regali.webp) 0 0 / 800% 500%; vertical-align: -.25em; }
 .icona img { display: block; width: 1.15em; height: 1.15em; object-fit: contain; }
 
 .volo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -83,7 +84,8 @@ body { background: var(--nero); color: #f3f3f5; font: 500 15px/1.4 Barlow, syste
 .menu { --u: 1cqw; list-style: none; padding: calc(1.6 * var(--u)) 0; position: absolute; left: 3cqw; right: 3cqw; top: 63.5cqh; background: var(--ombra); display: none; grid-template-columns: repeat(5, 1fr); }
 #palco[data-stato="attesa"] .menu, #palco.orizzontale[data-stato="corsa"] .menu { display: grid; }
 .menu li { text-align: center; min-width: 0; font-size: calc(9 * var(--u)); line-height: 1; }
-.menu .icona img { margin: auto; }
+.menu .icona, .menu .icona img { margin: auto; }
+.menu .icona { height: 1.15em; }
 .menu b { display: block; margin-top: calc(1 * var(--u)); font: 700 calc(3.4 * var(--u))/1 Barlow, sans-serif; }
 .menu .segui span { display: block; font: 400 calc(4.4 * var(--u))/calc(10.5 * var(--u)) "Archivo Black", sans-serif; color: var(--mobile); }
 .menu .bit { font: 400 calc(6 * var(--u))/1.4 "Archivo Black", sans-serif; color: var(--mobile); }
@@ -151,9 +153,12 @@ body.pulito #regia { display: none; }
 #regia input[type=checkbox], #regia input[type=radio] { accent-color: #ff7a45; width: 18px; height: 18px; }
 .riga { display: grid; grid-template-columns: 1fr 140px; align-items: center; gap: 10px; }
 .due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.prezzi { display: grid; gap: 8px; }
+.prezzi { display: grid; gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 6px; }
 .prezzi .voce { display: grid; grid-template-columns: 1fr 78px auto; align-items: center; gap: 4px 8px; }
-.prezzi .voce span { grid-column: 1 / -1; font-size: 14px; }
+.prezzi .voce > span { grid-column: 1 / -1; font-size: 15px; }
+.prezzi .icona { font-size: 24px; width: 1.15em; }
+.sconosciuti, .sconosciuti > div { display: grid; gap: 10px; }
+.sconosciuti label { display: grid; gap: 4px; }
 .insieme { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .scelta { display: flex; gap: 20px; }
 .scelta label { display: flex; align-items: center; gap: 7px; cursor: pointer; }

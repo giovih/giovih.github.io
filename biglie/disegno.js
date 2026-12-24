@@ -206,6 +206,11 @@ export class Disegno {
     for (const g of gara.giocatori.values()) this.scia(g, t);
     for (const g of gara.giocatori.values()) this.biglia(g, su, giu, t, gara.donatori.get(g.id));
     for (const g of gara.giocatori.values()) if (g.fulmine && t - g.fulmine.t < 0.45) this.fulmine(g, t);
+    for (const g of gara.giocatori.values()) if (g.lenza && t - g.lenza.t < 0.7) {
+      c.strokeStyle = "#fff"; c.lineWidth = 4; // la lenza della canna da pesca
+      c.beginPath(); c.arc(g.biglia.x, g.biglia.y, g.biglia.r + 24 + 60 * (t - g.lenza.t), 0, 7); c.stroke();
+    }
+    if (mondo.calma) { c.fillStyle = "rgba(180,210,255,.16)"; c.fillRect(0, su, LARGHEZZA, this.alto); }
     if (mappa.speciale?.buio && (gara.stato === "corsa" || gara.stato === "podio")) this.buio(gara, su, giu);
     c.fillStyle = tema.ombra;
     c.fillRect(0, su, BORDO, this.alto); c.fillRect(LARGHEZZA - BORDO, su, BORDO, this.alto);
@@ -305,7 +310,7 @@ export class Disegno {
       for (let i = 1; i < 7; i++) c.lineTo(a.x + (b.x - a.x) * i / 7 + (Math.random() - 0.5) * 46, a.y + (b.y - a.y) * i / 7 + (Math.random() - 0.5) * 46);
       c.lineTo(b.x, b.y);
       c.lineWidth = 15; c.strokeStyle = "#17181d"; c.stroke();
-      c.lineWidth = 8; c.strokeStyle = "#ffe14d"; c.stroke();
+      c.lineWidth = 8; c.strokeStyle = g.fulmine.neve ? "#d8f3ff" : "#ffe14d"; c.stroke();
     }
   }
 

@@ -1,13 +1,14 @@
 // Svolgimento della partita: attesa → via → corsa → podio, e da capo.
 import { Mondo, PASSO, casuale, LARGHEZZA } from "./fisica.js";
 import { creaMappa } from "./mappe.js";
-import { LISTINO, POTERI, REGALI_DA_RE, SORPRESE, listino, riconosci, scegli } from "./poteri.js";
+import { DESTINI, LISTINO, POTERI, REGALI_DA_RE, SORPRESE, listino, riconosci, scegli } from "./poteri.js";
 
-export const REGOLE = { parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media", speciali: true, scatole: true, like: 300, listino: {} };
+export const REGOLE = { parola: "me", massimo: 50, minimo: 2, attesa: 45, podio: 14, lunghezza: "media", speciali: true, scatole: true, like: 300, regali: {}, abbinati: {} };
 const CONTO_VIA = 3;
 const LIMITE_CORSA = 180;
 const CODA_MAX = 500;
-const VALORE = Object.fromEntries(LISTINO.map((v, i) => [v.potere, i]));
+const VALORE = {};                 // quanto costa ogni potere
+for (const v of LISTINO) VALORE[v.potere] ??= v.monete;
 const OGNI_SCAMBIO = 8;             // regola "scambi"
 const RIPOSO_COMANDO = 3;          // secondi tra un comando e l'altro della stessa persona
 const RIPOSO_SORPRESA = 7;
@@ -37,7 +38,7 @@ function coloreDi(id) {
 export class Gara {
   /** avvisa(evento, dati) viene chiamata quando succede qualcosa da mostrare o far sentire. */
   constructor(regole = {}, avvisa = () => {}, caso = Math.random) {
-    this.regole = { ...REGOLE, ...regole, listino: { ...regole.listino } };
+    this.regole = { ...REGOLE, ...regole, regali: { ...regole.regali }, abbinati: { ...regole.abbinati } };
     this.avvisa = avvisa;
     this.caso = caso;
     this.coda = new Map();
@@ -178,7 +179,7 @@ export class Gara {
   }
 
   /** Regali e poteri in vigore, con le modifiche della regia. */
-  get voci() { return listino(this.regole.listino); }
+  get voci() { return listino(this.regole.regali, this.regole.abbinati); }
 
   /** Regalo: il potere dipende da quale regalo è. Chi non era in gara ci entra. */
   dono({ monete, unitario = monete, regalo = "", icona = null, ...chi }, prova = false) {
@@ -190,7 +191,7 @@ export class Gara {
       this.donatori.set(id, { nome: pulisciNome(chi.nome), monete: d.monete + monete, re: d.re || REGALI_DA_RE.includes(potere) });
     }
     if (potere) this.accredita(chi, potere);
-    this.avvisa("dono", { ...chi, nome: pulisciNome(chi.nome), colore: coloreDi(id), monete, unitario, regalo, icona, potere, suo: riconosci(regalo, unitario, this.voci) });
+    this.avvisa("dono", { ...chi, nome: pulisciNome(chi.nome), colore: coloreDi(id), monete, unitario, regalo, icona, potere, prova, suo: riconosci(regalo, unitario, this.voci) });
     return potere;
   }
 
@@ -201,7 +202,7 @@ export class Gara {
     if (POTERI[potere].piccolo && lista.includes(potere)) return;
     // prima i regali più preziosi; oltre i sei in attesa si perdono i più piccoli
     lista.push(potere);
-    lista.sort((a, b) => VALORE[b] - VALORE[a]);
+    lista.sort((a, b) => (VALORE[b] ?? 0) - (VALORE[a] ?? 0));
     this.scorta.set(id, lista.slice(0, 6));
   }
 
@@ -224,16 +225,41 @@ export class Gara {
   }
 
   usa(g, potere) {
+    if (potere === "destino") {
+      potere = DESTINI[Math.floor(this.caso() * DESTINI.length)];
+      this.avvisa("destino", { g, potere });
+    }
     const b = g.biglia, t = this.mondo.t, fine = t + POTERI[potere].durata;
     g.prossimoPotere = fine + 0.4;
     const vivi = () => this.classifica().filter(x => x.biglia.arrivo == null);
     if (potere === "mini") b.mini = fine;
     else if (potere === "turbo" || potere === "superturbo") b.turbo = fine;
     else if (potere === "scudo") b.scudo = fine;
+    else if (potere === "protetto") { b.turbo = fine; b.scudo = t + 6; }
+    else if (potere === "decollo") b.razzo = fine;
+    else if (potere === "dino") b.gigante = fine;
+    else if (potere === "fuochi") this.mondo.esplodi(b, 450, 800);
+    else if (potere === "superbomba") { this.mondo.esplodi(b, 1200, 1100); b.turbo = fine; }
+    else if (potere === "calma") this.mondo.calma = { b, fino: fine };
+    else if (["neve", "calcio", "pugno", "ricercato", "canna"].includes(potere)) {
+      const lista = vivi(), i = lista.indexOf(g), primo = lista[i === 0 ? 1 : 0];
+      // chi sta davanti, dal più vicino; chi è già primo se la prende con chi lo insegue
+      const vicini = i > 0 ? lista.slice(0, i).reverse() : lista.slice(1);
+      if (!vicini.length) b.turbo = t + 1;
+      else if (potere === "neve") this.gela(vicini[0], t + 1.2);
+      else if (potere === "calcio") this.mondo.respingi(vicini[0].biglia, 900);
+      else if (potere === "pugno") for (const x of vicini.slice(0, 3)) this.mondo.respingi(x.biglia, 800);
+      else if (potere === "ricercato") this.gela(primo, t + 3.5);
+      else if (i > 0) this.mondo.tira(primo.biglia, b);
+      if (potere === "neve" || potere === "ricercato") g.fulmine = { t, colpiti: potere === "neve" ? vicini.slice(0, 1) : [primo], neve: potere === "neve" };
+      if (potere === "canna" && i > 0) g.lenza = { t, primo };
+      if (potere === "canna" || potere === "ricercato") b.turbo = t + 5;
+      if (potere === "pugno") b.turbo = t + 2;
+    }
     else if (potere === "nuvola") this.mondo.nuvole.push({ x: b.x, y: b.y, r: 190, fino: t + 5, b });
     else if (potere === "festa") for (const x of vivi()) x.biglia.turbo = Math.max(x.biglia.turbo, fine);
     else if (potere === "scambio" || potere === "sorpasso") {
-      const lista = vivi(), i = lista.indexOf(g), j = potere === "sorpasso" ? 0 : Math.max(0, i - 5);
+      const lista = vivi(), i = lista.indexOf(g), j = potere === "sorpasso" ? 0 : Math.max(0, i - 10);
       if (i > 0) this.mondo.scambia(b, lista[j].biglia);
       else b.turbo = t + 3; // è già in testa: allunga
     }
@@ -292,7 +318,7 @@ export class Gara {
         s.torna = t + 2.5;
         // a chi è indietro capitano i poteri migliori
         const posto = this.classifica().indexOf(g) / this.giocatori.size;
-        const sacco = posto < 0.25 ? ["bomba", "scudo", "turbo", "nuvola"] : posto < 0.6 ? ["turbo", "gigante", "bomba", "fulmine", "scudo", "nuvola"] : ["superturbo", "fulmine", "razzo", "gigante", "scambio"];
+        const sacco = posto < 0.25 ? ["bomba", "scudo", "turbo", "nuvola"] : posto < 0.6 ? ["turbo", "gigante", "bomba", "fulmine", "neve", "calcio", "nuvola"] : ["superturbo", "fulmine", "razzo", "gigante", "scambio", "pugno", "destino"];
         this.usa(g, sacco[Math.floor(this.caso() * sacco.length)]);
         break;
       }

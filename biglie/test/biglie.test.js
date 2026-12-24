@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Gara, vuoleEntrare, pulisciNome } from "../gara.js";
 import { casuale, PASSO } from "../fisica.js";
 import { creaMappa, SPECIALI, TEMI, TRATTI } from "../mappe.js";
-import { leggiComando, LISTINO, listino, POTERI, scegli } from "../poteri.js";
+import { DESTINI, FIGURE, leggiComando, LISTINO, listino, POTERI, riconosci, scegli } from "../poteri.js";
 import { leggiTikTok, leggiTwitch, pulisciCanale } from "../chat.js";
 
 const riempi = (g, n, da = 0) => { for (let i = da; i < da + n; i++) g.iscrivi({ id: "u" + i, nome: "Utente " + i }); };
@@ -115,18 +115,26 @@ test("comandi e prezzi", () => {
 
 test("ogni regalo dà il suo potere; serie e regali sconosciuti valgono per le monete", () => {
   const p = (regalo, unitario, quanti = 1, voci = LISTINO) => scegli({ regalo, unitario, monete: unitario * quanti }, voci)?.potere;
-  for (const v of LISTINO) { assert.ok(POTERI[v.potere]); for (const n of v.nomi) assert.equal(p(n.toUpperCase(), v.monete), v.potere, n); }
+  for (const v of LISTINO) {
+    assert.ok(POTERI[v.potere], v.id); assert.ok(FIGURE.includes(v.id) || v.icona, v.id);
+    for (const n of v.nomi) assert.equal(riconosci(n.toUpperCase(), v.monete), v, n);
+  }
+  assert.equal(new Set(LISTINO.map(v => v.id)).size, LISTINO.length);
+  assert.ok(DESTINI.every(d => POTERI[d]));
+  assert.ok(FIGURE.every(f => LISTINO.some(v => v.id === f)));
   assert.equal(p("Rose", 1, 500), "mini", "una valanga di rose non deve far vincere");
+  assert.equal(p("Snowy Heart", 1, 500), "neve");
   assert.equal(p("Regalo da poco", 1, 500), "mini");
   assert.equal(p("Finger Heart", 5, 6), "gigante");
-  assert.equal(p("Confetti", 100), "festa");
-  assert.equal(p("Rosa", 10), "superturbo", "su TikTok c'è anche un'altra Rosa, da 10 monete");
+  assert.equal(p("Rosa", 1), "mini"); assert.equal(p("Rosa", 10), "protetto", "due regali diversi si chiamano Rosa");
+  assert.equal(p("Fuoco d'artificio onda", 5), "fuochi");
+  assert.equal(p("Capybara", 35), "calma", "se TikTok cambia il prezzo il regalo resta quello");
   assert.equal(p("Regalo mai visto", 1500), "galassia");
   assert.equal(p("bit", 100), "scambio");
   assert.equal(p("x", 0), undefined);
-  const miei = listino({ festa: { regalo: "Cap", monete: 99 } });
-  assert.equal(p("cap", 99, 1, miei), "festa");
-  assert.equal(p("Paper Crane", 99, 1, miei), "razzo");
+  const miei = listino({ slay: { potere: "neve", monete: 2 } }, { "dance party": "canna" });
+  assert.equal(p("Slay", 2, 1, miei), "neve");
+  assert.equal(p("Dance Party!", 60, 1, miei), "canna");
 });
 
 test("chi manda rose a raffica ha un mini turbo ogni tanto, non di continuo", () => {
@@ -150,7 +158,7 @@ test("ogni potere fa quello che promette", () => {
   let p = prova("sorpasso", 12);
   assert.equal(p.io.biglia.y, p.y[0]); assert.equal(p.lista[0].biglia.y, p.y[12]);
   p = prova("scambio", 12);
-  assert.equal(p.io.biglia.y, p.y[7]);
+  assert.equal(p.io.biglia.y, p.y[2]);
   p = prova("raffica", 12);
   assert.equal(p.lista.filter(x => x.biglia.gelo > p.m.t).length, 10);
   p = prova("scudo", 0);
@@ -164,6 +172,19 @@ test("ogni potere fa quello che promette", () => {
   p = prova("leone", 19);
   for (let i = 0; i < 260; i++) p.g.avanza(1 / 60);
   assert.ok(p.io.biglia.y > p.y[19] + 3500);
+  p = prova("canna", 12);
+  assert.ok(p.lista[0].biglia.y < p.io.biglia.y);
+  p = prova("ricercato", 12);
+  assert.ok(p.lista[0].biglia.gelo > p.m.t + 3);
+  p = prova("neve", 12);
+  assert.ok(p.lista[11].biglia.gelo > p.m.t);
+  p = prova("pugno", 12);
+  assert.ok([9, 10, 11].every(i => p.lista[i].biglia.vy < -700));
+  p = prova("protetto", 12);
+  assert.ok(p.io.biglia.turbo > p.m.t && p.io.biglia.scudo > p.m.t);
+  p = prova("calma", 12);
+  assert.equal(p.m.calma.b, p.io.biglia);
+  for (const potere of Object.keys(POTERI)) for (const posto of [0, 19]) { p = prova(potere, posto); for (let i = 0; i < 120; i++) p.g.avanza(1 / 60); assert.ok(p.m.biglie.every(b => Number.isFinite(b.x + b.y) && b.y > -600), potere); }
 });
 
 test("un regalo fa entrare in gara e il potere scatta dopo il via", () => {
@@ -214,7 +235,8 @@ test("con tutti i poteri insieme nessuna biglia sparisce e la gara finisce", () 
   finoA(g, "corsa");
   for (let i = 0; g.stato === "corsa"; i++) {
     g.avanza(1 / 60);
-    if (i % 6 === 0) g.dono({ id: "u" + Math.floor(caso() * 50), nome: "x", ...LISTINO[Math.floor(caso() * (i % 60 ? 9 : 14))] });
+    const r = LISTINO[Math.floor(caso() * (i % 60 ? 32 : LISTINO.length))];
+    if (i % 6 === 0) g.dono({ id: "u" + Math.floor(caso() * 50), nome: "x", monete: r.monete, regalo: r.regalo });
     g.comanda("u" + Math.floor(caso() * 50), ["salta", "sx", "dx"][Math.floor(caso() * 3)]);
     g.metteLike(1);
     for (const b of g.mondo.biglie) assert.ok(b.x > 0 && b.x < 1000 && b.y < g.mappa.fondo + 5, `biglia fuori: ${b.x}, ${b.y}`);

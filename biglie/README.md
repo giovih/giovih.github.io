@@ -21,28 +21,27 @@ restano al massimo 3 tratti, e ambiente e regola cambiano sempre. Le regole spec
 
 Chi regala o segue entra in gara da solo; se la gara è già partita, il potere lo usa in quella dopo.
 
-| Regalo | Monete | Potere |
-|---|---|---|
-| Rosa (Rose) | 1 | Mini turbo |
-| Heart Me | 1 | Scudo: niente gelo, bombe o nuvole |
-| GG | 1 | Bomba |
-| Finger Heart | 5 | Super turbo |
-| Profumo (Perfume) | 20 | Nuvola che rallenta chi ci passa |
-| Ciambella (Doughnut) | 30 | Gigante |
-| Gru di carta (Paper Crane) | 99 | Volo attraverso gli ostacoli |
-| Cuori con le mani (Hand Hearts) | 100 | Prende il posto di chi è 5 posizioni avanti |
-| Coriandoli (Confetti) | 100 | Turbo per tutti |
-| Corgi | 299 | Corona |
-| Money Gun | 500 | Congela 10 rivali |
-| Cigno (Swan) | 699 | Scambia posto con chi è primo |
-| Galassia (Galaxy) | 1000 | Buco nero: gli altri volano indietro |
-| Leone (Lion) | 29999 | Travolge tutti e vola verso il traguardo |
+| Monete | Regali → potere |
+|---|---|
+| 1 | Rosa, TikTok, LIVE FEST 26, Dai il massimo, Grande, Rosa bianca → mini turbo |
+| 1 | Lovvami, Bacio, Ti adoro, Fumo a cuore → scudo |
+| 1 | GG, Elfo di Babbo Natale, Slay → bomba |
+| 1 | Cuore di neve, Bastone di zucchero, Tulipano di metallo → palla di neve |
+| 5 | Cuore con le dita, Atmosfera South Coast → super turbo; Razzo → decollo; Fuoco d'artificio onda → fuochi; Pallone → calcio |
+| 10 | Rosa grande, Palma d'Oro → turbo scudo; Guantoni → pugno; Tiny Diny → bestione; Tom Natale, Biscotto, Corona di Natale → fulmine |
+| 20 | Profumo → nuvola; Abbraccia il destino → potere a caso |
+| 30 | Ciambella → gigante; Capibara → tutti gli altri al rallentatore |
+| 99 | Cappello e baffi, Gru di carta → volo |
+| 100 | Cuore con le mani → scambio; Super GG → superbomba; Cuore su mani, Coriandoli → turbo per tutti; Stelle ricercate → arresta il primo; Canna di legno → pesca il primo |
+| 299 e oltre | Corgi → corona; Money Gun (500) → raffica; Cigno (699) → sorpasso; Galassia (1000) → buco nero; Leone (29999) → ruggito |
 
-Le serie valgono per il totale (6 Finger Heart = potere della ciambella), tranne i regali da meno di 5 monete: 100 rose danno sempre un solo mini turbo.
-Rosa, Heart Me e GG si possono usare una volta ogni tanto: se ne tiene uno in attesa e c'è una pausa di 6 secondi. Un regalo fuori elenco prende il potere più caro che si può permettere.
-I regali disponibili cambiano da paese a paese: nome e prezzo si cambiano dalla regia, che ha anche i pulsanti "Prova".
-Si vedono emoji finché non arriva il primo regalo di quel tipo, poi l'immagine vera mandata da TikTok. I suoni sono generati dal gioco, non sono quelli di TikTok.
- Sulla pista ci sono scatole "?" con poteri a caso.
+Le serie valgono per il totale (6 cuori con le dita = potere della ciambella), tranne i regali da meno di 5 monete: 100 rose danno sempre un solo mini turbo.
+I poteri da una moneta si possono usare una volta ogni tanto: se ne tiene uno per tipo in attesa e c'è una pausa di 6 secondi. Un regalo fuori elenco prende il potere più caro che si può permettere.
+Potere e prezzo di ogni regalo si cambiano dalla regia, che ha anche i pulsanti "Prova". Se in live arriva un regalo con un nome sconosciuto (TikFinity può mandarlo in inglese),
+vale per le sue monete e compare nella regia: lì si sceglie a quale corrisponde, e da quel momento viene riconosciuto.
+Le figure in `regali.webp` sono ritagliate dall'app di TikTok e appartengono a TikTok. I suoni sono generati dal gioco, non sono quelli di TikTok.
+
+Sulla pista ci sono scatole "?" con poteri a caso.
 Su Twitch valgono i bit (1 bit = 1 moneta) e gli abbonamenti (250). Follow e like lì non arrivano senza accesso.
 
 ## In live su TikTok

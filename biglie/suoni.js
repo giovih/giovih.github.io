@@ -100,28 +100,64 @@ const applausi = (durata, dopo = 0) => { for (let t = 0; t < durata; t += 0.035)
 const dolce = (note, passo, altro) => melodia(note, passo, { tipo: "sine", volume: 0.26, ...altro });
 
 // Un suono per ogni regalo, fatto a somiglianza di ciò che rappresenta.
+const campanelle = (note, passo = 0.14, dopo = 0) => note.forEach((f, i) => { nota(f, 0.5, { tipo: "sine", volume: 0.2, dopo: dopo + i * passo }); nota(f * 2.76, 0.25, { tipo: "sine", volume: 0.07, dopo: dopo + i * passo }); });
+const NATALE = [659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659];       // Jingle Bells, melodia di pubblico dominio
+const jingle = quante => NATALE.slice(0, quante).forEach((f, i) => { if (f) campanelle([f * 2], 0, i * 0.15); });
+const marimba = (note, passo = 0.12) => note.forEach((f, i) => { nota(f, 0.28, { tipo: "sine", volume: 0.3, dopo: i * passo }); nota(f * 4, 0.07, { tipo: "sine", volume: 0.08, dopo: i * passo }); });
+const colpo = (dopo, f = 130) => { nota(f, 0.16, { tipo: "sine", scivola: 0.35, volume: 0.5, dopo }); soffio(1800, 300, 0.09, 0.45, dopo); };
 const REGALI = {
-  mini: () => dolce([1047, 1319, 1568], 0.08),
-  scudo: () => { for (const d of [0, 0.5]) { nota(70, 0.16, { tipo: "sine", volume: 0.5, dopo: d }); nota(58, 0.2, { tipo: "sine", volume: 0.42, dopo: d + 0.17 }); } dolce([1175, 1480], 0.12, { dopo: 0 }); },
-  bomba: () => { melodia([392, 523, 659, 784], 0.07, { tipo: "square", volume: 0.12 }); nota(1568, 0.3, { tipo: "square", volume: 0.1, dopo: 0.32 }); },
-  superturbo: () => { dolce([1568, 2093], 0.13); folla("o", 0.7, 5, 0.15); },
-  nuvola: () => { for (const d of [0, 0.22, 0.44]) soffio(7000, 4500, 0.16, 0.35, d); gola(260, 380, 0.7, "a", { dopo: 0.65, volume: 0.25 }); },
-  gigante: () => { for (const d of [0, 0.24, 0.48]) { soffio(2600, 700, 0.1, 0.5, d); nota(160, 0.08, { dopo: d }); } gola(210, 150, 0.6, "u", { dopo: 0.75, volume: 0.35 }); },
-  razzo: () => { for (let i = 0; i < 7; i++) soffio(500, 1300, 0.09, 0.4, i * 0.11); dolce([880, 1175, 1760, 2349], 0.14); },
-  scambio: () => { dolce([784, 988, 1175, 1568], 0.11); folla("a", 1.3, 9, 0.25); },
-  festa: () => { soffio(3000, 300, 0.18, 0.7); nota(420, 0.7, { tipo: "sawtooth", scivola: 1.35, volume: 0.16, dopo: 0.15 }); folla("e", 1.6, 11, 0.3); applausi(1.6, 0.4); },
-  re: () => { for (const d of [0, 0.26, 0.7, 0.96]) { gola(430, 230, 0.14, "a", { dopo: d, volume: 0.6, ruvida: 0.25 }); soffio(1500, 500, 0.09, 0.3, d); } folla("o", 1.3, 9, 1.2); },
-  raffica: () => { for (let i = 0; i < 16; i++) { soffio(4200, 2200, 0.05, 0.4, i * 0.06); nota(2200 + i * 40, 0.04, { tipo: "square", volume: 0.05, dopo: i * 0.06 }); } nota(1976, 0.12, { tipo: "square", volume: 0.14, dopo: 1.05 }); nota(2637, 0.8, { tipo: "square", volume: 0.14, dopo: 1.15 }); folla("e", 1.6, 11, 1.1); },
-  sorpasso: () => { dolce([523, 659, 784, 988, 1175, 1568, 1976, 2349], 0.085); folla("u", 1.4, 9, 0.75); applausi(1.4, 0.9); },
+  rosa: () => dolce([1047, 1319, 1568], 0.08),
+  lovvami: () => { for (const d of [0, 0.5]) { nota(70, 0.16, { tipo: "sine", volume: 0.5, dopo: d }); nota(58, 0.2, { tipo: "sine", volume: 0.42, dopo: d + 0.17 }); } dolce([1175, 1480], 0.12, { dopo: 0 }); },
+  gg: () => { melodia([392, 523, 659, 784], 0.07, { tipo: "square", volume: 0.12 }); nota(1568, 0.3, { tipo: "square", volume: 0.1, dopo: 0.32 }); },
+  cuoredita: () => { dolce([1568, 2093], 0.13); folla("o", 0.7, 5, 0.15); },
+  profumo: () => { for (const d of [0, 0.22, 0.44]) soffio(7000, 4500, 0.16, 0.35, d); gola(260, 380, 0.7, "a", { dopo: 0.65, volume: 0.25 }); },
+  ciambella: () => { for (const d of [0, 0.24, 0.48]) { soffio(2600, 700, 0.1, 0.5, d); nota(160, 0.08, { dopo: d }); } gola(210, 150, 0.6, "u", { dopo: 0.75, volume: 0.35 }); },
+  gru: () => { for (let i = 0; i < 7; i++) soffio(500, 1300, 0.09, 0.4, i * 0.11); dolce([880, 1175, 1760, 2349], 0.14); },
+  cuoremani: () => { dolce([784, 988, 1175, 1568], 0.11); folla("a", 1.3, 9, 0.25); },
+  coriandoli: () => { soffio(3000, 300, 0.18, 0.7); nota(420, 0.7, { tipo: "sawtooth", scivola: 1.35, volume: 0.16, dopo: 0.15 }); folla("e", 1.6, 11, 0.3); applausi(1.6, 0.4); },
+  corgi: () => { for (const d of [0, 0.26, 0.7, 0.96]) { gola(430, 230, 0.14, "a", { dopo: d, volume: 0.6, ruvida: 0.25 }); soffio(1500, 500, 0.09, 0.3, d); } folla("o", 1.3, 9, 1.2); },
+  moneygun: () => { for (let i = 0; i < 16; i++) { soffio(4200, 2200, 0.05, 0.4, i * 0.06); nota(2200 + i * 40, 0.04, { tipo: "square", volume: 0.05, dopo: i * 0.06 }); } nota(1976, 0.12, { tipo: "square", volume: 0.14, dopo: 1.05 }); nota(2637, 0.8, { tipo: "square", volume: 0.14, dopo: 1.15 }); folla("e", 1.6, 11, 1.1); },
+  cigno: () => { dolce([523, 659, 784, 988, 1175, 1568, 1976, 2349], 0.085); folla("u", 1.4, 9, 0.75); applausi(1.4, 0.9); },
   galassia: () => { nota(55, 2.6, { tipo: "sawtooth", scivola: 5, volume: 0.25 }); soffio(120, 4200, 2.4, 0.4); melodia([1568, 2093, 1760, 2637, 2349, 3136], 0.2, { tipo: "sine", volume: 0.15 }); folla("a", 2.4, 14, 1.7); applausi(2, 2); },
   leone: () => { gola(150, 62, 2.3, "o", { volume: 0.95, ruvida: 0.45 }); gola(98, 45, 2.5, "a", { volume: 0.8, ruvida: 0.5 }); soffio(700, 160, 2.3, 0.6); folla("e", 2.8, 16, 2); applausi(2.8, 2.2); },
+  cuoreneve: () => { for (const d of [0, 0.13, 0.26]) soffio(3500, 1800, 0.08, 0.35, d); campanelle([1568, 2093, 2637], 0.1, 0.35); },
+  tiktok: () => { colpo(0, 150); colpo(0.22, 110); dolce([1319, 988], 0.22); },
+  bacio: () => { nota(500, 0.12, { tipo: "sine", scivola: 2.6, volume: 0.3 }); soffio(2500, 5000, 0.07, 0.5, 0.12); dolce([1568, 2093], 0.1, { dopo: 0.28 }); },
+  elfo: () => { campanelle([1319, 1568, 2093], 0.08); for (let i = 0; i < 5; i++) gola(620 + i * 25, 520, 0.09, "e", { dopo: 0.35 + i * 0.13, volume: 0.35 }); },
+  bastone: () => jingle(7),
+  livefest: () => { for (let i = 0; i < 4; i++) colpo(i * 0.22, 120); melodia([523, 784, 1047, 784], 0.22, { tipo: "sawtooth", volume: 0.08 }); folla("e", 0.8, 6, 0.6); },
+  tiadoro: () => { dolce([988, 1319], 0.12); gola(420, 300, 0.8, "o", { dopo: 0.2, volume: 0.3 }); gola(530, 380, 0.8, "o", { dopo: 0.24, volume: 0.25 }); },
+  massimo: () => { gola(70, 190, 0.5, "a", { volume: 0.6, ruvida: 0.4 }); gola(80, 260, 0.8, "a", { dopo: 0.5, volume: 0.6, ruvida: 0.4 }); soffio(2500, 3500, 0.6, 0.25, 0.7); },
+  slay: () => { nota(1200, 0.16, { tipo: "sine", scivola: 1.8, volume: 0.25 }); folla("e", 0.8, 7, 0.12); },
+  grande: () => { gola(480, 760, 0.22, "e", { volume: 0.5 }); gola(760, 430, 0.45, "a", { dopo: 0.2, volume: 0.5 }); },
+  fumocuore: () => { soffio(900, 300, 0.4, 0.4); dolce([1175, 1480, 1760], 0.09, { dopo: 0.25 }); },
+  rosabianca: () => dolce([1175, 1480, 1760], 0.1),
+  tulipano: () => { for (const [i, f] of [1720, 2310, 3170].entries()) nota(f, 0.7, { tipo: "triangle", volume: 0.16, dopo: i * 0.09 }); },
+  razzo: () => { soffio(150, 3500, 1.1, 0.6); nota(90, 1, { tipo: "sawtooth", scivola: 4, volume: 0.15 }); },
+  onda: () => { nota(700, 0.55, { tipo: "sine", scivola: 3.2, volume: 0.2 }); colpo(0.6, 90); for (let i = 0; i < 10; i++) soffio(5000, 2500, 0.05, 0.3, 0.75 + Math.random() * 0.6); },
+  pallone: () => { nota(2300, 0.2, { tipo: "square", scivola: 1.02, volume: 0.08 }); colpo(0.3, 160); folla("o", 1.7, 14, 0.45); },
+  southcoast: () => { soffio(400, 1200, 1.1, 0.25); marimba([523, 659, 784, 659, 880]); },
+  rosarossa: () => dolce([784, 988, 1175, 1568, 1976], 0.09),
+  guantoni: () => { colpo(0); colpo(0.18, 150); colpo(0.42, 90); campanelle([1047, 1047, 1047], 0.16, 0.65); },
+  diny: () => { gola(330, 170, 0.7, "a", { volume: 0.7, ruvida: 0.4 }); colpo(0.7, 80); colpo(0.95, 80); },
+  tomnatale: () => { for (const d of [0, 0.32, 0.64]) gola(150, 115, 0.26, "o", { dopo: d, volume: 0.8 }); jingle(3); },
+  palma: () => { marimba([659, 784, 1047, 1319, 1047]); campanelle([2093], 0, 0.62); },
+  biscotto: () => jingle(13),
+  corona: () => { campanelle([1047, 988, 880, 784, 698, 659, 587, 523], 0.16); }, // scampanata in discesa
+  destino: () => { nota(220, 1.4, { tipo: "sine", scivola: 2, volume: 0.25 }); for (let i = 0; i < 9; i++) nota(900 + Math.random() * 1600, 0.2, { tipo: "sine", volume: 0.1, dopo: i * 0.13 }); campanelle([1568, 2349], 0.1, 1.25); },
+  capibara: () => { marimba([392, 330, 294], 0.26); gola(170, 140, 0.9, "u", { dopo: 0.7, volume: 0.5 }); },
+  cappello: () => { melodia([330, 440, 494, 440, 659], 0.13, { tipo: "sawtooth", volume: 0.12 }); gola(400, 900, 0.35, "a", { dopo: 0.75, volume: 0.6 }); gola(900, 600, 0.6, "a", { dopo: 1.08, volume: 0.6 }); soffio(1500, 700, 0.1, 0.5, 1.75); },
+  supergg: () => { melodia([392, 523, 659, 784, 1047, 1319, 1568], 0.08, { tipo: "square", volume: 0.14 }); colpo(0.6, 80); folla("e", 1.6, 12, 0.6); },
+  cuoresumani: () => { for (const f of [523, 659, 784, 1047]) gola(f / 2, f / 2, 1.5, "a", { volume: 0.2 }); dolce([1047, 1319, 1568, 2093], 0.16); folla("e", 1.4, 10, 1); },
+  stelle: () => { for (let i = 0; i < 4; i++) { nota(660, 0.24, { tipo: "square", scivola: 1.5, volume: 0.13, dopo: i * 0.48 }); nota(990, 0.24, { tipo: "square", scivola: 0.667, volume: 0.13, dopo: i * 0.48 + 0.24 }); } },
+  canna: () => { for (let i = 0; i < 14; i++) soffio(3200, 2600, 0.025, 0.45, i * 0.05); soffio(500, 1600, 0.45, 0.6, 0.8); folla("o", 1.1, 8, 1); },
 };
 // i regali devono sentirsi sopra al resto: quanto alzare ognuno
-const ALZA = { mini: 2.4, scudo: 1.2, bomba: 3.2, superturbo: 2.6, nuvola: 2.8, gigante: 2, razzo: 2.6, scambio: 2.6, festa: 2, re: 2, raffica: 2.6, sorpasso: 2.6, galassia: 2.1, leone: 1 };
+const ALZA = { rosa: 2.8, tiktok: 1.0, gg: 5.9, lovvami: 1.7, cuoreneve: 2.3, bacio: 2.7, bastone: 2.5, elfo: 2.3, rosabianca: 2.7, tulipano: 3.4, tiadoro: 2.1, fumocuore: 2.7, massimo: 1.9, razzo: 6.0, grande: 2.3, slay: 3.7, cuoredita: 3.0, livefest: 1.3, onda: 1.5, southcoast: 1.9, rosarossa: 2.7, guantoni: 1.3, diny: 1.3, profumo: 2.5, biscotto: 2.5, palma: 1.9, corona: 2.5, tomnatale: 1.6, ciambella: 2.1, destino: 2.4, pallone: 1.4, capibara: 2.0, gru: 2.6, cappello: 1.6, cuoremani: 2.4, stelle: 5.4, supergg: 1.6, canna: 2.4, cuoresumani: 1.6, corgi: 1.8, cigno: 2.7, moneygun: 2.5, coriandoli: 3.0, galassia: 2.9, leone: 1.1 };
 /** Il suono di quel regalo; per quelli sconosciuti una fanfara più lunga se il regalo è grande. */
 export function dono(monete, quale) {
   if (REGALI[quale]) {
-    forza = ALZA[quale];
+    forza = ALZA[quale] ?? 2;
     REGALI[quale]();
     forza = 1;
     return;
@@ -140,6 +176,17 @@ const EFFETTI = {
   fulmine: () => { soffio(6000, 300, 0.45, 0.45); nota(1800, 0.3, { tipo: "sawtooth", scivola: 0.08, volume: 0.16 }); },
   bomba: () => { soffio(900, 60, 0.6, 0.6); nota(120, 0.5, { tipo: "sine", scivola: 0.3, volume: 0.45 }); },
   re: () => { EFFETTI.razzo(); melodia([523, 659, 784, 1047, 1319], 0.1, { tipo: "square", volume: 0.14 }); },
+  neve: () => { soffio(3500, 1500, 0.15, 0.4); nota(1760, 0.3, { tipo: "sine", scivola: 0.6, volume: 0.2 }); },
+  decollo: () => { soffio(200, 4500, 0.7, 0.4); },
+  fuochi: () => { EFFETTI.bomba(); for (let i = 0; i < 6; i++) soffio(5000, 2500, 0.05, 0.3, 0.2 + i * 0.07); },
+  calcio: () => { soffio(900, 200, 0.12, 0.6); nota(170, 0.2, { tipo: "sine", scivola: 0.4, volume: 0.5 }); },
+  pugno: () => { for (const d of [0, 0.12, 0.24]) { soffio(1200, 200, 0.1, 0.6, d); nota(140, 0.15, { tipo: "sine", scivola: 0.4, volume: 0.5, dopo: d }); } },
+  dino: () => EFFETTI.gigante(),
+  protetto: () => { EFFETTI.superturbo(); EFFETTI.scudo(); },
+  calma: () => nota(500, 1.6, { tipo: "sine", scivola: 0.4, volume: 0.25 }),
+  superbomba: () => { EFFETTI.bomba(); setTimeout(EFFETTI.bomba, 130); },
+  ricercato: () => { nota(1400, 0.08, { tipo: "square", volume: 0.15 }); nota(1400, 0.08, { tipo: "square", volume: 0.15, dopo: 0.12 }); EFFETTI.gelo(); },
+  canna: () => { soffio(2600, 500, 0.5, 0.4); nota(900, 0.5, { tipo: "sine", scivola: 0.3, volume: 0.25 }); },
   scudo: () => nota(500, 0.4, { tipo: "sine", scivola: 1.6, volume: 0.25 }),
   superturbo: () => { soffio(400, 4000, 0.9, 0.35); nota(180, 0.7, { tipo: "sawtooth", scivola: 3, volume: 0.1 }); },
   nuvola: () => soffio(5000, 1200, 0.8, 0.3),

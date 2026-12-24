@@ -65,6 +65,7 @@ export class Mondo {
     this.vento = 0;
     this.ventoFino = 0;
     this.nuvole = [];             // { x, y, r, fino, b }: rallentano tutti tranne b
+    this.calma = null;            // { b, fino }: rallenta tutti tranne b
     this.buco = null;             // { b, fino }: tira indietro tutti tranne b
     this.urti = [];               // urti forti dell'ultimo passo, per i suoni
     this.mobili = mappa.ostacoli.filter(o => o.moto);
@@ -108,6 +109,19 @@ export class Mondo {
     for (const c of [a, b]) { c.yMax = c.y; c.tMax = c.tRif = this.t; c.lampo = this.t; }
   }
 
+  /** Rimanda una biglia verso l'alto, attraverso gli ostacoli. */
+  respingi(b, forza) {
+    if (this.t < b.scudo || this.t < b.razzo) return;
+    b.vy = -forza; b.vx += (this.caso() - 0.5) * 500; b.fantasma = 0.35; b.lampo = this.t;
+    b.yMax = b.y; b.tMax = b.tRif = this.t;
+  }
+
+  /** Porta una biglia accanto a un'altra, appena più in alto. */
+  tira(b, verso) {
+    b.x = verso.x; b.y = verso.y - verso.r - b.r - 6; b.vx = verso.vx; b.vy = verso.vy;
+    b.yMax = b.y; b.tMax = b.tRif = b.lampo = this.t;
+  }
+
   apriCancello() {
     for (const o of this.mobili) if (o.moto.tipo === "cancello") o.moto.aperto = this.t;
     for (const b of this.biglie) { b.yMax = b.y; b.tMax = b.tRif = this.t; }
@@ -126,6 +140,7 @@ export class Mondo {
     this.rMax = 0;
     if (this.nuvole.length) this.nuvole = this.nuvole.filter(n => this.t < n.fino);
     if (this.buco && this.t >= this.buco.fino) this.buco = null;
+    if (this.calma && this.t >= this.calma.fino) this.calma = null;
     for (const b of B) {
       const r = this.t < b.gigante ? Math.max(b.base, Math.min(RAGGIO_MAX, b.base * GIGANTE)) : b.base;
       if (b.r !== r) b.r = Math.abs(r - b.r) < 0.05 ? r : b.r + (r - b.r) * 6 * dt;
@@ -138,7 +153,9 @@ export class Mondo {
         b.yMax = b.y; b.tMax = b.tRif = this.t;
       }
       if (this.t < b.turbo) b.vy += g * 1.8 * dt;
+      else if (this.t < b.gigante) b.vy += g * 1.5 * dt; // enorme e pesante: scende più in fretta
       else if (this.t < b.mini) b.vy += g * 0.9 * dt;
+      if (this.calma && b !== this.calma.b && this.t >= b.scudo) { b.vx *= 1 - 3.2 * dt; b.vy *= 1 - 3.2 * dt; }
       for (const n of this.nuvole) if (b !== n.b && this.t >= b.scudo && Math.hypot(b.x - n.x, b.y - n.y) < n.r) { b.vx *= 1 - 4.5 * dt; b.vy *= 1 - 4.5 * dt; }
       b.vx += vento * dt;
       b.vy += g * dt;

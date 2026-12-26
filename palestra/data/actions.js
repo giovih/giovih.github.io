@@ -889,6 +889,29 @@ export function scottConManubrio() {
   return true;
 }
 
+/** Una volta sola: tricipiti sopra la testa con la corda a due mani, al posto di un braccio alla volta (Scheda A, mercoledì e sabato). */
+export function estensioneConCorda() {
+  const i = S.impostazioni();
+  if (!i.scheda4 || i.estensioneCorda) return false;
+  const vecchio = 'Estensione sopra la testa (un braccio)', nuovo = 'Estensione tricipiti sopra la testa';
+  S.salvaImpostazioni(imp => {
+    for (const cod of ['M4', 'S4']) {
+      const righe = imp.schede[cod].righe;
+      const r = righe.some(x => x.ex === nuovo) ? null : righe.find(x => x.ex === vecchio);
+      if (r) Object.assign(r, { ex: nuovo }, r.recMio ? {} : { recMin: 90, recMax: 90 });
+    }
+    imp.estensioneCorda = true;
+    return imp;
+  });
+  // allenamento già aperto: lo cambio solo se quell'esercizio non è ancora iniziato
+  const att = sessioneAttiva();
+  if (['M4', 'S4'].includes(att?.codice) && !att.voci.some(v => v.ex === nuovo)) {
+    const vi = att.voci.findIndex(v => v.ex === vecchio && !v.sets.some(x => x.fatto));
+    if (vi >= 0) sostituisciEsercizio(att.id, vi, nuovo);
+  }
+  return true;
+}
+
 /** Sabato 26/12/2026: la Scott con il manubrio era segnata come "Curl con manubrio" (il nome giusto non c'era ancora). La sposto sotto il suo nome. */
 export function aggiustaScott2612() {
   for (const s of sessioni()) {

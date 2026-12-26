@@ -42,7 +42,7 @@ export const SIMILI = {
   'Curl a martello': ['Curl manubri', 'Curl ai cavi'],
   'French press': ['Estensione tricipiti sopra la testa', 'Pushdown ai cavi', 'Panca presa stretta'],
   'Panca presa stretta': ['Pushdown ai cavi', 'Estensione tricipiti sopra la testa', 'French press'],
-  'Estensione tricipiti sopra la testa': ['Pushdown ai cavi', 'French press'],
+  'Estensione tricipiti sopra la testa': ['Estensione sopra la testa (un braccio)', 'Pushdown con la corda', 'Pushdown ai cavi', 'French press'],
   'Estensione sopra la testa (un braccio)': ['Estensione incrociata al cavo (un braccio)', 'Pushdown (un braccio)', 'Pushdown con la corda'],
   'Pushdown con la corda': ['Pushdown ai cavi', 'Pushdown (un braccio)'],
   'Curl alla panca Scott (un braccio)': ['Curl con manubrio (un braccio)', 'Curl alla panca Scott (bilanciere EZ)', 'Curl EZ'],
@@ -136,7 +136,7 @@ export const SCHEDE = {
       r('Panca inclinata manubri', 3, 6, 10, 150),
       r('Croci ai cavi', 3, 10, 15, 90),
       r('Alzate laterali', 4, 12, 20, 75),
-      r('Estensione sopra la testa (un braccio)', 4, 10, 15, 60),
+      r('Estensione tricipiti sopra la testa', 4, 10, 15, 90),
       r('Alzate posteriori (reverse pec deck)', 3, 12, 20, 75),
     ],
   },
@@ -159,7 +159,7 @@ export const SCHEDE = {
       r('Alzate laterali', 3, 12, 20, 75),
       r('Alzate posteriori (reverse pec deck)', 3, 12, 20, 75),
       r('Curl alla panca Scott (un braccio)', 3, 8, 12, 60),
-      r('Estensione sopra la testa (un braccio)', 3, 10, 15, 60),
+      r('Estensione tricipiti sopra la testa', 3, 10, 15, 90),
     ],
   },
   L4B: {
@@ -379,10 +379,10 @@ const FINE_SPALLE = ['Alzate laterali', 'Alzate posteriori (reverse pec deck)'];
 export const BLOCCHI = {
   L4: [['Trazioni', 'Rematore alla macchina'], ['Pullover ai cavi (braccia dritte)', 'Alzate laterali'], ['Curl inclinato manubri', 'Pushdown ai cavi']],
   L4B: [['Pulldown alla macchina (due maniglie)', 'Rematore manubri (petto appoggiato)'], ['Pullover ai cavi (braccia dritte)', 'Alzate laterali'], ['Curl con manubrio (un braccio)', 'Pushdown con la corda']],
-  M4: [['Military press manubri', 'Panca inclinata manubri'], ['Croci ai cavi', ...FINE_SPALLE, 'Estensione sopra la testa (un braccio)']],
+  M4: [['Military press manubri', 'Panca inclinata manubri'], ['Croci ai cavi', ...FINE_SPALLE, 'Estensione tricipiti sopra la testa']],
   M4B: [['Spinte per le spalle (presa neutra)', 'Panca inclinata manubri (presa semi-neutra)'], ['Croci ai cavi', ...FINE_SPALLE, 'Estensione incrociata al cavo (un braccio)']],
   V4: [['Squat'], ['Stacco rumeno', 'Leg press'], ['Leg curl', 'Leg extension', 'Calf raise in piedi', 'Crunch ai cavi']],
-  S4: [['Rematore al cavo basso', 'Panca piana manubri', 'Lat machine presa stretta'], [...FINE_SPALLE, 'Curl alla panca Scott (un braccio)', 'Estensione sopra la testa (un braccio)']],
+  S4: [['Rematore al cavo basso', 'Panca piana manubri', 'Lat machine presa stretta'], [...FINE_SPALLE, 'Curl alla panca Scott (un braccio)', 'Estensione tricipiti sopra la testa']],
   S4B: [['Rematore al cavo basso', 'Panca piana manubri (presa semi-neutra)', 'Lat machine presa stretta'], [...FINE_SPALLE, 'Curl al cavo basso (un braccio)', 'Pushdown (un braccio)']],
   F: [['Curl a martello'], ['Wrist curl con manubri', 'Reverse wrist curl'], ['Tenuta con due manubri']],
 };
@@ -406,7 +406,7 @@ export function scambiabili(s, i) {
 /** Pesi da cui partire la prima volta che fai un esercizio (poi decide lo storico). */
 export const PARTENZA = {
   'Pullover ai cavi (braccia dritte)': 12.5, 'Alzate laterali': 6, 'Curl inclinato manubri': 8, 'Pushdown ai cavi': 12.5,
-  'Military press manubri': 10, 'Panca inclinata manubri': 14, 'Croci ai cavi': 5, 'Estensione sopra la testa (un braccio)': 3,
+  'Military press manubri': 10, 'Panca inclinata manubri': 14, 'Croci ai cavi': 5, 'Estensione sopra la testa (un braccio)': 3, 'Estensione tricipiti sopra la testa': 7.5,
   'Alzate posteriori (reverse pec deck)': 29, 'Rematore al cavo basso': 35, 'Panca piana manubri': 16,
   'Lat machine presa stretta': 45, 'Curl alla panca Scott (bilanciere EZ)': 15, 'Curl alla panca Scott (un braccio)': 6,
   'Curl a martello': 8, 'Wrist curl con manubri': 8, 'Reverse wrist curl': 4, 'Tenuta con due manubri': 20,

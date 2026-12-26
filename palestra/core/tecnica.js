@@ -47,6 +47,11 @@ export const TECNICA = {
     presa: "Due maniglie singole, due braccia insieme. Cavi all'altezza delle spalle.",
     come: "Al centro, un passo avanti, un piede davanti all'altro. Gomiti un po' piegati e fermi: apri finché le mani sono in linea col petto, chiudi davanti allo sterno.",
   },
+  "Estensione tricipiti sopra la testa": {
+    breve: "Corda, due mani insieme, di spalle alla torre. Cavo all'altezza dei fianchi.",
+    presa: "Corda, una cima per mano, palmi uno verso l'altro. Carrucola all'altezza dei fianchi, o più in basso se riesci a portare la corda dietro la testa.",
+    come: "Porta le mani vicino alla testa, girati di spalle alla torre e fai un passo avanti, un piede davanti all'altro, busto inclinato e pancia stretta. Gomiti fermi vicino alle orecchie: scendi dietro la nuca in 3 secondi, poi stendi le braccia. Non inarcare la schiena. Se gomito o spalla danno fastidio, fermati.",
+  },
   "Estensione sopra la testa (un braccio)": {
     breve: "Pallina del cavo, una mano, di spalle alla torre. Prima il sinistro.",
     presa: "Pallina del cavo, una mano. Carrucola tra ginocchia e fianchi, o tutta in basso.",

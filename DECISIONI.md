@@ -466,3 +466,8 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   "Metti in programma", regole (scambi, peso, recupero). Il + segna il pasto nel diario; se il pranzo o la cena non c'è si sceglie un altro giorno.
 - Orari dalle impostazioni, con le regole dei promemoria (`orariPasti`). Sostituisce "Menu della settimana".
 - Il PDF non è nell'app: il repository è pubblico.
+
+## 49. Tricipiti sopra la testa con la corda (2.37.1)
+
+- Scheda A, mercoledì e sabato: "Estensione tricipiti sopra la testa" (corda, due mani, 90 s) al posto di un braccio alla volta. Passaggio una volta sola
+  (`estensioneConCorda`); continua lo storico che c'era già con quel nome.

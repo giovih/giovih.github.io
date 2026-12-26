@@ -43,6 +43,7 @@ export function impostazioniIniziali() {
     schedaCSenzaDip: false, // l'Upper C senza dip (panca presa stretta al loro posto) è già stato applicato
     scheda3: false, // il passaggio alla Scheda 3 (calendario, avambracci il giovedì, nuovo ciclo) è già stato fatto
     scheda4: false, // il passaggio alla Scheda 4 (versioni A e B, menu e obiettivi nuovi) è già stato fatto
+    estensioneCorda: false, // tricipiti sopra la testa con la corda a due mani al posto di un braccio alla volta, già cambiato
     scottManubrio: false, // sabato: Scott con un manubrio al posto del bilanciere EZ, già cambiato
     creatinaRiaccesa: false, // la 2.35.0 aveva spento il promemoria della creatina: già rimesso
     rientro: false, // rientro graduale: dopo una pausa vera (14 giorni) propone pesi ridotti per 3 settimane

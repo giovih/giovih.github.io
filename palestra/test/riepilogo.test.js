@@ -73,3 +73,8 @@ test('una serie più pesante non blocca la salita di peso', () => {
   assert.deepEqual([s.kg, s.tipo], [37.5, 'sali']);
   assert.equal(suggerisci(rem, [h([[35, 12], [40, 4], [35, 12], [35, 12]])], 'cav').tipo, 'aggiungi');
 });
+
+test('una serie più pesante non abbassa le ripetizioni proposte', () => {
+  const s = suggerisci({ serie: 4, min: 6, max: 10 }, [h([[10, 9], [12, 6], [10, 8], [10, 7]])], 'man');
+  assert.deepEqual([s.kg, s.reps], [10, [10, 8, 9, 8]]);
+});

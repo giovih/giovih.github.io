@@ -88,9 +88,17 @@ function testoSali(kg, eq, A) {
   return `${fmtNum(nuovo)} kg${kg === 0 ? ' di zavorra' : ''}`;
 }
 
-/** Le ripetizioni dell'ultima volta più una, serie per serie, dentro l'intervallo. */
-const ripetizioniDopo = (lavoro, riga, serie, passo) => Array.from({ length: serie }, (_, i) =>
-  Math.max(riga.min, Math.min((lavoro[i] ?? lavoro[lavoro.length - 1]).reps + passo, riga.max)));
+/**
+ * Le ripetizioni dell'ultima volta più una, serie per serie, dentro l'intervallo.
+ * Una serie fatta con più peso (es. 12 × 6 tra serie da 10 × 10) conta come la peggiore delle altre: si torna al peso di lavoro.
+ */
+function ripetizioniDopo(lavoro, riga, serie, passo) {
+  const kg = pesoLavoro(lavoro);
+  const minimo = Math.min(...lavoro.filter(x => (+x.kg || 0) === kg).map(x => x.reps));
+  const reps = x => ((+x.kg || 0) > kg ? Math.max(x.reps, minimo) : x.reps);
+  return Array.from({ length: serie }, (_, i) =>
+    Math.max(riga.min, Math.min(reps(lavoro[i] ?? lavoro[lavoro.length - 1]) + passo, riga.max)));
+}
 
 /**
  * Cosa fare oggi per un esercizio.

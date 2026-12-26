@@ -471,3 +471,8 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 
 - Scheda A, mercoledì e sabato: "Estensione tricipiti sopra la testa" (corda, due mani, 90 s) al posto di un braccio alla volta. Passaggio una volta sola
   (`estensioneConCorda`); continua lo storico che c'era già con quel nome.
+
+## 50. Controllo generale (2.37.2)
+
+- Provati: aggiornamento da 2.34.2, 2.35.0, 2.36.0 e 2.37.0, due settimane di uso con tutte le sedute, tutte le schermate in chiaro e scuro, uso senza internet.
+- Corretto: una serie più pesante in mezzo alle altre faceva proporre poche ripetizioni per quella serie (10/7/10/10).

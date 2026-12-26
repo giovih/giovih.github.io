@@ -308,12 +308,6 @@ function conferma({ titolo, testo, ok, okKind = 'primary', annulla = 'Continua a
    Barra del recupero
    ===================================================================== */
 
-/** −15 / +15 dal timer: cambia il recupero in corso e lo salva per quell'esercizio (vale anche le volte dopo). */
-function cambiaDalTimer(st, delta) {
-  R.aggiungi(delta);
-  if (st.ex) A.impostaRecupero(st.sessione, st.ex, Math.max(15, st.totale + delta));
-}
-
 /** Foglio per scegliere il recupero di un esercizio (dall'esercizio o dal timer in corso). */
 function apriRecupero(sessioneId, ex, attuale, dalTimer = false) {
   apriFoglio(chiudi => html`<${SceltaRecupero} sessioneId=${sessioneId} ex=${ex} attuale=${attuale} dalTimer=${dalTimer} chiudi=${chiudi} />`,
@@ -330,8 +324,9 @@ function SceltaRecupero({ sessioneId, ex, attuale, dalTimer, chiudi }) {
     aptico('successo'); chiudi();
     toast(`Recupero di ${ex}: ${fmtRest(x, x)}`, 'timer');
   };
+  const soloAdesso = () => { R.imposta(sec); aptico('successo'); chiudi(); toast(`Solo questa pausa: ${fmtRest(sec, sec)}`, 'timer'); };
   return html`<div class="col gap-12">
-    <p class="t-sub secondary" style="margin:0 4px">${ex}. ${dalTimer ? 'Vale per il timer di adesso e ' : 'Vale da adesso e '}resta salvato per le volte dopo, in tutte le schede.</p>
+    <p class="t-sub secondary" style="margin:0 4px">${ex}. ${dalTimer ? 'Scegli se cambiare solo questa pausa o salvare il tempo per questo esercizio.' : 'Vale da adesso e resta salvato per le volte dopo, in tutte le schede.'}</p>
     <div class="rec-stepper card">
       <button type="button" class="icon-btn" onClick=${() => { aptico(); setSec(x => Math.max(15, x - 15)); }} aria-label="Togli 15 secondi"><${Icon} name="minus" /></button>
       <div class="grow center"><div class="t-title1 num">${fmtDuration(sec)}</div><div class="t-cap secondary">minuti : secondi</div></div>
@@ -340,7 +335,8 @@ function SceltaRecupero({ sessioneId, ex, attuale, dalTimer, chiudi }) {
     <div class="rec-griglia">
       ${TEMPI_RECUPERO.map(t => html`<button type="button" class=${'scelta' + (t === sec ? ' on' : '')} onClick=${() => { aptico(); setSec(t); }}>${fmtRest(t, t)}</button>`)}
     </div>
-    <${Button} block onClick=${() => salva(sec)}>Salva<//>
+    ${dalTimer && html`<${Button} block onClick=${soloAdesso}>Solo questa pausa<//>`}
+    <${Button} kind=${dalTimer ? 'secondary' : 'primary'} block onClick=${() => salva(sec)}>${dalTimer ? 'Salva per questo esercizio' : 'Salva'}<//>
   </div>`;
 }
 
@@ -376,8 +372,8 @@ function BarraRecupero({ sessioneId }) {
         <button type="button" class="rb-time" onClick=${() => { aptico(); if (st.ex) apriRecupero(st.sessione, st.ex, st.totale, true); }}
           aria-label=${`Recupero: mancano ${rest} secondi. Tocca per scegliere il tempo`}>${fmtDuration(rest)}</button>
       </div>
-      <button type="button" class="rb-btn" onClick=${() => { aptico(); cambiaDalTimer(st, -15); }} aria-label="Togli 15 secondi">−15</button>
-      <button type="button" class="rb-btn" onClick=${() => { aptico(); cambiaDalTimer(st, 15); }} aria-label="Aggiungi 15 secondi">+15</button>
+      <button type="button" class="rb-btn" onClick=${() => { aptico(); R.aggiungi(-15); }} aria-label="Togli 15 secondi solo a questa pausa">−15</button>
+      <button type="button" class="rb-btn" onClick=${() => { aptico(); R.aggiungi(15); }} aria-label="Aggiungi 15 secondi solo a questa pausa">+15</button>
       <button type="button" class="rb-btn skip" onClick=${() => { aptico(); R.salta(); }}>Salta</button>
       <span class="rb-line" style=${`transform:scaleX(${quota})`}></span>`}
   </div>`;

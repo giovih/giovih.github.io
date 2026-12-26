@@ -240,6 +240,18 @@ export function togliRecuperoMio(ex) {
   S.salvaImpostazioni(imp => { if (imp.recuperi) delete imp.recuperi[ex]; return imp; });
 }
 
+/** Toglie tutti i recuperi salvati per esercizio: tornano quelli della scheda, anche nell'allenamento aperto. */
+export function ripristinaRecuperi() {
+  S.salvaImpostazioni(imp => { imp.recuperi = {}; return imp; });
+  const att = sessioneAttiva(), imp = S.impostazioni();
+  if (att) modSessione(att.id, s => {
+    for (const v of s.voci) {
+      const riga = rigaPropria(imp, v.ex, misuraVoce(v), s.codice);
+      if (riga) Object.assign(v, recuperoDi(riga, imp));
+    }
+  });
+}
+
 /**
  * La serie appena spuntata è un nuovo record? Confronta con tutte le sedute di prima (anche Hevy)
  * e con le serie già fatte oggi nello stesso esercizio. La prima volta che fai un esercizio non conta.

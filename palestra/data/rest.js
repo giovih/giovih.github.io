@@ -30,7 +30,7 @@ export const rimanente = (ora = Date.now()) => (stato.fine ? Math.max(0, Math.ce
 /** Imposta la funzione che programma la notifica push (vedi data/push.js). */
 export const collega = fn => { collegamento = fn; };
 
-/** ex = esercizio di cui è il recupero (per salvare il tempo se lo cambi dal timer). */
+/** ex = esercizio di cui è il recupero (per salvare il tempo se lo scegli dal foglio; −15/+15 cambiano solo questa pausa). */
 export function avvia(secondi, prossimo = null, sessione = null, ex = null) {
   const s = Math.max(5, Math.round(secondi));
   cambia({ fine: Date.now() + s * 1000, totale: s, prossimo, sessione, ex });

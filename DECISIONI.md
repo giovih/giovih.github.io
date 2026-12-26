@@ -446,3 +446,9 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 
 - "Curl alla panca Scott (un braccio)" al posto del bilanciere EZ nella Scheda A, 3 × 8-12, 60 s, partenza 6 kg. Passaggio una volta sola (`scottConManubrio`);
   nell'allenamento aperto cambia solo se non è iniziato.
+
+## 46. −15/+15 del timer solo per quella pausa (2.36.2)
+
+- Prima −15/+15 salvavano il tempo per l'esercizio in tutte le schede (vedi 36): bastava accorciare una pausa per cambiarle tutte.
+- Ora cambiano solo la pausa in corso. Toccando il tempo si sceglie tra "Solo questa pausa" e "Salva per questo esercizio".
+- Scheda e calendario: "Rimetti i recuperi della scheda" (compare solo se ce ne sono di cambiati), vale anche nell'allenamento aperto.

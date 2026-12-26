@@ -104,6 +104,10 @@ export function PaginaSchede({ apri }) {
         options=${[{ value: 0, label: 'Come da scheda' }, ...TEMPI_RECUPERO.map(x => ({ value: x, label: fmtRec(x) }))]}
         onChange=${v => { aptico(); S.salvaImpostazioni(i => ({ ...i, recuperoBase: +v > 0 ? +v : null })); }} />
     <//>
+    ${Object.keys(imp.recuperi).length > 0 && html`<div class="mt-8"><${Button} kind="tinted" small block icon="reset" onClick=${() => {
+      A.ripristinaRecuperi(); aptico('successo'); toast('Recuperi della scheda rimessi', 'reset');
+    }}>Rimetti i recuperi della scheda<//></div>
+    <${SectionFoot}>Cambiati: ${Object.entries(imp.recuperi).map(([ex, x]) => `${ex} ${fmtRec(x)}`).join(', ')}.<//>`}
     <${SectionFoot}>Vale per gli esercizi a cui non hai cambiato il recupero. Quello di un singolo esercizio lo cambi toccandolo nella seduta qui sotto, oppure durante l'allenamento.<//>
 
     <${SectionLabel}>Sedute<//>

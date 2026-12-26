@@ -452,3 +452,10 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Prima −15/+15 salvavano il tempo per l'esercizio in tutte le schede (vedi 36): bastava accorciare una pausa per cambiarle tutte.
 - Ora cambiano solo la pausa in corso. Toccando il tempo si sceglie tra "Solo questa pausa" e "Salva per questo esercizio".
 - Scheda e calendario: "Rimetti i recuperi della scheda" (compare solo se ce ne sono di cambiati), vale anche nell'allenamento aperto.
+
+## 47. Confronti a parità di serie (2.36.3)
+
+- La Scheda 4 ha meno serie in alcuni esercizi: contando le ripetizioni totali l'app diceva "fermo" o "−5 ripetizioni" anche migliorando.
+  Ora si confronta lo stesso numero di serie (`diffRip`), e "fermo" non esce se sei migliorato rispetto alla volta prima.
+- Una serie con più peso conta come massimo se la forza stimata è almeno uguale (35 × 12, 40 × 7, 35 × 12, 35 × 12: si sale).
+- Seduta del 26/12: la Scott con il manubrio passa sotto il suo nome (`aggiustaScott2612`).

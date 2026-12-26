@@ -20,7 +20,7 @@ async function avvia() {
     console.error(e);
   }
   applicaTema(S.impostazioni().tema, S.impostazioni().palette, S.impostazioni().stile);
-  import('./data/actions.js').then(async A => { await A.importaStoricoAllenamenti(); await A.importaCarichiPartenza(); A.ripartiProgramma(); await A.importaLatMercoledi(); A.schedaCSenzaDip(); A.passaAScheda3(); A.togliRampaVecchia(); await primoGiro(); A.passaAScheda4(); A.riaccendiCreatina(); A.scottConManubrio(); }).catch(e => console.error(e));
+  import('./data/actions.js').then(async A => { await A.importaStoricoAllenamenti(); await A.importaCarichiPartenza(); A.ripartiProgramma(); await A.importaLatMercoledi(); A.schedaCSenzaDip(); A.passaAScheda3(); A.togliRampaVecchia(); await primoGiro(); A.passaAScheda4(); A.riaccendiCreatina(); A.scottConManubrio(); A.aggiustaScott2612(); }).catch(e => console.error(e));
   // link di conferma dell'email: l'app si apre già collegata (in Altro)
   try { C.leggiTokenDaIndirizzo(); } catch (e) { console.error(e); }
   render(html`<${AppShell} />`, document.getElementById('app'));

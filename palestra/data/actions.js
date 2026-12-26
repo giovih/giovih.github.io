@@ -889,6 +889,16 @@ export function scottConManubrio() {
   return true;
 }
 
+/** Sabato 26/12/2026: la Scott con il manubrio era segnata come "Curl con manubrio" (il nome giusto non c'era ancora). La sposto sotto il suo nome. */
+export function aggiustaScott2612() {
+  for (const s of sessioni()) {
+    if (s.codice !== 'S4' || !s.fine || isoDay(new Date(s.data)) !== '2026-12-26' || s.voci.some(v => v.ex === 'Curl alla panca Scott (un braccio)')) continue;
+    const vi = s.voci.findIndex(v => v.ex === 'Curl con manubrio (un braccio)');
+    if (vi < 0) continue;
+    modSessione(s.id, x => { Object.assign(x.voci[vi], { ex: 'Curl alla panca Scott (un braccio)', min: 8, max: 12 }); });
+  }
+}
+
 /** Mette pranzi e cene del menu nei prossimi 7 giorni (da domani), solo dove non hai già pianificato qualcosa. Restituisce quanti pasti. */
 export function pianificaMenu(oggi = isoDay()) {
   let n = 0;

@@ -57,3 +57,19 @@ test('recupero: scheda, uguale per tutti, scelto per l\'esercizio, scelto nella 
   assert.deepEqual(imp.recuperi, { Squat: 150 });
   assert.equal(imp.recuperoBase, null);
 });
+
+test('confronti a parità di serie: 3 serie di oggi contro le 4 di prima', () => {
+  const alz = { serie: 3, min: 12, max: 20 };
+  const oggi = h([[6, 17], [6, 15], [6, 16]]), prima = h([[6, 15], [6, 15], [6, 8], [6, 15]]);
+  assert.match(confronto(oggi.sets, prima.sets).testo, /\+10 ripetizioni$/);
+  assert.equal(suggerisci(alz, [oggi, prima, prima], 'man').tipo, 'aggiungi'); // non "fermo"
+  assert.equal(suggerisci(alz, [prima, prima, prima], 'man').tipo, 'fermo');
+  assert.match(confronto(h([[45, 7], [45, 8], [45, 8]]).sets, h([[40, 8], [45, 10], [45, 9]]).sets).testo, /−4 ripetizioni$/);
+});
+
+test('una serie più pesante non blocca la salita di peso', () => {
+  const rem = { serie: 4, min: 8, max: 12 };
+  const s = suggerisci(rem, [h([[35, 12], [40, 7], [35, 12], [35, 12]])], 'cav');
+  assert.deepEqual([s.kg, s.tipo], [37.5, 'sali']);
+  assert.equal(suggerisci(rem, [h([[35, 12], [40, 4], [35, 12], [35, 12]])], 'cav').tipo, 'aggiungi');
+});

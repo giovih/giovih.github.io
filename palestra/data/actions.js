@@ -856,6 +856,27 @@ export function riaccendiCreatina() {
   return true;
 }
 
+/** Una volta sola: il sabato (Scheda A) la Scott si fa con un manubrio, un braccio alla volta, al posto del bilanciere EZ. */
+export function scottConManubrio() {
+  const i = S.impostazioni();
+  if (!i.scheda4 || i.scottManubrio) return false;
+  const nuovo = 'Curl alla panca Scott (un braccio)', vecchi = ['Curl alla panca Scott (bilanciere EZ)', 'Curl con manubrio (un braccio)'];
+  S.salvaImpostazioni(imp => {
+    const righe = imp.schede.S4.righe;
+    const r = righe.some(x => x.ex === nuovo) ? null : righe.find(x => vecchi.includes(x.ex));
+    if (r) Object.assign(r, { ex: nuovo }, r.recMio ? {} : { recMin: 60, recMax: 60 });
+    imp.scottManubrio = true;
+    return imp;
+  });
+  // allenamento di oggi già aperto: lo cambio solo se quell'esercizio non è ancora iniziato
+  const att = sessioneAttiva();
+  if (att?.codice === 'S4' && !att.voci.some(v => v.ex === nuovo)) {
+    const vi = att.voci.findIndex(v => vecchi.includes(v.ex) && !v.sets.some(x => x.fatto));
+    if (vi >= 0) sostituisciEsercizio(att.id, vi, nuovo);
+  }
+  return true;
+}
+
 /** Mette pranzi e cene del menu nei prossimi 7 giorni (da domani), solo dove non hai già pianificato qualcosa. Restituisce quanti pasti. */
 export function pianificaMenu(oggi = isoDay()) {
   let n = 0;

@@ -441,3 +441,8 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   un blocco da un esercizio solo ha il lucchetto (squat, curl a martello, tenuta). I blocchi vanno finiti in ordine.
 - "Occupato?" propone prima "Fai prima un altro" (solo dello stesso colore e non iniziati), poi le sostituzioni. Cambia solo l'allenamento di oggi.
 - Chi sostituisce un esercizio tiene il suo pallino. Schede tue e archivio non hanno pallini.
+
+## 45. Sabato: Scott con un manubrio (2.36.1)
+
+- "Curl alla panca Scott (un braccio)" al posto del bilanciere EZ nella Scheda A, 3 × 8-12, 60 s, partenza 6 kg. Passaggio una volta sola (`scottConManubrio`);
+  nell'allenamento aperto cambia solo se non è iniziato.

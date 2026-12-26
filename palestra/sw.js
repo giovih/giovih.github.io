@@ -1,7 +1,7 @@
 // Service worker: l'app funziona senza internet e riceve le notifiche push.
 // Aggiorna VERSIONE a ogni pubblicazione: il telefono scarica la nuova versione da solo.
 
-const VERSIONE = '2.36.0';
+const VERSIONE = '2.36.1';
 const CACHE = 'pal2-' + VERSIONE;
 
 const FILE = [

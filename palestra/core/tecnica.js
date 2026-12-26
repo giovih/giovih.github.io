@@ -72,6 +72,11 @@ export const TECNICA = {
     presa: "Triangolo a due mani, cavo in alto.",
     come: "Palmi uno verso l'altro, cuscini stretti sulle cosce, busto indietro di 10-20°. Da braccia tese tira fino alla parte alta del petto, gomiti verso i fianchi.",
   },
+  "Curl alla panca Scott (un braccio)": {
+    breve: "Un manubrio, un braccio alla volta, ascella sul bordo alto del cuscino. Prima il sinistro.",
+    presa: "Un manubrio solo, una mano, palmo in su. Sedile: l'ascella appoggia sul bordo alto del cuscino.",
+    come: "Prima il sinistro, poi stesso peso e stesse ripetizioni col destro. Tutto il retro del braccio sul cuscino. Scendi in 3 secondi fino a braccio quasi dritto, senza bloccare il gomito, poi sali senza slancio. Segna il peso di un manubrio.",
+  },
   "Curl alla panca Scott (bilanciere EZ)": {
     breve: "Bilanciere EZ a due mani, ascelle sul bordo alto del cuscino.",
     presa: "Bilanciere EZ, due mani larghe come le spalle.",

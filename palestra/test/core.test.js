@@ -484,3 +484,12 @@ test('primo collegamento: un giorno segnato dall\'app nuova non copre quello ver
   assert.equal(unisciGiorno({ nota: 'b' }, { nota: 'a' }).nota, 'a · b');
   assert.deepEqual(unisciGiorno({ acquaMl: 0, creatina: false, nota: '' }, vero), vero);
 });
+
+import { orariPasti } from '../core/reminders.js';
+test('orari dei pasti: palestra, riposo e sera prima della scuola', () => {
+  const imp = ni2({});
+  const lun = orariPasti(imp, '2027-01-11'), mar = orariPasti(imp, '2027-01-12'), sab = orariPasti(imp, '2027-01-16');
+  assert.deepEqual([lun.pranzo, lun.merenda, lun.cena], ['13:00', '16:15', '20:00']);
+  assert.deepEqual([mar.pranzo, mar.merenda], [imp.notifiche.pranzo.ora, imp.notifiche.merenda.ora]);
+  assert.equal(lun.notte, '20:45'); assert.equal(sab.notte, '21:15');
+});

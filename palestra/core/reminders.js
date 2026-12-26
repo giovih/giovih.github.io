@@ -2,7 +2,7 @@
 // Il telefono calcola gli orari dei prossimi giorni; il server (Supabase) li invia come notifiche push.
 // Testi brevi e senza emoji.
 
-import { isoDay, addDays, atTime, weekdayIt, timeToMinutes, minutesToTime, GIORNI } from './dates.js';
+import { isoDay, addDays, atTime, weekdayIt, parseDay, timeToMinutes, minutesToTime, GIORNI } from './dates.js';
 import { oraPalestra, sedutaDelGiorno, sedutaInPalestra } from './settings.js';
 import { fmtLitri } from './format.js';
 import { tappeAcqua, giornoDiScuola } from './acqua.js';
@@ -166,3 +166,16 @@ export function notificaRecupero(fine, prossimo) {
 
 /** Descrizione breve di un promemoria per le impostazioni ("Lunedì alle 07:00"). */
 export const descriviGiornoOra = (giornoSett, ora) => `${GIORNI[giornoSett][0].toUpperCase()}${GIORNI[giornoSett].slice(1)} alle ${ora}`;
+
+/** A che ora sono i sei pasti in un giorno, con le stesse regole dei promemoria (pranzo prima della palestra, merenda dopo). */
+export function orariPasti(imp, giorno) {
+  const n = imp.notifiche, gs = weekdayIt(parseDay(giorno));
+  const palestra = sedutaInPalestra(imp, gs) ? timeToMinutes(oraPalestra(imp, gs)) : null;
+  const domani = isoDay(addDays(parseDay(giorno), 1));
+  return {
+    colazione: n.colazione.ora, spuntino: n.spuntino.ora, cena: n.cena.ora,
+    pranzo: palestra != null && n.pranzo.auto ? minutesToTime(palestra - (+n.pranzo.anticipo || 90)) : n.pranzo.ora,
+    merenda: palestra != null && n.merenda.auto ? minutesToTime(palestra + (+n.merenda.dopo || 105)) : n.merenda.ora,
+    notte: serataSonno(imp, gs, giornoDiScuola(domani)) ? orarioSpuntinoNotte(n.notte.ora, n.sonno.letto) : n.notte.ora,
+  };
+}

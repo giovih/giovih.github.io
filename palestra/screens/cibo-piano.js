@@ -9,12 +9,12 @@ import { Button, EmptyState, IconButton, Callout } from '../ui/kit.js';
 import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
-import { ALIMENTI, PRESET, cercaLocale, normalizza } from '../core/foods.js';
+import { ALIMENTI, cercaLocale, normalizza } from '../core/foods.js';
 import { valoriRicetta, valoriIngrediente } from '../core/ricette.js';
 import { kcalDaMacro } from '../core/nutrition.js';
 import { fmtNum, fmtInt, parseNum, plural } from '../core/format.js';
 import { apriFuoriCasa, apriCucina, apriCosti } from './strumenti.js';
-import { addDaysIso, parseDay, formatDayShort, daysBetween, isoDay, weekdayIt, GIORNI, cap } from '../core/dates.js';
+import { addDaysIso, parseDay, formatDayShort, daysBetween, isoDay } from '../core/dates.js';
 
 const giornoBreve = g => formatDayShort(parseDay(g));
 
@@ -49,30 +49,6 @@ export function StrumentiCibo({ giorno, oggi, onGiorno }) {
       <span class="str-sotto">${v.sotto}</span>
     </button>`)}
   </div>`;
-}
-
-/* =====================================================================
-   Menu della settimana
-   ===================================================================== */
-
-export function apriMenuSettimana() {
-  const oggi = weekdayIt(parseDay(isoDay()));
-  const giorni = [0, 1, 2, 3, 4, 5, 6].map(i => (oggi - 1 + i) % 7 + 1);
-  apriFoglio(chiudi => html`<div class="col gap-12">
-    <p class="t-sub secondary" style="margin:0 4px">Pesi a crudo. Colazione, spuntino, merenda e prima di dormire li scegli dal tasto + di ogni pasto.</p>
-    ${giorni.map(g => html`<div key=${g}>
-      <div class="section-label" style="margin:4px 4px 6px">${cap(GIORNI[g])}${g === oggi ? ' · oggi' : ''}</div>
-      <div class="list">${PRESET.filter(p => p.giorno === g).map(p => html`<div class="row" key=${p.id}>
-        <span class="row-main"><span class="row-title">${p.nome}</span>
-          <span class="row-sub" style="display:block;overflow:visible;-webkit-line-clamp:none">${p.pasto === 'pranzo' ? 'Pranzo' : 'Cena'} · ${p.descrizione}</span></span>
-        <span class="cr-kcal num">${fmtInt(p.kcal)}</span></div>`)}</div>
-    </div>`)}
-    <${Button} block icon="calendar" onClick=${() => {
-      const n = A.pianificaMenu(); aptico('successo'); chiudi();
-      toast(n ? `${n} pasti in programma: la spesa è pronta` : 'Pranzi e cene sono già in programma', 'calendar');
-    }}>Metti in programma i prossimi 7 giorni<//>
-    <p class="t-foot secondary center">I pasti che hai già pianificato restano. Gli ingredienti finiscono nella lista della spesa.</p>
-  </div>`, { titolo: 'Menu della settimana', alto: true });
 }
 
 /* =====================================================================

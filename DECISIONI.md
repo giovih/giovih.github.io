@@ -459,3 +459,10 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   Ora si confronta lo stesso numero di serie (`diffRip`), e "fermo" non esce se sei migliorato rispetto alla volta prima.
 - Una serie con più peso conta come massimo se la forza stimata è almeno uguale (35 × 12, 40 × 7, 35 × 12, 35 × 12: si sale).
 - Seduta del 26/12: la Scott con il manubrio passa sotto il suo nome (`aggiustaScott2612`).
+
+## 48. La mia dieta (2.37.0)
+
+- Un foglio solo (`screens/dieta.js`) da Oggi (riga del prossimo pasto) e da Cibo: pasti di oggi in ordine con orari e dosi, settimana con
+  "Metti in programma", regole (scambi, peso, recupero). Il + segna il pasto nel diario; se il pranzo o la cena non c'è si sceglie un altro giorno.
+- Orari dalle impostazioni, con le regole dei promemoria (`orariPasti`). Sostituisce "Menu della settimana".
+- Il PDF non è nell'app: il repository è pubblico.

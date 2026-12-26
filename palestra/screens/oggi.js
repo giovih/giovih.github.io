@@ -17,6 +17,7 @@ import { statistiche } from '../core/progression.js';
 import { consiglioPeso, quota } from '../core/nutrition.js';
 import { apriRiepilogo } from './allenamento.js';
 import { SonnoOggi } from './sonno.js';
+import { apriDieta, prossimoPasto } from './dieta.js';
 
 /* ---------- settimana ---------- */
 
@@ -225,6 +226,18 @@ function Alimentazione({ oggi, imp, vai }) {
   <//>`;
 }
 
+/** Il prossimo pasto della dieta: un tocco e si apre tutta. */
+function ProssimoPasto() {
+  const p = prossimoPasto();
+  const uno = p?.scelte[0]?.giorno ? p.scelte[0] : null;
+  return html`<button type="button" class="card cm-apri mt-12" onClick=${() => { aptico(); apriDieta(); }}>
+    <span class="cm-apri-icona"><${Icon} name=${p?.icona || 'forkKnife'} size=${20} /></span>
+    <span class="row-main"><span class="row-title">${p ? `${p.nome} · ${p.ora}` : 'La mia dieta'}</span>
+      <span class="row-sub">${uno ? `${uno.nome}: ${uno.descrizione}` : p ? p.scelte.map(x => x.nome).join(', oppure ') : 'Tutti i pasti, la settimana e le regole'}</span></span>
+    <${Icon} name="chevronRight" class="chev" size=${14} />
+  </button>`;
+}
+
 /** Acqua e creatina in una riga compatta. */
 export function AcquaCreatina({ giorno }) {
   const g = A.giorno(giorno);
@@ -383,6 +396,7 @@ export function Oggi({ hidden, vai }) {
         : html`<${Riposo} imp=${imp} oggi=${oggi} vai=${vai} />`}
     </div>
     <${SonnoOggi} oggi=${oggi} />
+    <${ProssimoPasto} />
     <div class="mt-12"><${Alimentazione} oggi=${oggi} imp=${imp} vai=${vai} /></div>
     <div class="mt-12"><${AcquaCreatina} giorno=${oggi} /></div>
     <${TappaAcqua} giorno=${oggi} />

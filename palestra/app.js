@@ -8,7 +8,7 @@ import { applicaTema } from './screens/comuni.js';
 
 /** Prima di cambiare le impostazioni aspetto quelle online (massimo 20 s), così non copro le modifiche fatte su un altro telefono. */
 async function primoGiro() {
-  if (!C.collegato() || S.impostazioni().scheda4) return;
+  if (!C.collegato() || (S.impostazioni().scheda4 && S.impostazioni().creatinaRiaccesa)) return;
   const m = await import('./data/sync.js');
   await Promise.race([m.sincronizzaOra().catch(() => {}), new Promise(ok => setTimeout(ok, 20000))]);
 }
@@ -20,7 +20,7 @@ async function avvia() {
     console.error(e);
   }
   applicaTema(S.impostazioni().tema, S.impostazioni().palette, S.impostazioni().stile);
-  import('./data/actions.js').then(async A => { await A.importaStoricoAllenamenti(); await A.importaCarichiPartenza(); A.ripartiProgramma(); await A.importaLatMercoledi(); A.schedaCSenzaDip(); A.passaAScheda3(); A.togliRampaVecchia(); await primoGiro(); A.passaAScheda4(); }).catch(e => console.error(e));
+  import('./data/actions.js').then(async A => { await A.importaStoricoAllenamenti(); await A.importaCarichiPartenza(); A.ripartiProgramma(); await A.importaLatMercoledi(); A.schedaCSenzaDip(); A.passaAScheda3(); A.togliRampaVecchia(); await primoGiro(); A.passaAScheda4(); A.riaccendiCreatina(); }).catch(e => console.error(e));
   // link di conferma dell'email: l'app si apre già collegata (in Altro)
   try { C.leggiTokenDaIndirizzo(); } catch (e) { console.error(e); }
   render(html`<${AppShell} />`, document.getElementById('app'));

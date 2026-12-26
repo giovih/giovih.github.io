@@ -820,8 +820,8 @@ export function passaAScheda4() {
     const n = imp.notifiche;
     if (n.spuntino.ora === '10:00') n.spuntino.ora = '10:45';
     if (n.notte.ora === '22:30') n.notte.ora = '21:15';
-    n.creatina.on = false;
     imp.scheda4 = true;
+    imp.creatinaRiaccesa = true; // qui il promemoria non è mai stato spento
     return imp;
   });
   // un allenamento aperto e non ancora iniziato passa alla seduta nuova; uno già iniziato resta com'è
@@ -833,6 +833,14 @@ export function passaAScheda4() {
     const cod = att.codice && imp.schede[att.codice]?.archivio ? sedutaPrevista(g) || att.codice : att.codice;
     if (cod) cambiaScheda(att.id, cod);
   }
+  return true;
+}
+
+/** Una volta sola: riaccende il promemoria della creatina che la 2.35.0 aveva spento (stesso orario di prima). */
+export function riaccendiCreatina() {
+  const i = S.impostazioni();
+  if (!i.scheda4 || i.creatinaRiaccesa) return false;
+  S.salvaImpostazioni(imp => { imp.notifiche.creatina.on = true; imp.creatinaRiaccesa = true; return imp; });
   return true;
 }
 

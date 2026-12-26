@@ -250,8 +250,8 @@ export function AcquaCreatina({ giorno }) {
           aria-pressed=${g.creatina ? 'true' : 'false'} aria-label="Creatina presa oggi"><${Icon} name="checkBold" size=${16} /></button>
       </div>
       <button type="button" class="mini-main" onClick=${cambiaCreatina} tabindex="-1" aria-hidden="true">
-        <span class="t-foot secondary">Creatina</span>
-        <span class="mini-val" style="font-family:var(--font);font-size:1.06rem">${g.creatina ? 'Presa' : imp.notifiche.creatina.on ? 'Da prendere' : 'In pausa'}</span>
+        <span class="t-foot secondary">Creatina 5 g</span>
+        <span class="mini-val" style="font-family:var(--font);font-size:1.06rem">${g.creatina ? 'Presa' : 'Da prendere'}</span>
       </button>
       <div class="mini-bar"><${Bar} value=${g.creatina ? 1 : 0} color="var(--tono-lavanda)" /></div>
     </div>

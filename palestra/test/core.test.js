@@ -320,7 +320,6 @@ test('impostazioni: normalizzazione robusta', () => {
 
 test('promemoria: giorno di palestra', () => {
   const imp = impostazioniIniziali();
-  imp.notifiche.creatina.on = true;
   const ora = new Date(2026, 9, 23, 6, 0); // venerdì 23, ore 6
   const p = calcolaPromemoria(imp, { ora, giorni: 1 });
   const tag = t => p.find(x => x.tag === t);

@@ -32,7 +32,7 @@ export function impostazioniIniziali() {
       merenda: { on: true, auto: true, ora: '17:00', dopo: 105 },
       cena: { on: true, ora: '20:00' },
       notte: { on: true, ora: '21:15' },
-      creatina: { on: false, ora: '07:30' }, // in pausa dalla Scheda 4: si riaccende in Notifiche
+      creatina: { on: true, ora: '07:30' },
       // piano: tappe diverse tra scuola, palestra e riposo, avviso solo se sei indietro; ore: orari fissi (piano spento)
       acqua: { on: true, piano: true, ore: ['10:30', '13:00', '16:30', '19:00'] },
       // a letto in orario: promemoria la sera prima dei giorni di scuola (sveglia alle 6:20)
@@ -43,6 +43,7 @@ export function impostazioniIniziali() {
     schedaCSenzaDip: false, // l'Upper C senza dip (panca presa stretta al loro posto) è già stato applicato
     scheda3: false, // il passaggio alla Scheda 3 (calendario, avambracci il giovedì, nuovo ciclo) è già stato fatto
     scheda4: false, // il passaggio alla Scheda 4 (versioni A e B, menu e obiettivi nuovi) è già stato fatto
+    creatinaRiaccesa: false, // la 2.35.0 aveva spento il promemoria della creatina: già rimesso
     rientro: false, // rientro graduale: dopo una pausa vera (14 giorni) propone pesi ridotti per 3 settimane
     senzaRampa: null, // non più usato (prima della 2.34.0): resta solo per non toccare i dati salvati
     ripartenza: null, // data di una ripartenza del programma già applicata (es. dopo una pausa)

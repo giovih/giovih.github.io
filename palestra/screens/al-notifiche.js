@@ -117,7 +117,7 @@ export function PaginaNotifiche({ vai }) {
 
     <${SectionLabel}>Creatina e acqua<//>
     <${List}>
-      <${RigaPromemoria} title="Creatina" sub=${n.creatina.on ? 'Tutti i giorni, anche di riposo' : 'In pausa: prima parlane con i tuoi e con il medico'} on=${n.creatina.on} ora=${n.creatina.ora}
+      <${RigaPromemoria} title="Creatina" sub="Tutti i giorni, anche di riposo" on=${n.creatina.on} ora=${n.creatina.ora}
         onOn=${v => set(x => { x.creatina.on = v; })} onOra=${v => set(x => { x.creatina.ora = v; })} />
       <${RigaInterruttore} title="Acqua" sub=${n.acqua.piano ? 'Solo se sei indietro' : `${n.acqua.ore.length} volte al giorno`} checked=${n.acqua.on} onChange=${v => set(x => { x.acqua.on = v; })} />
       ${n.acqua.on && html`<${RigaInterruttore} title="Piano a tappe" sub="Cambia tra scuola, palestra e riposo" checked=${n.acqua.piano} onChange=${v => set(x => { x.acqua.piano = v; })} />`}

@@ -433,4 +433,4 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
   somma le quantità. "Metti in programma" riempie i prossimi 7 giorni senza toccare i pasti già pianificati.
 - Obiettivi: 3100-3300 kcal, proteine almeno 120 g, carboidrati 430 g, grassi 95 g; se i tuoi erano più alti restano. Ritmo +0,25-0,35 kg a settimana.
 - Orari: palestra 14:30, spuntino 10:45, prima di dormire 21:15, solo se erano ancora quelli iniziali.
-- Creatina in pausa: promemoria e inviti spenti, si può ancora segnare e riaccendere in Notifiche.
+- Creatina: la 2.35.0 aveva spento il promemoria; la 2.35.1 lo rimette com'era (`riaccendiCreatina`, una volta sola).

@@ -101,7 +101,7 @@ export function riassuntoDati({ oggi = isoDay(), imp, sessioni = [], cibi = [], 
 
   // cibo
   const tot = perGiorno(cibi);
-  out.push(`\nOBIETTIVI DEL CIBO: ${o.kcalMin}-${o.kcalMax} kcal, proteine almeno ${o.proteine} g, carboidrati ${o.carboidrati} g, grassi ${o.grassi} g, acqua ${fmtNum((o.acquaMl || 2500) / 1000)} L, creatina ${imp.notifiche?.creatina?.on ? '5 g al giorno' : 'in pausa'}.`);
+  out.push(`\nOBIETTIVI DEL CIBO: ${o.kcalMin}-${o.kcalMax} kcal, proteine almeno ${o.proteine} g, carboidrati ${o.carboidrati} g, grassi ${o.grassi} g, acqua ${fmtNum((o.acquaMl || 2500) / 1000)} L, creatina 5 g al giorno.`);
   out.push('CIBO (ultimi 7 giorni, dal più recente):');
   const rec = new Map((giorni || []).map(g => [g.id || g.giorno, g]));
   let qualcosa = false;
@@ -240,7 +240,7 @@ export function spunti({ oggi = isoDay(), imp, sessioni = [], cibi = [], giorni 
   const rg = new Map((giorni || []).map(g => [g.id || g.giorno, g]));
   const creatina = ultimi7.filter(g => rg.get(g)?.creatina).length;
   const usaApp = ultimi7.some(g => tot.has(g) || rg.has(g));
-  if (imp.notifiche?.creatina?.on && usaApp && creatina < 5) {
+  if (usaApp && creatina < 5) {
     out.push({ id: 'creatina', icona: 'pill', tono: 'info', titolo: `Creatina ${creatina} ${creatina === 1 ? 'giorno' : 'giorni'} su 7`,
       testo: 'Funziona se la prendi tutti i giorni, anche quelli di riposo: 5 g con un pasto.' });
   }

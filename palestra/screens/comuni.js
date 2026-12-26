@@ -154,3 +154,20 @@ export function apriTecnica(nome) {
       <div><div class="t-headline">Come si fa</div><p class="t-sub secondary mt-4">${t.come}</p></div></div>
   </div>`, { titolo: nome });
 }
+
+/* ---------- ordine degli esercizi: pallini ---------- */
+
+const COLORI_BLOCCO = ['var(--accent)', 'var(--tono-ambra)', 'var(--tono-teal)'];
+
+/** Pallino del blocco: stesso colore = scambiabili; lucchetto = va fatto in quel punto. */
+export function Pallino({ b }) {
+  if (!b) return null;
+  return b.fisso ? html`<span class="ord-fisso" role="img" aria-label="Da fare in questo punto"><${Icon} name="lock" size=${11} /></span>`
+    : html`<span class="ord-pallino" role="img" aria-label=${`Pallino ${b.n + 1}: si scambia con quelli dello stesso colore`} style=${`background:${COLORI_BLOCCO[b.n % 3]}`}></span>`;
+}
+
+/** Spiegazione dei pallini. */
+export const LegendaOrdine = ({ fissi }) => html`<div class="ord-legenda">
+  <span class="ord-pallini" aria-hidden="true">${COLORI_BLOCCO.map(c => html`<i style=${`background:${c}`}></i>`)}</span>
+  <span class="grow"><b>Stesso colore</b> = puoi scambiarli. Finisci un colore prima di passare al prossimo.${fissi && html` <span class="ord-fisso"><${Icon} name="lock" size=${11} /></span> = resta lì.`}</span>
+</div>`;

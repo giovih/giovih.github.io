@@ -7,10 +7,10 @@ import { Page, Card, Button, ProgressRing, Bar, Callout, Toggle, Chip, IconButto
 import { Icon } from '../ui/icons.js';
 import { apriFoglio } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
-import { useOggi, useOra, coloreTono, NomeEx } from './comuni.js';
+import { useOggi, useOra, coloreTono, NomeEx, Pallino } from './comuni.js';
 import { parseDay, weekdayIt, mondayOf, addDays, isoDay, GIORNI, GIORNI_INIZIALI, MESI, cap } from '../core/dates.js';
 import { fmtInt, fmtLitri, fmtSetsReps, fmtDuration, fmtMinutes } from '../core/format.js';
-import { riserva, varianteAttiva, durataStimata, ordineSchede, schedeArchivio, siglaScheda } from '../core/scheda.js';
+import { bloccoDi, riserva, varianteAttiva, durataStimata, ordineSchede, schedeArchivio, siglaScheda } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { prossimaTappa, arretrato, giornoDiScuola } from '../core/acqua.js';
 import { statistiche } from '../core/progression.js';
@@ -61,9 +61,9 @@ function Settimana({ oggi, imp, w }) {
 
 /* ---------- seduta di oggi ---------- */
 
-function righeAnteprima(sc) {
+function righeAnteprima(sc, cod) {
   return sc.righe.slice(0, 4).map((r, i) => html`<div class="anteprima-riga">
-    <span class="ellipsis"><${NomeEx} nome=${r.ex} /></span>
+    <${Pallino} b=${bloccoDi(cod, r.ex)} /><span class="ellipsis"><${NomeEx} nome=${r.ex} /></span>
     ${r.ss != null && (sc.righe[i + 1]?.ss === r.ss || sc.righe[i - 1]?.ss === r.ss) && html`<${Chip} tono=${sc.tono}>SS<//>`}
     <span class="spacer"></span>
     <span class="secondary num">${fmtSetsReps(r.serie, r.min, r.max)}</span>
@@ -126,7 +126,7 @@ function SedutaCard({ cod, imp, w, vai, oggi }) {
       <span><${Icon} name="dumbbell" size=${14} /> ${w.scarico ? Math.ceil(nSerie / 2) : nSerie} serie</span>
     </div>
     <div class="anteprima">
-      ${righeAnteprima(sc)}
+      ${righeAnteprima(sc, cod)}
       ${sc.righe.length > 4 && html`<div class="anteprima-altri secondary t-foot">e altri ${sc.righe.length - 4} esercizi</div>`}
     </div>
     <${Button} block icon="play" onClick=${() => { A.avviaAllenamento(cod); vai('allenamento'); }}>Inizia allenamento<//>

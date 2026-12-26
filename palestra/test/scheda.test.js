@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizzaImpostazioni, sedutaDelGiorno } from '../core/settings.js';
-import { SCHEDE, ordineSchede, schedeArchivio, sistemaSuperserie, calendarioVariante, varianteAttiva, riserva, durataStimata, PARTENZA, CALENDARIO_BASE, SEDUTE_ATTIVE, trovaEsercizio, gruppoDi, attrezzoDi, GRUPPI } from '../core/scheda.js';
+import { BLOCCHI, scambiabili, bloccoVoce, SCHEDE, ordineSchede, schedeArchivio, sistemaSuperserie, calendarioVariante, varianteAttiva, riserva, durataStimata, PARTENZA, CALENDARIO_BASE, SEDUTE_ATTIVE, trovaEsercizio, gruppoDi, attrezzoDi, GRUPPI } from '../core/scheda.js';
 import { storico, recordPersonali, statistiche, suggerisci } from '../core/progression.js';
 import { TECNICA } from '../core/tecnica.js';
 
@@ -112,4 +112,23 @@ test('un allenamento libero (senza scheda) conta per storico, record e statistic
   assert.equal(st.length, 2);
   assert.equal(recordPersonali([vecchia, libera]).get('Panca piana').peso.kg, 55);
   assert.equal(statistiche(libera).serie, 1);
+});
+
+test('pallini: ogni esercizio della Scheda 4 ha un blocco, e i blocchi seguono l\'ordine della seduta', () => {
+  for (const [cod, bl] of Object.entries(BLOCCHI)) {
+    const nomi = SCHEDE[cod].righe.map(r => r.ex);
+    assert.deepEqual([...bl.flat()].sort(), [...nomi].sort(), cod);
+    const n = nomi.map(x => bl.findIndex(b => b.includes(x)));
+    assert.deepEqual(n, [...n].sort(), cod);
+    assert.ok(bl.length <= 3, cod); // tre colori
+  }
+  const voce = (ex, fatto = false, extra = {}) => ({ ex, sets: [{ fatto }], ...extra });
+  const s = { codice: 'S4', voci: SCHEDE.S4.righe.map(r => voce(r.ex)) };
+  assert.deepEqual(scambiabili(s, 0), [1, 2]);
+  s.voci[1].sets[0].fatto = true; // la panca è già iniziata: non si propone più
+  assert.deepEqual(scambiabili(s, 0), [2]);
+  s.voci[2] = voce('Trazioni assistite', false, { blocco: bloccoVoce(s, s.voci[2]) }); // sostituito: tiene il pallino
+  assert.deepEqual(scambiabili(s, 0), [2]);
+  assert.deepEqual(scambiabili({ codice: 'V4', voci: SCHEDE.V4.righe.map(r => voce(r.ex)) }, 0), []); // squat: resta lì
+  assert.deepEqual(scambiabili({ codice: null, voci: [voce('Squat'), voce('Leg press')] }, 0), []);
 });

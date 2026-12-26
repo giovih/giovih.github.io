@@ -369,6 +369,39 @@ export function sistemaSuperserie(righe) {
 export const CALENDARIO_BASE = { 1: 'L4', 2: null, 3: 'M4', 4: null, 5: 'V4', 6: 'S4', 7: null };
 export const CALENDARIO_ALT = { 1: 'L4', 2: null, 3: 'M4', 4: null, 5: 'V4', 6: null, 7: 'S4' };
 
+/**
+ * Ordine degli esercizi: quelli nello stesso blocco si possono scambiare tra loro (stesso pallino colorato).
+ * Un blocco con un esercizio solo = va fatto in quel punto. I blocchi vanno invece in ordine:
+ * prima i pesanti, poi gli altri; bicipiti e tricipiti mai prima di schiena e petto.
+ */
+const FINE_SPALLE = ['Alzate laterali', 'Alzate posteriori (reverse pec deck)'];
+export const BLOCCHI = {
+  L4: [['Trazioni', 'Rematore alla macchina'], ['Pullover ai cavi (braccia dritte)', 'Alzate laterali'], ['Curl inclinato manubri', 'Pushdown ai cavi']],
+  L4B: [['Pulldown alla macchina (due maniglie)', 'Rematore manubri (petto appoggiato)'], ['Pullover ai cavi (braccia dritte)', 'Alzate laterali'], ['Curl con manubrio (un braccio)', 'Pushdown con la corda']],
+  M4: [['Military press manubri', 'Panca inclinata manubri'], ['Croci ai cavi', ...FINE_SPALLE, 'Estensione sopra la testa (un braccio)']],
+  M4B: [['Spinte per le spalle (presa neutra)', 'Panca inclinata manubri (presa semi-neutra)'], ['Croci ai cavi', ...FINE_SPALLE, 'Estensione incrociata al cavo (un braccio)']],
+  V4: [['Squat'], ['Stacco rumeno', 'Leg press'], ['Leg curl', 'Leg extension', 'Calf raise in piedi', 'Crunch ai cavi']],
+  S4: [['Rematore al cavo basso', 'Panca piana manubri', 'Lat machine presa stretta'], [...FINE_SPALLE, 'Curl alla panca Scott (bilanciere EZ)', 'Estensione sopra la testa (un braccio)']],
+  S4B: [['Rematore al cavo basso', 'Panca piana manubri (presa semi-neutra)', 'Lat machine presa stretta'], [...FINE_SPALLE, 'Curl al cavo basso (un braccio)', 'Pushdown (un braccio)']],
+  F: [['Curl a martello'], ['Wrist curl con manubri', 'Reverse wrist curl'], ['Tenuta con due manubri']],
+};
+
+/** Blocco di un esercizio in una seduta: { n: 0, 1, 2…, fisso } oppure null (schede tue, archivio, esercizi aggiunti). */
+export function bloccoDi(cod, ex) {
+  const n = (BLOCCHI[cod] || []).findIndex(b => b.includes(ex));
+  return n < 0 ? null : { n, fisso: BLOCCHI[cod][n].length === 1 };
+}
+
+/** Blocco di una voce dell'allenamento: chi sostituisce un esercizio tiene il suo pallino. */
+export const bloccoVoce = (s, v) => v?.blocco || bloccoDi(s?.codice, v?.ex);
+
+/** Posizioni degli esercizi non ancora iniziati che puoi scambiare con quello in posizione i. */
+export function scambiabili(s, i) {
+  const b = bloccoVoce(s, s.voci[i]);
+  if (!b || b.fisso) return [];
+  return s.voci.map((_, j) => j).filter(j => j !== i && bloccoVoce(s, s.voci[j])?.n === b.n && !s.voci[j].sets.some(x => x.fatto));
+}
+
 /** Pesi da cui partire la prima volta che fai un esercizio (poi decide lo storico). */
 export const PARTENZA = {
   'Pullover ai cavi (braccia dritte)': 12.5, 'Alzate laterali': 6, 'Curl inclinato manubri': 8, 'Pushdown ai cavi': 12.5,

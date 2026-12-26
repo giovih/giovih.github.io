@@ -10,10 +10,10 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, apriMenu, toast } from '../ui/overlay.js';
 import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
-import { useOra, coloreTono, NomeEx, apriTecnica, haTecnica } from './comuni.js';
+import { useOra, coloreTono, NomeEx, apriTecnica, haTecnica, Pallino, LegendaOrdine } from './comuni.js';
 import { TECNICA } from '../core/tecnica.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisura } from '../core/format.js';
-import { ATTREZZI, REGOLE, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
+import { bloccoVoce, scambiabili, ATTREZZI, REGOLE, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 import { festeggia } from '../ui/festa.js';
@@ -85,7 +85,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
     id=${'ex-' + vi} aria-label=${v.ex}>
     ${conPrec && html`<div class="ss-link"><${Icon} name="link" size=${14} />Subito dopo ${partner.ex}</div>`}
     <div class="ex-head">
-      <div class="ex-name grow"><${NomeEx} nome=${v.ex} />${finito && html`<span class="ex-ok" role="img" aria-label="Completato"><${Icon} name="checkBold" size=${12} /></span>`}</div>
+      <div class="ex-name grow"><${Pallino} b=${bloccoVoce(s, v)} /><${NomeEx} nome=${v.ex} />${finito && html`<span class="ex-ok" role="img" aria-label="Completato"><${Icon} name="checkBold" size=${12} /></span>`}</div>
       <button type="button" ref=${btnMenu} class="icon-btn plain" style="color:var(--label-2)" onClick=${() => { aptico(); menu(); }} aria-label=${'Altre azioni per ' + v.ex}>
         <${Icon} name="ellipsisCircle" size=${24} />
       </button>
@@ -162,7 +162,7 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
    ===================================================================== */
 
 function apriSostituzione(s, vi) {
-  apriFoglio(chiudi => html`<${Sostituzione} sessione=${s.id} vi=${vi} chiudi=${chiudi} />`, { titolo: 'Sostituisci esercizio', alto: true });
+  apriFoglio(chiudi => html`<${Sostituzione} sessione=${s.id} vi=${vi} chiudi=${chiudi} />`, { titolo: 'Attrezzo occupato?', alto: true });
 }
 
 function Sostituzione({ sessione, vi, chiudi }) {
@@ -172,7 +172,19 @@ function Sostituzione({ sessione, vi, chiudi }) {
   if (!v) return null;
   const gruppo = v.gruppo || tuttiEsercizi().find(e => e.nome === v.ex)?.gruppo || null;
   const scegli = nome => { A.sostituisciEsercizio(sessione, vi, nome, anche); chiudi(); toast(`${nome} al posto di ${v.ex}`, 'swap'); };
-  const sopra = s.codice ? html`<div class="list">
+  // prima possibilità: fare adesso un altro esercizio dello stesso colore e tornare dopo su questo
+  const b = bloccoVoce(s, v), altri = v.sets.some(x => x.fatto) ? [] : scambiabili(s, vi);
+  const ordine = b && html`<div>
+    <div class="section-label">Fai prima un altro</div>
+    ${altri.length ? html`<div class="list">${altri.map(j => html`<button type="button" class="row" key=${j} onClick=${() => {
+        aptico('successo'); chiudi(); A.anticipaEsercizio(sessione, j, vi); toast(`Ora: ${s.voci[j].ex.replace(/ \(.*/, '')}`, 'swap');
+      }}><${Pallino} b=${b} /><span class="row-main"><span class="row-title"><${NomeEx} nome=${s.voci[j].ex} /></span></span>
+        <${Icon} name="chevronRight" class="chev" size=${14} /></button>`)}</div>
+      <p class="section-foot">Hanno lo stesso colore di ${v.ex}: cambia solo l'ordine di oggi, le serie restano.</p>`
+      : html`<p class="section-foot">${b.fisso ? `${v.ex} va fatto in questo punto: aspetta, oppure sostituiscilo qui sotto.`
+        : 'Non ci sono altri esercizi di questo colore da scambiare: aspetta, oppure sostituiscilo qui sotto.'}</p>`}
+    <div class="section-label mt-16">Oppure sostituiscilo</div></div>`;
+  const sopra = s.codice ? html`${ordine}<div class="list">
       <label class="row">
         <span class="row-main"><span class="row-title">Cambia anche nella scheda</span><span class="row-sub">Di solito spento: vale solo per questo allenamento</span></span>
         <${Toggle} checked=${anche} onChange=${setAnche} label="Cambia anche nella scheda" />
@@ -644,6 +656,7 @@ export function Allenamento({ aperto, sessione, onChiudi }) {
           <span class="grow"><b>Riscaldamento</b><span class="secondary"> · 5 min leggeri + 2 serie progressive</span></span>
           <${Icon} name="chevronRight" size=${14} class="chev" />
         </button>
+        ${s.voci.some(v => bloccoVoce(s, v)) && html`<${LegendaOrdine} fissi=${s.voci.some(v => bloccoVoce(s, v)?.fisso)} />`}
         ${s.voci.map((v, vi) => html`<${EsercizioCard} key=${vi + v.ex} s=${s} v=${v} vi=${vi} sedute=${sedute}
           settDrop=${s.ciclo >= 5 && s.ciclo < 8} campo=${campo} onCampo=${vaiAlCampo} />`)}
         ${!s.voci.length && html`<div class="card center mt-16" style="padding:24px 16px">

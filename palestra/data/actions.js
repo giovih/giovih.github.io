@@ -6,7 +6,7 @@ import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
 import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, trovaRientro, giaAPesoPieno, ultimaVolta, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
-import { CALENDARIO_BASE, PARTENZA, SCHEDE, calendarioVariante, inVariante, rigaPropria, recuperoDi, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
+import { bloccoVoce, CALENDARIO_BASE, PARTENZA, SCHEDE, calendarioVariante, inVariante, rigaPropria, recuperoDi, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { tappeAcqua } from '../core/acqua.js';
 import { totali, OBIETTIVI_BASE } from '../core/nutrition.js';
@@ -308,6 +308,8 @@ export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {
     const nuova = { ...structuredClone(v), ex: nome, eq, gruppo: gruppoDi(nome, pers), serie: resto, nota: '', pulita: true, ...base, misura,
       sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo,
       sets: Array.from({ length: Math.max(resto, sug.reps.length) }, () => ({ kg: null, reps: null, fatto: false })) };
+    const blocco = bloccoVoce(s, v);
+    if (blocco) nuova.blocco = blocco;
     if (fatte === 0) {
       s.voci[vi] = nuova;
     } else {
@@ -381,6 +383,16 @@ export function spostaEsercizio(id, vi, delta) {
     const j = vi + delta;
     if (!s.voci[vi] || j < 0 || j >= s.voci.length) return;
     [s.voci[vi], s.voci[j]] = [s.voci[j], s.voci[vi]];
+    sistemaSuperserie(s.voci);
+  });
+}
+
+/** Attrezzo occupato: l'esercizio in posizione j si fa adesso, prima di quello in posizione i (solo per questo allenamento). */
+export function anticipaEsercizio(id, j, i) {
+  modSessione(id, s => {
+    if (!s.voci[j] || !s.voci[i] || j === i) return;
+    if (j > i) s.voci.splice(i, 0, ...s.voci.splice(j, 1));
+    else s.voci.splice(j, 0, ...s.voci.splice(i, 1)); // l'altro è già prima: scendo io
     sistemaSuperserie(s.voci);
   });
 }

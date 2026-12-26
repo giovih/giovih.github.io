@@ -8,8 +8,8 @@ import { List, SectionLabel, SectionFoot, Button, Chip, RigaScelta, RigaNumero, 
 import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
-import { coloreTono, apriTecnica, haTecnica } from './comuni.js';
-import { varianteAttiva, inVariante, calendarioVariante, SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, schedeArchivio, SEDUTE_ATTIVE, sistemaSuperserie, recuperoDi, TEMPI_RECUPERO } from '../core/scheda.js';
+import { coloreTono, apriTecnica, haTecnica, Pallino, LegendaOrdine } from './comuni.js';
+import { bloccoDi, varianteAttiva, inVariante, calendarioVariante, SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, schedeArchivio, SEDUTE_ATTIVE, sistemaSuperserie, recuperoDi, TEMPI_RECUPERO } from '../core/scheda.js';
 import { SceltaEsercizio, SceltaMisura, chiediMisura } from './scelta-esercizio.js';
 import { fmtRest, fmtSetsReps } from '../core/format.js';
 import { GIORNI, cap, parseDay, formatDayShort, isoDay, mondayOf } from '../core/dates.js';
@@ -180,12 +180,13 @@ export function PaginaScheda({ voce, indietro }) {
       </div>
     </div>
     <${SectionLabel}>Esercizi<//>
+    ${sc.righe.some(r => bloccoDi(cod, r.ex)) && html`<${LegendaOrdine} fissi=${sc.righe.some(r => bloccoDi(cod, r.ex)?.fisso)} />`}
     <${List}>
       ${sc.righe.map((r, i) => {
         const conSucc = r.ss != null && sc.righe[i + 1]?.ss === r.ss;
         const conPrec = r.ss != null && sc.righe[i - 1]?.ss === r.ss;
         return html`<button type="button" key=${i + r.ex} class="row riga-esercizio" onClick=${() => { aptico(); apriRiga(cod, i); }}>
-          <span class="re-n num">${i + 1}</span>
+          <span class="re-n num">${i + 1}</span><${Pallino} b=${bloccoDi(cod, r.ex)} />
           <span class="row-main">
             <span class="row-title">${r.ex}</span>
             <span class="row-sub num">${fmtSetsReps(r.serie, r.min, r.max, misuraVoce(r))} · recupero ${(q => fmtRest(q.recMin, q.recMax))(recuperoDi(r, imp))}${gruppoDi(r.ex, pers) ? ` · ${GRUPPI[gruppoDi(r.ex, pers)].toLowerCase()}` : ''}</span>

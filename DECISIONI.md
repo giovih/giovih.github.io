@@ -434,3 +434,10 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 - Obiettivi: 3100-3300 kcal, proteine almeno 120 g, carboidrati 430 g, grassi 95 g; se i tuoi erano più alti restano. Ritmo +0,25-0,35 kg a settimana.
 - Orari: palestra 14:30, spuntino 10:45, prima di dormire 21:15, solo se erano ancora quelli iniziali.
 - Creatina: la 2.35.0 aveva spento il promemoria; la 2.35.1 lo rimette com'era (`riaccendiCreatina`, una volta sola).
+
+## 44. Ordine degli esercizi con i pallini (2.36.0)
+
+- `BLOCCHI` in core/scheda.js: in ogni seduta della Scheda 4 gli esercizi dello stesso blocco hanno lo stesso colore e si possono scambiare;
+  un blocco da un esercizio solo ha il lucchetto (squat, curl a martello, tenuta). I blocchi vanno finiti in ordine.
+- "Occupato?" propone prima "Fai prima un altro" (solo dello stesso colore e non iniziati), poi le sostituzioni. Cambia solo l'allenamento di oggi.
+- Chi sostituisce un esercizio tiene il suo pallino. Schede tue e archivio non hanno pallini.

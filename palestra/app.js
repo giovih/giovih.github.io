@@ -6,6 +6,13 @@ import * as C from './data/cloud.js';
 import { AppShell } from './screens/app-shell.js';
 import { applicaTema } from './screens/comuni.js';
 
+/** Prima di cambiare le impostazioni aspetto quelle online (massimo 20 s), così non copro le modifiche fatte su un altro telefono. */
+async function primoGiro() {
+  if (!C.collegato() || S.impostazioni().scheda4) return;
+  const m = await import('./data/sync.js');
+  await Promise.race([m.sincronizzaOra().catch(() => {}), new Promise(ok => setTimeout(ok, 20000))]);
+}
+
 async function avvia() {
   try {
     await S.avvia();
@@ -13,7 +20,7 @@ async function avvia() {
     console.error(e);
   }
   applicaTema(S.impostazioni().tema, S.impostazioni().palette, S.impostazioni().stile);
-  import('./data/actions.js').then(async A => { await A.importaStoricoAllenamenti(); await A.importaCarichiPartenza(); A.ripartiProgramma(); await A.importaLatMercoledi(); A.schedaCSenzaDip(); A.passaAScheda3(); A.togliRampaVecchia(); }).catch(e => console.error(e));
+  import('./data/actions.js').then(async A => { await A.importaStoricoAllenamenti(); await A.importaCarichiPartenza(); A.ripartiProgramma(); await A.importaLatMercoledi(); A.schedaCSenzaDip(); A.passaAScheda3(); A.togliRampaVecchia(); await primoGiro(); A.passaAScheda4(); }).catch(e => console.error(e));
   // link di conferma dell'email: l'app si apre già collegata (in Altro)
   try { C.leggiTokenDaIndirizzo(); } catch (e) { console.error(e); }
   render(html`<${AppShell} />`, document.getElementById('app'));

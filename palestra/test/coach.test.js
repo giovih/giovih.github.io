@@ -10,6 +10,7 @@ const voce = (ex, sets, extra = {}) => ({ ex, sets: sets.map(([kg, reps, fatto =
 const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 // i dati di prova sono della Scheda 2 (ottobre): uso il suo calendario
 const imp = { ...impostazioniIniziali(), calendario: { 1: 'A', 2: null, 3: 'B', 4: null, 5: 'G', 6: 'C', 7: null } };
+imp.notifiche.creatina.on = true;
 const oggi = '2026-10-23';
 
 const dati = {
@@ -58,6 +59,9 @@ test('spunti della settimana: peso, cibo, creatina; mai "mangia meno"', () => {
   assert.ok(ids.includes('prot'));
   assert.ok(ids.includes('registra'));                 // solo 3 giorni su 7
   assert.ok(ids.includes('creatina'));
+  const pausa = structuredClone(imp); pausa.notifiche.creatina.on = false; // in pausa: nessun invito a prenderla
+  assert.ok(!spunti({ ...dati, imp: pausa }).some(x => x.id === 'creatina'));
+  assert.match(riassuntoDati({ ...dati, imp: pausa }), /creatina in pausa/);
   for (const x of sp) {
     assert.ok(!/mangia(re)? meno|dimagr|perdere peso|riduci le calorie/i.test(x.titolo + ' ' + x.testo), x.testo);
     assert.ok(!emoji.test(x.titolo + x.testo));

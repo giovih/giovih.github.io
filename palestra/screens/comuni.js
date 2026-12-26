@@ -4,6 +4,9 @@ import { html, useState, useEffect } from '../lib/preact.js';
 import { isoDay } from '../core/dates.js';
 import * as S from '../data/store.js';
 import { PALETTE, STILI } from '../core/settings.js';
+import { TECNICA } from '../core/tecnica.js';
+import { Icon } from '../ui/icons.js';
+import { apriFoglio } from '../ui/overlay.js';
 
 /** Ora corrente che si aggiorna ogni `ms` (per orologi e conti alla rovescia). */
 export function useOra(ms = 1000, attivo = true) {
@@ -134,4 +137,20 @@ export function useTastiera() {
 export function NomeEx({ nome }) {
   const m = /^(.+?)\s*\(([^()]+)\)$/.exec(nome || '');
   return m ? html`${m[1]} <small class="ex-par">${m[2]}</small>` : nome;
+}
+
+/* ---------- come si fa un esercizio ---------- */
+
+export const haTecnica = nome => !!TECNICA[nome];
+
+/** Foglio con attrezzo, mani, altezze, posizione e movimento di un esercizio della scheda. */
+export function apriTecnica(nome) {
+  const t = TECNICA[nome];
+  if (!t) return;
+  apriFoglio(() => html`<div class="col gap-12">
+    <div class="regola"><span class="co-icon"><${Icon} name="dumbbell" /></span>
+      <div><div class="t-headline">Cosa ti serve</div><p class="t-sub secondary mt-4">${t.presa}</p></div></div>
+    <div class="regola"><span class="co-icon"><${Icon} name="info" /></span>
+      <div><div class="t-headline">Come si fa</div><p class="t-sub secondary mt-4">${t.come}</p></div></div>
+  </div>`, { titolo: nome });
 }

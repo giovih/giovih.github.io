@@ -10,9 +10,10 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, apriMenu, toast } from '../ui/overlay.js';
 import { aptico, suonoFine, schermoAcceso } from '../ui/haptics.js';
 import { Tastierino, apriTastierino, chiudiTastierino, testoCampo, ascoltaTastierino } from '../ui/keypad.js';
-import { useOra, coloreTono, NomeEx } from './comuni.js';
+import { useOra, coloreTono, NomeEx, apriTecnica, haTecnica } from './comuni.js';
+import { TECNICA } from '../core/tecnica.js';
 import { fmtNum, fmtDuration, fmtRest, fmtSetsReps, fmtInt, fmtMinutes, nomeMisura } from '../core/format.js';
-import { ATTREZZI, REGOLE, NOTE_ESERCIZIO, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
+import { ATTREZZI, REGOLE, simili, ordineSchede, schedeArchivio, TEMPI_RECUPERO, durataStimata, compagnoSuperserie, inSuperserie, misuraVoce } from '../core/scheda.js';
 import { statistiche } from '../core/progression.js';
 import { SceltaEsercizio, apriSceltaEsercizio, tuttiEsercizi } from './scelta-esercizio.js';
 import { festeggia } from '../ui/festa.js';
@@ -98,7 +99,8 @@ function EsercizioCard({ s, v, vi, sedute, settDrop, campo, onCampo }) {
       ${v.eq === 'cl' && !sec && html`<${Chip}>kg di zavorra<//>`}
       ${conSucc && html`<${Chip} tono=${s.tono} icon="link">Superserie<//>`}
     </div>
-    ${NOTE_ESERCIZIO[v.ex] && html`<div class="ex-note">${NOTE_ESERCIZIO[v.ex]}</div>`}
+    ${haTecnica(v.ex) && html`<button type="button" class="ex-note ex-come" onClick=${() => { chiudiTastierino(); aptico(); apriTecnica(v.ex); }}
+      aria-label=${`${TECNICA[v.ex].breve} Tocca per vedere come si fa`}><span class="grow">${TECNICA[v.ex].breve}</span><b class="accent">Come si fa</b></button>`}
     ${v.msg && html`<div class="ex-hint"><${Icon} name=${ICONA_TIPO[v.tipo] || 'sparkles'} /><span>${v.msg}</span></div>`}
     ${prec?.nota && html`<div class="ex-note"><b>Nota dell'ultima volta:</b> ${prec.nota}</div>`}
     ${v.nota && html`<div class="ex-note">${v.nota}</div>`}

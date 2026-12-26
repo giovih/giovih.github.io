@@ -2,6 +2,7 @@
 // e pasti preimpostati della scheda. Servono anche senza internet.
 
 import { ALIMENTI_EXTRA } from './alimenti-extra.js';
+import { MENU } from './menu.js';
 
 /** I pasti della giornata. */
 export const PASTI = [
@@ -124,30 +125,12 @@ export const ALIMENTI = [
 
 ALIMENTI.push(...ALIMENTI_EXTRA.filter(x => !ALIMENTI.some(y => y.id === x.id)));
 
-/** Pasti preimpostati della scheda (kcal e proteine dalla scheda, carboidrati e grassi stimati). */
-const m = (pasto, n, nome, descrizione, kcal, prot, carb, grassi) =>
-  ({ id: `preset-${pasto}-${n}`, pasto, nome, descrizione, kcal, prot, carb, grassi, fonte: 'preset' });
+/** Pasti del menu (core/menu.js). rif serve alla lista della spesa per ritrovare gli ingredienti. */
+export const PRESET = MENU.map(p => { const id = `menu4-${p.pasto}-${p.n}`; return { ...p, id, rif: id, fonte: 'preset' }; });
 
-export const PRESET = [
-  m('colazione', 1, 'Uova, pane, banana e latte', '3 uova, 2 fette di pane, 1 banana, 200 ml di latte', 680, 33, 85, 23),
-  m('colazione', 2, 'Porridge con banana', '70 g di avena, 250 ml di latte, 1 banana, 15 g di burro d\'arachidi', 610, 21, 82, 22),
-  m('colazione', 3, 'Yogurt greco e muesli', '200 g di yogurt greco, 60 g di muesli, 20 g di mandorle, miele', 570, 26, 76, 18),
-  m('spuntino', 1, 'Barretta, banana e frutta secca', '1 barretta proteica, 1 banana, 20 g di frutta secca', 445, 25, 46, 18),
-  m('spuntino', 2, 'Panino cotto e formaggio', 'Panino con 40 g di prosciutto cotto e 30 g di formaggio, 1 frutto', 440, 22, 57, 14),
-  m('spuntino', 3, 'Panino burro d\'arachidi e banana', 'Panino con 30 g di burro d\'arachidi, 1 banana', 500, 16, 73, 16),
-  m('pranzo', 1, 'Pasta al pomodoro e pollo', '110 g di pasta al pomodoro, 80 g di pollo, verdure, olio, 1 frutto', 710, 34, 114, 13),
-  m('pranzo', 2, 'Riso e salmone', '120 g di riso, 100 g di salmone, verdure', 705, 30, 104, 19),
-  m('pranzo', 3, 'Pasta al ragù', '110 g di pasta al ragù con 80 g di macinato magro, 15 g di parmigiano, insalata', 715, 36, 87, 25),
-  m('merenda', 1, 'Pane, burro d\'arachidi e banana', '2 fette di pane, 30 g di burro d\'arachidi, 1 banana', 440, 14, 62, 15),
-  m('merenda', 2, 'Yogurt greco, cereali e banana', '150 g di yogurt greco, 40 g di cereali, 1 banana, miele', 465, 16, 89, 5),
-  m('merenda', 3, 'Frullato latte, banana e avena', '250 ml di latte, 1 banana, 30 g di avena, 15 g di burro d\'arachidi', 465, 17, 59, 18),
-  m('cena', 1, 'Frittata e pane', 'Frittata di 3 uova, 120 g di pane, verdure, olio', 700, 32, 82, 27),
-  m('cena', 2, 'Manzo e patate al forno', '120 g di manzo magro, 450 g di patate al forno, verdure', 660, 36, 91, 17),
-  m('cena', 3, 'Riso, tonno e parmigiano', '120 g di riso, 1 scatoletta di tonno, 20 g di parmigiano, verdure', 715, 36, 101, 19),
-  m('notte', 1, 'Latte e cereali', '250 ml di latte, 40 g di cereali', 310, 11, 46, 9),
-  m('notte', 2, 'Yogurt greco e noci', '150 g di yogurt greco, 15 g di noci, miele', 280, 14, 25, 14),
-  m('notte', 3, 'Pane, burro d\'arachidi e latte', '1 fetta di pane, 15 g di burro d\'arachidi, 200 ml di latte', 300, 13, 31, 14),
-];
+/** I pasti del menu per un momento della giornata: prima quello previsto in quel giorno della settimana (1-7). */
+export const presetDi = (pasto, giornoSett) => PRESET.filter(p => p.pasto === pasto)
+  .sort((x, y) => ((x.giorno || x.n) - giornoSett + 7) % 7 - ((y.giorno || y.n) - giornoSett + 7) % 7);
 
 /**
  * Quanto dovresti mangiare in un pasto: l'obiettivo del giorno diviso come nei pasti della scheda

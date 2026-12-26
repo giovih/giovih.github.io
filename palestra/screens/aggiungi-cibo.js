@@ -9,10 +9,10 @@ import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
 import { Scanner } from '../ui/scanner.js';
-import { ALIMENTI, PRESET, PASTI, nomePasto, cercaLocale, normalizza } from '../core/foods.js';
+import { presetDi, ALIMENTI, PRESET, PASTI, nomePasto, cercaLocale, normalizza } from '../core/foods.js';
 import { perQuantita, kcalDaMacro } from '../core/nutrition.js';
 import { fmtNum, fmtInt, parseNum } from '../core/format.js';
-import { addDaysIso } from '../core/dates.js';
+import { addDaysIso, parseDay, weekdayIt, GIORNI, cap } from '../core/dates.js';
 import { scegliFile } from './comuni.js';
 import { ciboDaRicetta, valoriRicetta } from '../core/ricette.js';
 import { votoMassa } from '../core/voto.js';
@@ -476,7 +476,8 @@ function Aggiungi({ giorno, pasto: pastoIniziale, chiudi, vai }) {
 
   const schede = {
     pasti: () => {
-      const miei = PRESET.filter(p => p.pasto === pasto);
+      const gs = weekdayIt(parseDay(giorno));
+      const miei = presetDi(pasto, gs);
       const altri = PRESET.filter(p => p.pasto !== pasto);
       const ric = A.ricette();
       return html`
@@ -486,10 +487,10 @@ function Aggiungi({ giorno, pasto: pastoIniziale, chiudi, vai }) {
             <span class="cr-img vuota"><${Icon} name="plus" size=${18} /></span>
             <span class="row-main"><span class="row-title accent">Nuova ricetta</span><span class="row-sub">Un piatto con più ingredienti, calcolato a porzione</span></span>
           </button></div>
-        <div class="section-label mt-16">Pasti della scheda</div>
-        <div class="list">${miei.map(p => html`<${RigaAlimento} titolo=${p.nome} sotto=${`${p.descrizione} · ${p.prot} g proteine`} kcal=${p.kcal}
+        <div class="section-label mt-16">Pasti del menu</div>
+        <div class="list">${miei.map(p => html`<${RigaAlimento} titolo=${p.nome} sotto=${`${p.giorno ? `${p.giorno === gs ? 'Menu di questo giorno' : cap(GIORNI[p.giorno])} · ` : ''}${p.descrizione} · ${p.prot} g proteine`} kcal=${p.kcal}
           icona=${PASTI.find(x => x.key === p.pasto)?.icona} onApri=${() => aggiungiDiretto(p)} onAggiungi=${() => aggiungiDiretto(p)} />`)}</div>
-        <p class="section-foot">Tocca un pasto, scegli quante porzioni e aggiungilo. Puoi sempre correggerlo dopo.</p>
+        <p class="section-foot">Pesi a crudo. Tocca un pasto, scegli quante porzioni e aggiungilo. Puoi sempre correggerlo dopo.</p>
         <details class="altri-pasti">
           <summary>Pasti degli altri momenti</summary>
           <div class="list">${altri.map(p => html`<${RigaAlimento} titolo=${p.nome} sotto=${`${nomePasto(p.pasto)} · ${p.descrizione}`} kcal=${p.kcal}

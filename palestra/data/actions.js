@@ -6,10 +6,11 @@ import { uuid } from './store.js';
 import { isoDay, addDaysIso, weekdayIt, parseDay } from '../core/dates.js';
 import { settimanaProgramma } from '../core/cycle.js';
 import { storico, suggerisci, statistiche, recordBattuti, serieFatte, confronto, rampaRientro, trovaRientro, giaAPesoPieno, ultimaVolta, recordPersonali, tipoRecord, forzaStimata } from '../core/progression.js';
-import { CALENDARIO_BASE, rigaPropria, recuperoDi, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
+import { CALENDARIO_BASE, PARTENZA, SCHEDE, calendarioVariante, inVariante, rigaPropria, recuperoDi, attrezzoDi, gruppoDi, trovaEsercizio, RIGA_NUOVA, rigaNuova, misuraDi, misuraVoce, sistemaSuperserie, compagnoSuperserie, inSuperserie } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { tappeAcqua } from '../core/acqua.js';
-import { totali } from '../core/nutrition.js';
+import { totali, OBIETTIVI_BASE } from '../core/nutrition.js';
+import { PRESET } from '../core/foods.js';
 import { slug } from '../core/migrate.js';
 import { listaSpesa } from '../core/ricette.js';
 
@@ -90,7 +91,7 @@ function suggerimento(riga, nome, eq, sedute, giorno, scarico) {
     const rampa = giaAPesoPieno(hPrima, storico(dopo, nome, misura)) ? null : rampaRientro(riga, hPrima, eq, r.n);
     if (rampa) return rampa;
   }
-  return suggerisci(riga, storico(sedute, nome, misura), eq, scarico);
+  return suggerisci({ ...riga, partenza: riga.partenza ?? PARTENZA[nome] }, storico(sedute, nome, misura), eq, scarico);
 }
 
 /** Il rientro graduale: acceso o no, e la pausa trovata (null = nessuna pausa recente). */
@@ -136,7 +137,7 @@ function creaVoce(r0, sedute, w, pers) { // w: { giorno, scarico }
   return {
     ex: r.ex, eq, gruppo: gruppoDi(r.ex, pers), ...(misura === 'sec' ? { misura } : {}),
     serie: r.serie, min: r.min, max: r.max, recMin: r.recMin, recMax: r.recMax,
-    ss: r.ss ?? null, drop: !!r.drop,
+    ss: r.ss ?? null, drop: !!r.drop, ...(r.conferma ? { conferma: r.conferma } : {}), ...(r.partenza ? { partenza: r.partenza } : {}),
     pulita: true, nota: '',
     sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo,
     sets: sug.reps.map(() => ({ kg: null, reps: null, fatto: false })),
@@ -301,6 +302,8 @@ export function sostituisciEsercizio(id, vi, nome, ancheScheda = false) {
     const base = propria ? { min: propria.min, max: propria.max }
       : misura === misuraVoce(v) ? { min: v.min, max: v.max } : { min: rigaNuova(misura).min, max: rigaNuova(misura).max };
     Object.assign(base, recuperoDi(propria || { ex: nome, recMin: v.recMin, recMax: v.recMax }, S.impostazioni()));
+    delete v.partenza;
+    if (propria?.conferma) base.conferma = propria.conferma;
     const sug = suggerimento({ serie: resto, ...base, misura }, nome, eq, sedute, isoDay(new Date(s.data)), s.scarico);
     const nuova = { ...structuredClone(v), ex: nome, eq, gruppo: gruppoDi(nome, pers), serie: resto, nota: '', pulita: true, ...base, misura,
       sugKg: sug.kg, sugReps: sug.reps, msg: sug.msg, tipo: sug.tipo,
@@ -480,7 +483,7 @@ export function riepilogo(s) {
     const p = prossimaInCalendario(imp, v.ex, misura, isoDay(new Date(s.data)));
     const r = p?.riga || rigaPropria(imp, v.ex, misura, s.codice) || v;
     const eq = attrezzoDi(v.ex, pers);
-    const sug = suggerimento({ serie: r.serie, min: r.min, max: r.max, misura }, v.ex, eq, finora,
+    const sug = suggerimento({ serie: r.serie, min: r.min, max: r.max, misura, conferma: r.conferma }, v.ex, eq, finora,
       p?.giorno || addDaysIso(isoDay(new Date(s.data)), 7), p ? settimana(p.giorno).scarico : false);
     const oggi = serieFatte(v);
     const prima = voltaPrima(sedute, s, v.ex, misura)?.sets || null;
@@ -779,6 +782,72 @@ export function passaAScheda3() {
     if (cod) cambiaScheda(att.id, cod);
   }
   return true;
+}
+
+/** Lunedì della settimana 1 della Scheda 4 (la settimana 8, 15-21 febbraio, è di scarico). Prima di quel giorno vale già come settimana 1. */
+export const INIZIO_SCHEDA4 = '2026-12-28';
+
+/** Passa tra la Scheda A e la B negli stessi giorni. Un allenamento aperto e non iniziato cambia subito. */
+export function scegliVariante(v) {
+  S.salvaImpostazioni(i => ({ ...i, calendario: calendarioVariante(i.calendario, v) }));
+  const att = sessioneAttiva();
+  if (att && !att.voci.some(x => x.sets.some(y => y.fatto)) && inVariante(att.codice, v) !== att.codice) cambiaScheda(att.id, inVariante(att.codice, v));
+}
+
+/**
+ * Una volta sola: la Scheda 4 (versione A) diventa quella attiva, con menu, obiettivi e orari nuovi.
+ * Storico, record, cibi, pesi e schede vecchie (in archivio, con le tue modifiche) non si toccano.
+ * Obiettivi: non scendono mai sotto i tuoi. Orari: cambiano solo se erano ancora quelli di partenza dell'app.
+ * Non parte su un telefono appena installato (vedi passaAScheda3).
+ */
+export function passaAScheda4() {
+  const prima = S.impostazioni();
+  if (prima.scheda4 || !(S.getMeta('impostazioniToccate') || prima.scheda3)) return false;
+  S.salvaImpostazioni(imp => {
+    const nuovo = { L3: 'L4', M3: 'M4', V3: 'V4', S3: 'S4' };
+    const cal = Object.fromEntries(Object.entries(imp.calendario).map(([d, c]) => [d, nuovo[c] || c]));
+    imp.calendario = Object.values(cal).some(c => SCHEDE[c]?.variante) ? cal : { ...CALENDARIO_BASE };
+    if (!imp.calendario[4]) imp.avambracci = { ...imp.avambracci, attivo: true, giorno: 4 };
+    // gli avambracci di prima (con le tue modifiche) vanno in archivio
+    imp.schede.F3.righe = structuredClone(imp.schede.F.righe);
+    imp.schede.F.righe = structuredClone(SCHEDE.F.righe);
+    imp.inizioProgramma = INIZIO_SCHEDA4;
+    const o = imp.obiettivi, B = OBIETTIVI_BASE;
+    for (const k of ['kcalMin', 'kcalMax', 'proteine', 'carboidrati', 'grassi', 'acquaMl']) o[k] = Math.max(+o[k] || 0, B[k]);
+    o.baseKcalMin = B.kcalMin; o.baseKcalMax = B.kcalMax;
+    imp.pesoTraguardo ??= 60;
+    if (imp.palestra.ora === '16:00') imp.palestra.ora = '14:30';
+    const n = imp.notifiche;
+    if (n.spuntino.ora === '10:00') n.spuntino.ora = '10:45';
+    if (n.notte.ora === '22:30') n.notte.ora = '21:15';
+    n.creatina.on = false;
+    imp.scheda4 = true;
+    return imp;
+  });
+  // un allenamento aperto e non ancora iniziato passa alla seduta nuova; uno già iniziato resta com'è
+  const att = sessioneAttiva();
+  if (att && !att.voci.some(v => v.sets.some(x => x.fatto))) {
+    const g = isoDay(new Date(att.data)), w = settimana(g);
+    modSessione(att.id, x => { x.settimana = w.n; x.ciclo = w.ciclo; x.scarico = w.scarico; });
+    const imp = S.impostazioni();
+    const cod = att.codice && imp.schede[att.codice]?.archivio ? sedutaPrevista(g) || att.codice : att.codice;
+    if (cod) cambiaScheda(att.id, cod);
+  }
+  return true;
+}
+
+/** Mette pranzi e cene del menu nei prossimi 7 giorni (da domani), solo dove non hai già pianificato qualcosa. Restituisce quanti pasti. */
+export function pianificaMenu(oggi = isoDay()) {
+  let n = 0;
+  for (let i = 1; i <= 7; i++) {
+    const g = addDaysIso(oggi, i), gs = weekdayIt(parseDay(g));
+    for (const p of PRESET) {
+      if (p.giorno !== gs || cibiDelGiorno(g).some(c => c.pasto === p.pasto)) continue;
+      aggiungiCibo(g, p.pasto, p);
+      n++;
+    }
+  }
+  return n;
 }
 
 /** Lat machine di mercoledì 25/11/2026 (35 × 10, 40 × 8, 40 × 8): è l'ultima volta, quindi la "serie precedente". Una volta sola. */

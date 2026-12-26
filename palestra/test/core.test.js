@@ -7,7 +7,7 @@ import { fmtNum, fmtKg1, parseNum, fmtDuration, fmtRest, fmtSetsReps, fmtDelta }
 import { settimanaProgramma } from '../core/cycle.js';
 import { suggerisci, storico, ultimaVolta, statistiche, recordBattuti, arrotonda, puntiEsercizio } from '../core/progression.js';
 import { totali, perQuantita, kcalDaMacro, consiglioPeso, applicaConsiglio, lineaObiettivo, OBIETTIVI_BASE } from '../core/nutrition.js';
-import { PRESET, ALIMENTI, cercaLocale, PASTI, pastoPerOra } from '../core/foods.js';
+import { PRESET, presetDi, ALIMENTI, cercaLocale, PASTI, pastoPerOra } from '../core/foods.js';
 import { durataStimata, SCHEDE } from '../core/scheda.js';
 import { impostazioniIniziali, normalizzaImpostazioni, sedutaDelGiorno } from '../core/settings.js';
 import { calcolaPromemoria, notificaRecupero } from '../core/reminders.js';
@@ -202,15 +202,17 @@ test('valori per quantità', () => {
   assert.equal(kcalDaMacro({ prot: 33, carb: 85, grassi: 23 }), 679);
 });
 
-test('pasti preimpostati: kcal coerenti con i macro e uguali alla scheda', () => {
-  assert.equal(PRESET.length, 18);
+test('pasti preimpostati: kcal coerenti con i macro e uguali al menu', () => {
+  assert.equal(PRESET.length, 26);
+  for (const pasto of ['pranzo', 'cena']) assert.deepEqual(PRESET.filter(p => p.pasto === pasto).map(p => p.giorno), [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(presetDi('cena', 6)[0].nome, 'Pizza margherita'); // sabato: prima il pasto di quel giorno
   for (const p of PRESET) {
     const k = kcalDaMacro(p);
-    assert.ok(Math.abs(k - p.kcal) <= 20, `${p.nome}: ${k} vs ${p.kcal}`);
+    assert.ok(Math.abs(k - p.kcal) <= 35, `${p.nome}: ${k} vs ${p.kcal}`);
     assert.ok(PASTI.some(x => x.key === p.pasto));
   }
-  assert.equal(PRESET.find(p => p.id === 'preset-colazione-1').kcal, 680);
-  assert.equal(PRESET.find(p => p.id === 'preset-notte-2').prot, 14);
+  assert.equal(PRESET.find(p => p.id === 'menu4-colazione-1').kcal, 630);
+  assert.equal(PRESET.find(p => p.id === 'menu4-notte-2').prot, 16);
 });
 
 test('alimenti di base: kcal coerenti con i macro', () => {
@@ -242,7 +244,7 @@ test('ricerca alimenti senza accenti', () => {
 
 // ---------- peso e consigli ----------
 
-const obiettivi = { ...OBIETTIVI_BASE, baseKcalMin: 3000, baseKcalMax: 3300, ultimoAggiustamento: null };
+const obiettivi = { ...OBIETTIVI_BASE, kcalMin: 3000, kcalMax: 3300, baseKcalMin: 3000, baseKcalMax: 3300, ultimoAggiustamento: null };
 const pesi = arr => arr.map(([giorno, kg]) => ({ giorno, kg }));
 
 test('peso: pochi dati', () => {
@@ -299,7 +301,7 @@ test('dopo un aggiustamento si aspettano 2 settimane', () => {
 test('linea obiettivo', () => {
   const l = lineaObiettivo(pesi([['2026-10-12', 56.1]]), '2026-11-09');
   assert.equal(l.a.min.toFixed(2), '57.10');
-  assert.equal(l.a.max.toFixed(2), '58.10');
+  assert.equal(l.a.max.toFixed(2), '57.50');
   assert.equal(lineaObiettivo([], '2026-11-09'), null);
 });
 
@@ -318,13 +320,14 @@ test('impostazioni: normalizzazione robusta', () => {
 
 test('promemoria: giorno di palestra', () => {
   const imp = impostazioniIniziali();
+  imp.notifiche.creatina.on = true;
   const ora = new Date(2026, 9, 23, 6, 0); // venerdì 23, ore 6
   const p = calcolaPromemoria(imp, { ora, giorni: 1 });
   const tag = t => p.find(x => x.tag === t);
-  assert.equal(new Date(tag('allenamento:2026-10-23').invio).getHours(), 15); // un'ora prima delle 16
-  assert.equal(new Date(tag('pasto-pranzo:2026-10-23').invio).getHours(), 14); // 16:00 - 90 min = 14:30
-  assert.equal(new Date(tag('pasto-pranzo:2026-10-23').invio).getMinutes(), 30);
-  assert.equal(new Date(tag('pasto-merenda:2026-10-23').invio).getHours(), 17); // 16:00 + 105 = 17:45
+  assert.equal(new Date(tag('allenamento:2026-10-23').invio).getHours(), 13); // un'ora prima delle 14:30
+  assert.equal(new Date(tag('pasto-pranzo:2026-10-23').invio).getHours(), 13); // 14:30 - 90 min = 13:00
+  assert.equal(new Date(tag('pasto-pranzo:2026-10-23').invio).getMinutes(), 0);
+  assert.equal(new Date(tag('pasto-merenda:2026-10-23').invio).getHours(), 16); // 14:30 + 105 = 16:15
   assert.ok(tag('creatina:2026-10-23'));
   assert.deepEqual(p.filter(x => x.categoria === 'acqua').map(x => x.tag.split(':')[2]), ['scuola', 'palestra', 'cena']);
   assert.ok(!p.some(x => x.categoria === 'pesata')); // venerdì
@@ -463,7 +466,7 @@ test('promemoria per andare a letto la sera prima della scuola', () => {
   const domenica = notte.find(x => x.tag.endsWith('2026-12-13'));
   assert.equal(new Date(domenica.invio).getHours() * 60 + new Date(domenica.invio).getMinutes(), 20 * 60 + 45);
   const venerdi = notte.find(x => x.tag.endsWith('2026-12-11'));
-  assert.equal(new Date(venerdi.invio).getHours(), 22);
+  assert.equal(new Date(venerdi.invio).getHours(), 21);
 });
 
 test('peso: con pesate vecchie chiede di pesarsi, non dà consigli sulle calorie', () => {

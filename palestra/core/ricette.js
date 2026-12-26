@@ -1,7 +1,7 @@
 // Ricette mie e lista della spesa: solo calcoli (niente salvataggio), così si possono provare nei test.
 
 import { perQuantita } from './nutrition.js';
-import { normalizza } from './foods.js';
+import { normalizza, PRESET } from './foods.js';
 
 const r1 = v => Math.round((+v || 0) * 10) / 10;
 
@@ -62,6 +62,10 @@ export function listaSpesa(cibi, ricette, oggi) {
     if (ric) {
       const f = (+c.porzioni > 0 ? +c.porzioni : 1) / (+ric.porzioni > 0 ? +ric.porzioni : 1);
       for (const x of ric.ingredienti || []) metti(x.nome, (+x.quantita || 0) * f, x.unita, c.giorno);
+    } else if (c.fonte === 'preset' && PRESET.some(p => p.id === c.rif)) {
+      // pasti del menu: ingredienti con le quantità, così la spesa si somma
+      const f = +c.porzioni > 0 ? +c.porzioni : 1;
+      for (const [nome, q, unita] of PRESET.find(p => p.id === c.rif).ingredienti) metti(nome, q * f, unita || 'g', c.giorno);
     } else if (c.quantita > 0) {
       metti(c.nome, +c.quantita, c.unita, c.giorno);
     } else if (c.fonte === 'preset' && c.descrizione) {

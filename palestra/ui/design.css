@@ -609,6 +609,8 @@ textarea.field { height: auto; min-height: 90px; padding: 12px 14px; resize: non
 .ex-hint { display: flex; gap: 8px; align-items: flex-start; margin: 10px 4px 4px; font-size: 0.765rem; color: var(--label-2); line-height: 1.35; }
 .ex-hint .icon { width: 15px; height: 15px; color: var(--accent); flex: none; margin-top: 1px; }
 .ex-note { margin: 8px 4px 2px; padding: 8px 10px; border-radius: 10px; background: var(--fill-2); font-size: 0.765rem; color: var(--label-2); }
+.ex-come { display: flex; align-items: center; gap: 10px; width: calc(100% - 8px); min-height: 44px; border: 0; font: inherit; font-size: 0.765rem; text-align: left; }
+.ex-come b { flex: none; }
 .ss-link { display: flex; align-items: center; gap: 6px; margin: 2px 4px 0; font-size: 0.706rem; font-weight: 600; color: var(--tono, var(--accent)); text-transform: uppercase; letter-spacing: 0.04em; }
 .ss-link .icon { width: 14px; height: 14px; }
 

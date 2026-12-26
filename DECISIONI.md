@@ -418,3 +418,19 @@ Kcal e proteine sono quelli della tua scheda; carboidrati e grassi li ho stimati
 
 - Un'app nuova segna da sola gli allenamenti di settembre-ottobre: al primo accesso quei giorni, più recenti, coprivano online acqua,
   creatina e note vere. Ora al primo collegamento i giorni si uniscono (`unisciGiorno`): vale quello online, di qui solo ciò che manca.
+
+## 43. Scheda 4 (versioni A e B), menu della settimana, come si fa (2.35.0, 26/12/2026)
+
+- Scheda 4: L4, M4, V4, S4 (versione A) e L4B, M4B, S4B (versione B, più prudente per braccia e spalle). Gambe e avambracci sono uguali.
+  Si cambia in Scheda e calendario, "Quale scheda": stessi giorni, storico in comune. In calendario c'è la A.
+- Nella B si sale di peso dopo 2 sedute di fila al massimo (`conferma: 2` nella riga).
+- Passaggio una volta sola (`passaAScheda4`, flag `scheda4`), dopo il primo giro di sincronizzazione per non coprire le modifiche di un
+  altro telefono. Scheda 3, Scheda 2 e avambracci di prima restano in archivio con le modifiche; storico, cibi e pesi non si toccano.
+- Ciclo nuovo da lunedì 28/12 (settimana 8, 15-21 febbraio, di scarico). Oggi mostra quante ripetizioni lasciare di riserva.
+- Pesi di partenza (`PARTENZA`): si usano solo se un esercizio non ha storico.
+- "Come si fa" (`core/tecnica.js`): attrezzo, mani, altezza del cavo o della panca, movimento. Sostituisce le note fisse.
+- Menu (`core/menu.js`): 12 pasti fissi a scelta, 7 pranzi e 7 cene con il giorno. Valori calcolati dagli ingredienti; la lista della spesa
+  somma le quantità. "Metti in programma" riempie i prossimi 7 giorni senza toccare i pasti già pianificati.
+- Obiettivi: 3100-3300 kcal, proteine almeno 120 g, carboidrati 430 g, grassi 95 g; se i tuoi erano più alti restano. Ritmo +0,25-0,35 kg a settimana.
+- Orari: palestra 14:30, spuntino 10:45, prima di dormire 21:15, solo se erano ancora quelli iniziali.
+- Creatina in pausa: promemoria e inviti spenti, si può ancora segnare e riaccendere in Notifiche.

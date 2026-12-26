@@ -42,8 +42,8 @@ test('military press manubri 8-10: 8/8/8 non fa salire di peso, 10/10/10 sì (+1
 
 test('intervallo dell\'esercizio: si prende dalla sua scheda, anche se ha sostituito un altro', () => {
   const imp = normalizzaImpostazioni({});
-  const r = rigaPropria(imp, 'Military press manubri', 'reps', 'S3'); // in S3 c'è il bilanciere 6-8: si usa la riga di M3
-  assert.deepEqual([r.min, r.max], [8, 10]);
+  const r = rigaPropria(imp, 'Military press manubri', 'reps', 'S3'); // in S3 c'è il bilanciere 6-8: si usa la riga della scheda attiva (M4)
+  assert.deepEqual([r.min, r.max], [6, 10]);
   assert.equal(rigaPropria(imp, 'Esercizio che non esiste'), null);
 });
 

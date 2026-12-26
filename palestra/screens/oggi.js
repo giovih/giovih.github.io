@@ -10,7 +10,7 @@ import { aptico } from '../ui/haptics.js';
 import { useOggi, useOra, coloreTono, NomeEx } from './comuni.js';
 import { parseDay, weekdayIt, mondayOf, addDays, isoDay, GIORNI, GIORNI_INIZIALI, MESI, cap } from '../core/dates.js';
 import { fmtInt, fmtLitri, fmtSetsReps, fmtDuration, fmtMinutes } from '../core/format.js';
-import { durataStimata, ordineSchede, schedeArchivio, siglaScheda } from '../core/scheda.js';
+import { riserva, varianteAttiva, durataStimata, ordineSchede, schedeArchivio, siglaScheda } from '../core/scheda.js';
 import { sedutaDelGiorno } from '../core/settings.js';
 import { prossimaTappa, arretrato, giornoDiScuola } from '../core/acqua.js';
 import { statistiche } from '../core/progression.js';
@@ -35,7 +35,7 @@ function Settimana({ oggi, imp, w }) {
     <div class="sett-head">
       <div>
         <div class="t-headline">Settimana ${w.n}</div>
-        <div class="t-foot secondary">Ciclo ${w.ciclo} di 8${w.scarico ? ' · scarico' : w.drop ? ' · drop set' : ''}</div>
+        <div class="t-foot secondary">Ciclo ${w.ciclo} di 8${w.scarico ? ' · scarico' : ` · lascia ${riserva(w.ciclo, varianteAttiva(imp.calendario) || 'A') === 1 ? '1 ripetizione' : `${riserva(w.ciclo, varianteAttiva(imp.calendario) || 'A')} ripetizioni`} di riserva`}</div>
       </div>
       <div class="sett-count">
         <span class="rounded num">${fatte}</span><span class="secondary"> di ${previste}</span>
@@ -250,8 +250,8 @@ export function AcquaCreatina({ giorno }) {
           aria-pressed=${g.creatina ? 'true' : 'false'} aria-label="Creatina presa oggi"><${Icon} name="checkBold" size=${16} /></button>
       </div>
       <button type="button" class="mini-main" onClick=${cambiaCreatina} tabindex="-1" aria-hidden="true">
-        <span class="t-foot secondary">Creatina 5 g</span>
-        <span class="mini-val" style="font-family:var(--font);font-size:1.06rem">${g.creatina ? 'Presa' : 'Da prendere'}</span>
+        <span class="t-foot secondary">Creatina</span>
+        <span class="mini-val" style="font-family:var(--font);font-size:1.06rem">${g.creatina ? 'Presa' : imp.notifiche.creatina.on ? 'Da prendere' : 'In pausa'}</span>
       </button>
       <div class="mini-bar"><${Bar} value=${g.creatina ? 1 : 0} color="var(--tono-lavanda)" /></div>
     </div>

@@ -8,8 +8,8 @@ import { List, SectionLabel, SectionFoot, Button, Chip, RigaScelta, RigaNumero, 
 import { Icon } from '../ui/icons.js';
 import { apriFoglio, toast } from '../ui/overlay.js';
 import { aptico } from '../ui/haptics.js';
-import { coloreTono } from './comuni.js';
-import { SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, schedeArchivio, SEDUTE_ATTIVE, sistemaSuperserie, recuperoDi, TEMPI_RECUPERO } from '../core/scheda.js';
+import { coloreTono, apriTecnica, haTecnica } from './comuni.js';
+import { varianteAttiva, inVariante, calendarioVariante, SCHEDE, CALENDARIO_BASE, CALENDARIO_ALT, GRUPPI, rigaNuova, misuraVoce, misuraDi, durataStimata, gruppoDi, ordineSchede, schedeArchivio, SEDUTE_ATTIVE, sistemaSuperserie, recuperoDi, TEMPI_RECUPERO } from '../core/scheda.js';
 import { SceltaEsercizio, SceltaMisura, chiediMisura } from './scelta-esercizio.js';
 import { fmtRest, fmtSetsReps } from '../core/format.js';
 import { GIORNI, cap, parseDay, formatDayShort, isoDay, mondayOf } from '../core/dates.js';
@@ -38,13 +38,22 @@ export function PaginaSchede({ apri }) {
   const imposta = (d, v) => S.salvaImpostazioni(i => { i.calendario[d] = v === 'riposo' ? null : v; return i; });
   const preset = cal => { aptico('successo'); S.salvaImpostazioni(i => ({ ...i, calendario: { ...cal } })); };
   const inizio = parseDay(imp.inizioProgramma);
-  const base = uguali(imp.calendario, CALENDARIO_BASE), alt = uguali(imp.calendario, CALENDARIO_ALT);
+  const variante = varianteAttiva(imp.calendario);
+  const calBase = calendarioVariante(CALENDARIO_BASE, variante || 'A'), calAlt = calendarioVariante(CALENDARIO_ALT, variante || 'A');
+  const base = uguali(imp.calendario, calBase), alt = uguali(imp.calendario, calAlt);
   const conteggio = {};
   for (let d = 1; d <= 7; d++) if (imp.calendario[d]) conteggio[imp.calendario[d]] = (conteggio[imp.calendario[d]] || 0) + 1;
-  const mancanti = SEDUTE_ATTIVE.filter(c => !conteggio[c]).map(c => imp.schede[c].nome);
+  const mancanti = SEDUTE_ATTIVE.map(c => inVariante(c, variante || 'A')).filter(c => !conteggio[c]).map(c => imp.schede[c].nome);
   const doppie = Object.entries(conteggio).filter(([, n]) => n > 1).map(([c]) => imp.schede[c]?.nome).filter(Boolean);
 
   return html`
+    <${SectionLabel}>Quale scheda<//>
+    <div class="card" style="padding:12px 14px"><${Segmented} label="Quale scheda" value=${variante}
+      options=${[{ value: 'A', label: 'Scheda A' }, { value: 'B', label: 'Scheda B' }]}
+      onChange=${v => { aptico('successo'); A.scegliVariante(v); toast(`Scheda ${v} in calendario`, 'calendar'); }} /></div>
+    <${SectionFoot}>${variante === 'B' ? 'B: più prudente per braccia e spalle, niente carichi sopra la testa coi tricipiti. Sali di peso dopo 2 sedute di fila al massimo.'
+      : variante === 'A' ? 'A: la più completa. Se un braccio o una spalla dà fastidio passa alla B: giorni e storico restano.'
+      : 'Hai mescolato le due schede nel calendario. Tocca A o B per metterne una sola.'}<//>
     <${SectionLabel}>Calendario<//>
     <${List}>
       ${[1, 2, 3, 4, 5, 6, 7].map(d => html`<${RigaScelta} key=${d} title=${cap(GIORNI[d])}
@@ -52,8 +61,8 @@ export function PaginaSchede({ apri }) {
         value=${imp.calendario[d] || 'riposo'} options=${opzioni} onChange=${v => imposta(d, v)} />`)}
     <//>
     <div class="preset-cal">
-      <button type="button" class=${'scelta' + (base ? ' on' : '')} onClick=${() => preset(CALENDARIO_BASE)}>Lun, mer, ven, sab</button>
-      <button type="button" class=${'scelta' + (alt ? ' on' : '')} onClick=${() => preset(CALENDARIO_ALT)}>Lun, mer, ven, dom</button>
+      <button type="button" class=${'scelta' + (base ? ' on' : '')} onClick=${() => preset(calBase)}>Lun, mer, ven, sab</button>
+      <button type="button" class=${'scelta' + (alt ? ' on' : '')} onClick=${() => preset(calAlt)}>Lun, mer, ven, dom</button>
     </div>
     ${(mancanti.length > 0 || doppie.length > 0) && html`<div class="callout warning mt-12">
       <span class="co-icon"><${Icon} name="warning" /></span>
@@ -62,7 +71,7 @@ export function PaginaSchede({ apri }) {
         doppie.length ? `${doppie.join(', ')} è in calendario più di una volta.` : null,
       ].filter(Boolean).join(' ')} Ogni seduta va fatta una volta a settimana.</span></span>
     </div>`}
-    <${SectionFoot}>Scheda 3: le quattro sedute, ognuna una volta a settimana.<//>
+    <${SectionFoot}>Le quattro sedute, ognuna una volta a settimana.<//>
 
     <${SectionLabel}>Avambracci e ciclo<//>
     <${List}>
@@ -114,7 +123,7 @@ export function PaginaSchede({ apri }) {
     <//>
     <${SectionFoot}>Tocca una seduta per cambiare esercizi, serie, ripetizioni e recuperi. Le schede tue nascono salvando un allenamento libero.<//>
     ${schedeArchivio(imp).length > 0 && html`
-      <${SectionLabel}>Archivio: Scheda 2<//>
+      <${SectionLabel}>Archivio: schede di prima<//>
       <${List}>
         ${schedeArchivio(imp).map(cod => {
           const sc = imp.schede[cod];
@@ -128,7 +137,7 @@ export function PaginaSchede({ apri }) {
           </button>`;
         })}
       <//>
-      <${SectionFoot}>La scheda di prima, con le tue modifiche. Non è attiva, ma la puoi ancora scegliere per un allenamento in Cambia scheda.<//>`}`;
+      <${SectionFoot}>Le schede di prima, con le tue modifiche. Non sono attive, ma le puoi ancora scegliere per un allenamento in Cambia scheda.<//>`}`;
 }
 
 /* =====================================================================
@@ -284,6 +293,7 @@ function EditorRiga({ cod, indice, chiudi }) {
       </span>
       <span class="t-sub accent">Cambia</span>
     </button>
+    ${haTecnica(r.ex) && html`<div class="mt-8"><${Button} kind="tinted" small block icon="info" onClick=${() => { aptico(); apriTecnica(r.ex); }}>Come si fa<//></div>`}
     <div class="list mt-16">
       <${RigaNumero} title="Serie" value=${r.serie} min=${1} max=${8} onChange=${v => set({ serie: v })} />
     </div>

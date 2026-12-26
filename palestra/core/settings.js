@@ -19,7 +19,7 @@ export function impostazioniIniziali() {
     // Seduta facoltativa per gli avambracci in un giorno di riposo (2 = martedì, 4 = giovedì).
     avambracci: { attivo: true, giorno: 4 },
     // Orario in cui vai in palestra: serve per i promemoria (pranzo prima, merenda dopo).
-    palestra: { ora: '16:00', perGiorno: {} },
+    palestra: { ora: '14:30', perGiorno: {} },
     obiettivi: { ...OBIETTIVI_BASE, baseKcalMin: OBIETTIVI_BASE.kcalMin, baseKcalMax: OBIETTIVI_BASE.kcalMax, ultimoAggiustamento: null },
     notifiche: {
       recupero: true,
@@ -27,12 +27,12 @@ export function impostazioniIniziali() {
       pesata: { on: true, giorno: 1, ora: '07:00' },
       colazione: { on: true, ora: '07:00' },
       ideaColazione: { on: true }, // ogni mattina un'idea di colazione diversa
-      spuntino: { on: true, ora: '10:00' },
+      spuntino: { on: true, ora: '10:45' },
       pranzo: { on: true, auto: true, ora: '13:30', anticipo: 90 },
       merenda: { on: true, auto: true, ora: '17:00', dopo: 105 },
       cena: { on: true, ora: '20:00' },
-      notte: { on: true, ora: '22:30' },
-      creatina: { on: true, ora: '07:30' },
+      notte: { on: true, ora: '21:15' },
+      creatina: { on: false, ora: '07:30' }, // in pausa dalla Scheda 4: si riaccende in Notifiche
       // piano: tappe diverse tra scuola, palestra e riposo, avviso solo se sei indietro; ore: orari fissi (piano spento)
       acqua: { on: true, piano: true, ore: ['10:30', '13:00', '16:30', '19:00'] },
       // a letto in orario: promemoria la sera prima dei giorni di scuola (sveglia alle 6:20)
@@ -42,13 +42,14 @@ export function impostazioniIniziali() {
     palette: 'classico', // classico | energia | oceano | viola | lime
     schedaCSenzaDip: false, // l'Upper C senza dip (panca presa stretta al loro posto) è già stato applicato
     scheda3: false, // il passaggio alla Scheda 3 (calendario, avambracci il giovedì, nuovo ciclo) è già stato fatto
+    scheda4: false, // il passaggio alla Scheda 4 (versioni A e B, menu e obiettivi nuovi) è già stato fatto
     rientro: false, // rientro graduale: dopo una pausa vera (14 giorni) propone pesi ridotti per 3 settimane
     senzaRampa: null, // non più usato (prima della 2.34.0): resta solo per non toccare i dati salvati
     ripartenza: null, // data di una ripartenza del programma già applicata (es. dopo una pausa)
     stile: 'sport', // sport | ios | neon | brutale | vetro | atleta | giocoso
     recuperoBase: null, // recupero uguale per tutti gli esercizi (secondi); null = quello di ogni esercizio
     recuperi: {}, // recupero scelto per un esercizio durante l'allenamento: { nome: secondi }
-    pesoTraguardo: null, // peso a cui vuoi arrivare (previsione)
+    pesoTraguardo: 60, // peso a cui vuoi arrivare (previsione)
     dischi: { bilanciere: 20, disponibili: [...DISCHI_STANDARD] }, // calcolatore dei dischi
   };
 }
@@ -100,7 +101,7 @@ export function normalizzaImpostazioni(salvate) {
 }
 
 /** Orario della palestra in un giorno della settimana (1 = lunedì). */
-export const oraPalestra = (imp, giornoSett) => imp?.palestra?.perGiorno?.[giornoSett] || imp?.palestra?.ora || '16:00';
+export const oraPalestra = (imp, giornoSett) => imp?.palestra?.perGiorno?.[giornoSett] || imp?.palestra?.ora || '14:30';
 
 /** Seduta prevista in un giorno della settimana (1-7), compresa quella facoltativa degli avambracci. */
 export function sedutaDelGiorno(imp, giornoSett) {

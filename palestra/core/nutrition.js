@@ -1,6 +1,6 @@
 // Calcoli su calorie, macro e peso corporeo.
 //
-// L'obiettivo è SALIRE di peso (+0,25-0,5 kg a settimana). I consigli possono aumentare le calorie;
+// L'obiettivo è SALIRE di peso (+0,25-0,35 kg a settimana). I consigli possono aumentare le calorie;
 // la riduzione di 200 kcal (se sali più di 0,7 kg a settimana per più settimane) non porta mai
 // l'obiettivo sotto quello di partenza della scheda.
 
@@ -33,10 +33,10 @@ export const kcalDaMacro = ({ prot = 0, carb = 0, grassi = 0 }) => Math.round(pr
 export const quota = (v, obiettivo) => obiettivo > 0 ? Math.max(0, Math.min(1, v / obiettivo)) : 0;
 
 /** Obiettivi giornalieri iniziali della scheda. */
-export const OBIETTIVI_BASE = { kcalMin: 3000, kcalMax: 3300, proteine: 120, carboidrati: 400, grassi: 85, acquaMl: 2500 };
+export const OBIETTIVI_BASE = { kcalMin: 3100, kcalMax: 3300, proteine: 120, carboidrati: 430, grassi: 95, acquaMl: 2500 };
 
 /** Velocità consigliata di aumento di peso (kg a settimana). */
-export const RITMO = { min: 0.25, max: 0.5, troppo: 0.7 };
+export const RITMO = { min: 0.25, max: 0.35, troppo: 0.7 };
 
 /** Pesi ordinati per giorno, un solo valore al giorno. */
 export function pesiOrdinati(pesi) {
@@ -116,7 +116,7 @@ export function consiglioPeso(pesiIn, obiettivi, oggi) {
     return out('aumenta', 250, 'Aggiungi 250 kcal al giorno',
       `Il peso è sceso da ${fmtNum(da.kg)} a ${fmtNum(ult.kg)} kg: l'obiettivo è salire. Aggiungi uno spuntino o porzioni un po' più grandi.`, ritmoTot);
   }
-  return out('ok', 0, 'Continua a pesarti', 'Tra due settimane di pesate vedrai se stai salendo al ritmo giusto (+0,25-0,5 kg a settimana).', ritmoTot);
+  return out('ok', 0, 'Continua a pesarti', `Tra due settimane di pesate vedrai se stai salendo al ritmo giusto (+${fmtNum(RITMO.min)}-${fmtNum(RITMO.max)} kg a settimana).`, ritmoTot);
 }
 
 /** Applica il consiglio agli obiettivi (mai sotto la base della scheda). */

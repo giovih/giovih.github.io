@@ -11,7 +11,7 @@ import { useOggi } from './comuni.js';
 import { AcquaCreatina } from './oggi.js';
 import { apriAggiungi, apriModificaCibo } from './aggiungi-cibo.js';
 import { apriCosaMangio } from './cosa-mangio.js';
-import { AvvisoPiano, StrumentiCibo } from './cibo-piano.js';
+import { AvvisoPiano, apriMenuSettimana, StrumentiCibo } from './cibo-piano.js';
 import { PASTI, nomePasto, obiettivoPasto } from '../core/foods.js';
 import { quota, totali } from '../core/nutrition.js';
 import { fmtInt, fmtNum } from '../core/format.js';
@@ -147,6 +147,11 @@ export function Cibo({ hidden, vai }) {
     <button type="button" class="card cm-apri mt-12" onClick=${() => { aptico(); apriCosaMangio(giorno); }}>
       <span class="cm-apri-icona"><${Icon} name="sparkles" size=${20} /></span>
       <span class="row-main"><span class="row-title">Cosa mangio?</span><span class="row-sub">Idee pronte con kcal e proteine</span></span>
+      <${Icon} name="chevronRight" class="chev" size=${14} />
+    </button>
+    <button type="button" class="card cm-apri mt-12" onClick=${() => { aptico(); apriMenuSettimana(); }}>
+      <span class="cm-apri-icona"><${Icon} name="list" size=${20} /></span>
+      <span class="row-main"><span class="row-title">Menu della settimana</span><span class="row-sub">Pranzi e cene della dieta, con la spesa</span></span>
       <${Icon} name="chevronRight" class="chev" size=${14} />
     </button>
     ${giorno > oggi && html`<${AvvisoPiano} />`}

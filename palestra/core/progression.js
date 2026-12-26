@@ -101,6 +101,10 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
     msg: sec
       ? (eq === 'cl' ? `Prima volta: tieni la posizione per ${riga.min} secondi, con la tecnica pulita.` : `Prima volta: scegli un peso con cui tieni ${riga.min} secondi puliti.`)
       : `Prima volta: scegli un peso con cui fai ${riga.min} ripetizioni pulite.` };
+  if (riga.partenza > 0 && eq !== 'cl') {
+    out.kg = riga.partenza;
+    out.msg = `Prima volta: parti da circa ${fmtNum(riga.partenza)} kg e fanne almeno ${riga.min}${sec ? ' secondi' : ''} con la tecnica pulita. Se è troppo facile o troppo pesante, cambia il peso.`;
+  }
 
   const ult = hist[0];
   if (ult) {
@@ -112,7 +116,16 @@ export function suggerisci(riga, hist, eq = 'mac', scarico = false) {
       && hist.slice(0, 3).every(h => kgTop(h) === kg)
       && totaleRip(hist[0]) <= totaleRip(hist[2]);
 
-    if (tuttoMax) {
+    // scheda B: prima di salire il massimo va rifatto anche la seduta dopo
+    const primaVolta = tuttoMax && riga.conferma > 1 && !(hist[1] && kgTop(hist[1]) >= kg && hist[1].pulita
+      && serieLavoro(hist[1].sets).length >= serie && serieLavoro(hist[1].sets).every(x => x.reps >= riga.max));
+
+    if (primaVolta) {
+      out.kg = kg;
+      out.reps = Array(serie).fill(riga.max);
+      out.tipo = 'ripeti';
+      out.msg = `Hai fatto ${riga.max} in tutte le serie: rifallo un'altra volta con lo stesso peso, poi sali.`;
+    } else if (tuttoMax) {
       out.kg = kg + A.passo;
       out.tipo = 'sali';
       out.msg = sec

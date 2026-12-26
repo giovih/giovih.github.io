@@ -12,7 +12,7 @@ const acqua = (g, ora, fatti) => calcolaPromemoria(imp, { ora: new Date(`${g}T${
 
 test('acqua: tappe diverse tra riposo, scuola e palestra', () => {
   assert.equal(id(tappeAcqua(imp, MAR)), 'scuola,pranzo,pomeriggio,sera,cena');
-  assert.equal(id(tappeAcqua(imp, MER)), 'scuola,pranzo,palestra,cena');
+  assert.equal(id(tappeAcqua(imp, MER)), 'pranzo,scuola,palestra,cena');
   assert.equal(id(tappeAcqua(imp, DOM)), 'sveglia,mattina,pranzo,pomeriggio,sera,cena');
   assert.equal(id(tappeAcqua(imp, '2026-11-12')), 'scuola,pranzo,pomeriggio,sera,cena'); // avambracci a casa = riposo
   assert.equal(tappeAcqua(imp, MAR, { scuola: false })[0].id, 'sveglia');

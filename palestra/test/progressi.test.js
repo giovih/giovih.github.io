@@ -46,7 +46,7 @@ test('fascia obiettivo: dalla prima pesata o dall\'ultimo cambio di calorie', ()
   const l = lineaObiettivo(p, '2026-11-06', '2026-10-24');
   assert.equal(l.da.kg, 54.7);
   assert.equal(l.a.min.toFixed(2), '55.20');  // 2 settimane × 0,25
-  assert.equal(l.a.max.toFixed(2), '55.70');
+  assert.equal(l.a.max.toFixed(2), '55.40');
   assert.equal(pesoAtteso(p, '2026-10-23', '2026-10-24').min, 54.7);
 });
 
@@ -107,7 +107,7 @@ test('agenda del mese: sedute, peso, cibo, note', () => {
   const g19 = a.get('2026-10-19');
   assert.equal(g19.sedute.length, 1);
   assert.equal(g19.sedute[0].stat.serie, 2);
-  assert.equal(g19.prevista, 'L3');            // lunedì (Scheda 3)
+  assert.equal(g19.prevista, 'L4');            // lunedì (Scheda 4)
   assert.equal(g19.kcal, 2500);
   assert.equal(g19.prot, 100);
   assert.equal(g19.nCibi, 2);

@@ -33,3 +33,11 @@ test('lista della spesa dai pasti pianificati', () => {
   assert.ok(l.find(v => v.nome === '3 uova'));
   assert.ok(!l.some(v => v.nome === 'Vecchio' || v.nome === 'Già mangiato'));
 });
+
+import { PRESET } from '../core/foods.js';
+test('spesa: i pasti del menu si aprono negli ingredienti e le quantità si sommano', () => {
+  const p = PRESET.filter(x => x.pasto === 'pranzo' && x.nome.startsWith('Pasta'));
+  const l = listaSpesa(p.map((x, i) => ({ ...x, giorno: `2026-12-2${i + 7 > 9 ? 9 : i + 7}`, pianificato: true })), [], '2026-12-26');
+  assert.equal(l.find(x => x.nome === 'Pasta').quantita, p.reduce((t, x) => t + x.ingredienti.find(y => y[0] === 'Pasta')[1], 0));
+  assert.equal(l.find(x => x.nome === 'Olio d\'oliva').unita, 'ml');
+});

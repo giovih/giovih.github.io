@@ -54,7 +54,7 @@ export function calcolaPromemoria(imp, opz = {}) {
     if (n.allenamento?.on && scheda && !allenato) {
       const anticipo = Math.max(5, +n.allenamento.anticipo || 60);
       add('allenamento', `allenamento:${giorno}`, atTime(giorno, minutesToTime(timeToMinutes(palestra) - anticipo)),
-        `Allenamento ${tra(anticipo)}`, `Oggi alle ${palestra}: ${scheda.nome}, ${scheda.sotto.toLowerCase()}.`, './#oggi');
+        `Allenamento ${tra(anticipo)}`, `Oggi alle ${palestra}: ${scheda.nome}, ${scheda.sotto[0].toLowerCase()}${scheda.sotto.slice(1)}.`, './#oggi');
     }
 
     // Pasti.
